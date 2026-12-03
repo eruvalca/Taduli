@@ -26,4 +26,8 @@
     <PackageReference Include="Microsoft.FluentUI.AspNetCore.Components" Version="5.1.0" />
     <PackageReference Include="Microsoft.FluentUI.AspNetCore.Components.Icons" Version="5.1.0" />
   </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Taduli.ServiceDefaults\Taduli.ServiceDefaults.csproj" />
+  </ItemGroup>
 </Project>

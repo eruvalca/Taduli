@@ -5,5 +5,7 @@
     <Platform Name="x86" />
   </Configurations>
   <Project Path="Taduli.Client/Taduli.Client.csproj" />
+  <Project Path="Taduli.AppHost/Taduli.AppHost.csproj" />
+  <Project Path="Taduli.ServiceDefaults/Taduli.ServiceDefaults.csproj" />
   <Project Path="Taduli/Taduli.csproj" />
 </Solution>
