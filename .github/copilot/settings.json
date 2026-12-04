@@ -36,6 +36,7 @@
     "dotnet-test-migration@dotnet-agent-skills": true,
     "dotnet-upgrade@dotnet-agent-skills": true,
     "dotnet11@dotnet-agent-skills": true,
+    "figma@awesome-copilot": true,
     "fluentui-blazor@awesome-copilot": true,
     "personal-tools@er-skills": true
   }
