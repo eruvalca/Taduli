@@ -1,0 +1,59 @@
+<Project>
+  <UsingTask
+    TaskName="ValidateRazorComponentLayout"
+    TaskFactory="RoslynCodeTaskFactory"
+    AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <RazorFiles ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System" />
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Text.RegularExpressions" />
+      <Code Type="Fragment" Language="cs">
+        <![CDATA[
+var forbiddenDirective = new Regex(
+    @"(?m)^[\t ]*(@(?:code|functions)\b|@inject\b|@\{)",
+    RegexOptions.CultureInvariant);
+
+foreach (var razorFile in RazorFiles)
+{
+    var path = razorFile.GetMetadata("FullPath");
+    var text = File.ReadAllText(path);
+
+    foreach (Match match in forbiddenDirective.Matches(text))
+    {
+        var directive = match.Groups[1].Value;
+        var line = text.Substring(0, match.Groups[1].Index).Split('\n').Length;
+
+        Log.LogError(
+            "Razor",
+            "TADULI-RAZOR001",
+            null,
+            path,
+            line,
+            1,
+            line,
+            directive.Length + 1,
+            "'{0}' is not allowed in Razor markup. Move component code to a matching .razor.cs file.",
+            directive);
+    }
+}
+]]>
+      </Code>
+    </Task>
+  </UsingTask>
+
+  <ItemGroup>
+    <_RazorComponentConventionFile
+      Include="$(MSBuildProjectDirectory)\**\*.razor"
+      Exclude="$(MSBuildProjectDirectory)\**\_Imports.razor;$(MSBuildProjectDirectory)\bin\**;$(MSBuildProjectDirectory)\obj\**" />
+  </ItemGroup>
+
+  <Target
+    Name="ValidateRazorComponentConvention"
+    BeforeTargets="CoreCompile"
+    Condition="'@(_RazorComponentConventionFile)' != ''">
+    <ValidateRazorComponentLayout RazorFiles="@(_RazorComponentConventionFile)" />
+  </Target>
+</Project>

@@ -1,8 +1,6 @@
 ﻿@using Microsoft.AspNetCore.Identity
 @using Taduli.Data
 
-@inject SignInManager<ApplicationUser> SignInManager
-
 <FluentNav>
     <FluentNavItem Href="Account/Manage" Match="NavLinkMatch.All">Profile</FluentNavItem>
     <FluentNavItem Href="Account/Manage/Email">Email</FluentNavItem>
@@ -15,13 +13,3 @@
     <FluentNavItem Href="Account/Manage/Passkeys">Passkeys</FluentNavItem>
     <FluentNavItem Href="Account/Manage/PersonalData">Personal data</FluentNavItem>
 </FluentNav>
-
-
-@code {
-    private bool hasExternalLogins;
-
-    protected override async Task OnInitializedAsync()
-    {
-        hasExternalLogins = (await SignInManager.GetExternalAuthenticationSchemesAsync()).Any();
-    }
-}

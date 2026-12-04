@@ -2,9 +2,6 @@
 @using Microsoft.AspNetCore.Identity
 @using Taduli.Data
 
-@inject SignInManager<ApplicationUser> SignInManager
-@inject IdentityRedirectManager RedirectManager
-
 @if (externalLogins.Length == 0)
 {
     <div>
@@ -28,16 +25,4 @@ else
             </p>
         </div>
     </form>
-}
-
-@code {
-    private AuthenticationScheme[] externalLogins = [];
-
-    [SupplyParameterFromQuery]
-    private string? ReturnUrl { get; set; }
-
-    protected override async Task OnInitializedAsync()
-    {
-        externalLogins = (await SignInManager.GetExternalAuthenticationSchemesAsync()).ToArray();
-    }
 }

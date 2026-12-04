@@ -1,16 +1,6 @@
-﻿@page "/Account/Manage/ResetAuthenticator"
-
-@using Microsoft.AspNetCore.Identity
-@using Taduli.Data
-
-@inject UserManager<ApplicationUser> UserManager
-@inject SignInManager<ApplicationUser> SignInManager
-@inject IdentityRedirectManager RedirectManager
-@inject ILogger<ResetAuthenticator> Logger
-
+@page "/Account/Manage/ResetAuthenticator"
 <PageTitle>Reset authenticator key</PageTitle>
-
-<StatusMessage Message="@message" />
+<StatusMessage Message="@_message" />
 <h3>Reset authenticator key</h3>
 <FluentGrid>
     <FluentGridItem sm="9">
@@ -28,39 +18,3 @@
         </div>
     </FluentGridItem>
 </FluentGrid>
-
-@code {
-    private string? message;
-
-    [CascadingParameter]
-    private HttpContext HttpContext { get; set; } = default!;
-
-    [SupplyParameterFromTempData(Name = IdentityRedirectManager.StatusMessageKey)]
-    private string? IdentityStatusMessage { get; set; }
-
-    protected override void OnInitialized()
-    {
-        message = IdentityStatusMessage;
-        IdentityStatusMessage = null;
-    }
-
-    private async Task OnSubmitAsync()
-    {
-        var user = await UserManager.GetUserAsync(HttpContext.User);
-        if (user is null)
-        {
-            RedirectManager.RedirectTo("Account/InvalidUser");
-            return;
-        }
-
-        await UserManager.SetTwoFactorEnabledAsync(user, false);
-        await UserManager.ResetAuthenticatorKeyAsync(user);
-        var userId = await UserManager.GetUserIdAsync(user);
-        Logger.LogInformation("User with ID '{UserId}' has reset their authentication app key.", userId);
-
-        await SignInManager.RefreshSignInAsync(user);
-
-        IdentityStatusMessage = "Your authenticator app key has been reset, you will need to configure your authenticator app using the new key.";
-        RedirectManager.RedirectTo("Account/Manage/EnableAuthenticator");
-    }
-}

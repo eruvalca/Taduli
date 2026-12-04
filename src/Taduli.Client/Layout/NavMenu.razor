@@ -1,9 +1,5 @@
 ﻿@rendermode InteractiveAuto
 
-@implements IDisposable
-
-@inject NavigationManager NavigationManager
-
 <FluentNav Id="main-menu" Width="260px">
     <FluentNavItem Href="/" Match="NavLinkMatch.All" IconRest="@(new Icons.Regular.Size20.Home())" IconActive="@(new Icons.Filled.Size20.Home())">Home</FluentNavItem>
     <FluentNavItem Href="counter" IconRest="@(new Icons.Regular.Size20.NumberSymbolSquare())" IconActive="@(new Icons.Filled.Size20.NumberSymbolSquare())">Counter</FluentNavItem>
@@ -14,7 +10,7 @@
             <FluentNavItem Href="Account/Manage">@context.User.Identity?.Name</FluentNavItem>
             <form action="Account/Logout" method="post">
                 <AntiforgeryToken />
-                <input type="hidden" name="ReturnUrl" value="@currentUrl" />
+                <input type="hidden" name="ReturnUrl" value="@_currentUrl" />
                 <FluentButton Type="ButtonType.Submit" Style="width: 100%;">Logout</FluentButton>
             </form>
         </Authorized>
@@ -24,26 +20,3 @@
         </NotAuthorized>
     </AuthorizeView>
 </FluentNav>
-
-
-
-@code {
-    private string? currentUrl;
-
-    protected override void OnInitialized()
-    {
-        currentUrl = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
-        NavigationManager.LocationChanged += OnLocationChanged;
-    }
-
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
-    {
-        currentUrl = NavigationManager.ToBaseRelativePath(e.Location);
-        StateHasChanged();
-    }
-
-    public void Dispose()
-    {
-        NavigationManager.LocationChanged -= OnLocationChanged;
-    }
-}
