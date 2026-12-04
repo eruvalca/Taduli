@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "er-skills": {
+      "source": {
+        "source": "github",
+        "repo": "eruvalca/er-skills"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "personal-tools@er-skills": true
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "fluent-ui-blazor": {
+      "type": "stdio",
+      "command": "dnx",
+      "args": [
+        "Microsoft.FluentUI.AspNetCore.McpServer@5.1.0",
+        "--yes"
+      ],
+      "tools": [
+        "*"
+      ]
+    }
+  }
+}
