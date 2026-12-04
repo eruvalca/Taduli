@@ -4,8 +4,11 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="Taduli.Client/Taduli.Client.csproj" />
-  <Project Path="Taduli.AppHost/Taduli.AppHost.csproj" />
-  <Project Path="Taduli.ServiceDefaults/Taduli.ServiceDefaults.csproj" />
-  <Project Path="Taduli/Taduli.csproj" />
+  <Folder Name="/tests/">
+    <Project Path="tests/Taduli.UnitTests/Taduli.UnitTests.csproj" />
+  </Folder>
+  <Project Path="src/Taduli.AppHost/Taduli.AppHost.csproj" />
+  <Project Path="src/Taduli.Client/Taduli.Client.csproj" />
+  <Project Path="src/Taduli.ServiceDefaults/Taduli.ServiceDefaults.csproj" />
+  <Project Path="src/Taduli/Taduli.csproj" />
 </Solution>

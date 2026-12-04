@@ -342,20 +342,20 @@ dotnet_diagnostic.CA1515.severity = none
 # MA0206: Remove unnecessary braces in type declaration
 dotnet_diagnostic.MA0206.severity = warning
 
-[Taduli.ServiceDefaults/Extensions.cs]
+[src/Taduli.ServiceDefaults/Extensions.cs]
 # Aspire service defaults intentionally use Microsoft's namespace to make the
 # extension methods available to IHostApplicationBuilder and WebApplication.
 dotnet_diagnostic.IDE0130.severity = none
 
-[Taduli/Components/Account/IdentityComponentsEndpointRouteBuilderExtensions.cs]
+[src/Taduli/Components/Account/IdentityComponentsEndpointRouteBuilderExtensions.cs]
 # The extension method intentionally lives in ASP.NET Core's routing namespace.
 dotnet_diagnostic.IDE0130.severity = none
 
-[Taduli/Components/Account/PasskeyOperation.cs]
+[src/Taduli/Components/Account/PasskeyOperation.cs]
 # This enum is exposed by a public Razor component parameter.
 dotnet_diagnostic.CA1515.severity = none
 
-[Taduli/Data/Migrations/*.cs]
+[src/Taduli/Data/Migrations/*.cs]
 generated_code = true
 # EF prefixes migration filenames with a timestamp that is not in the type name.
 dotnet_diagnostic.MA0048.severity = none
