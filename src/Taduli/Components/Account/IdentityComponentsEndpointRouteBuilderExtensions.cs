@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Antiforgery;
@@ -22,7 +23,7 @@ internal static partial class IdentityComponentsEndpointRouteBuilderExtensions
 
         var accountGroup = endpoints.MapGroup("/Account");
 
-        accountGroup.MapPost("/PerformExternalLogin", (
+        accountGroup.MapPost("/PerformExternalLogin", static (
             HttpContext context,
             [FromServices] SignInManager<ApplicationUser> signInManager,
             [FromForm] string provider,
@@ -43,7 +44,7 @@ internal static partial class IdentityComponentsEndpointRouteBuilderExtensions
             return TypedResults.Challenge(properties, [provider]);
         });
 
-        accountGroup.MapPost("/Logout", async (
+        accountGroup.MapPost("/Logout", static async (
             ClaimsPrincipal user,
             [FromServices] SignInManager<ApplicationUser> signInManager,
             [FromForm] string returnUrl) =>
@@ -52,7 +53,7 @@ internal static partial class IdentityComponentsEndpointRouteBuilderExtensions
             return TypedResults.LocalRedirect($"~/{returnUrl}");
         });
 
-        accountGroup.MapPost("/PasskeyCreationOptions", [RequireAntiforgeryToken] async (
+        accountGroup.MapPost("/PasskeyCreationOptions", [RequireAntiforgeryToken] static async (
             HttpContext context,
             [FromServices] UserManager<ApplicationUser> userManager,
             [FromServices] SignInManager<ApplicationUser> signInManager) =>
@@ -75,12 +76,12 @@ internal static partial class IdentityComponentsEndpointRouteBuilderExtensions
             {
                 Id = userId,
                 Name = userName,
-                DisplayName = userName
+                DisplayName = userName,
             });
             return TypedResults.Content(optionsJson, contentType: "application/json");
         });
 
-        accountGroup.MapPost("/PasskeyRequestOptions", [RequireAntiforgeryToken] async (
+        accountGroup.MapPost("/PasskeyRequestOptions", [RequireAntiforgeryToken] static async (
             HttpContext context,
             [FromServices] UserManager<ApplicationUser> userManager,
             [FromServices] SignInManager<ApplicationUser> signInManager,
@@ -99,7 +100,7 @@ internal static partial class IdentityComponentsEndpointRouteBuilderExtensions
 
         var manageGroup = accountGroup.MapGroup("/Manage").RequireAuthorization();
 
-        manageGroup.MapPost("/LinkExternalLogin", async (
+        manageGroup.MapPost("/LinkExternalLogin", static async (
             HttpContext context,
             [FromServices] SignInManager<ApplicationUser> signInManager,
             [FromForm] string provider) =>
@@ -142,12 +143,12 @@ internal static partial class IdentityComponentsEndpointRouteBuilderExtensions
             LogPersonalDataDownload(downloadLogger, userId);
 
             // Only include personal data for download
-            var personalData = new Dictionary<string, string>();
+            var personalData = new Dictionary<string, string>(StringComparer.Ordinal);
             var personalDataProps = typeof(ApplicationUser).GetProperties().Where(
-                prop => Attribute.IsDefined(prop, typeof(PersonalDataAttribute)));
+                static prop => Attribute.IsDefined(prop, typeof(PersonalDataAttribute)));
             foreach (var p in personalDataProps)
             {
-                personalData.Add(p.Name, p.GetValue(user)?.ToString() ?? "null");
+                personalData.Add(p.Name, Convert.ToString(p.GetValue(user), CultureInfo.InvariantCulture) ?? "null");
             }
 
             var logins = await userManager.GetLoginsAsync(user);
@@ -173,9 +174,9 @@ internal static partial class IdentityComponentsEndpointRouteBuilderExtensions
         var providers = provider.Split(',');
 
         // Find the value that appears twice in the list
-        provider = providers.GroupBy(p => p)
-                            .Where(g => g.Count() == 2)
-                            .Select(g => g.Key)
+        provider = providers.GroupBy(static p => p, StringComparer.Ordinal)
+                            .Where(static g => g.Take(3).Count() is 2)
+                            .Select(static g => g.Key)
                             .First();
         return provider;
     }

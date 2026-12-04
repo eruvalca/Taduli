@@ -1,11 +1,11 @@
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.FluentUI.AspNetCore.Components;
 using Taduli.Client.Pages;
 using Taduli.Components;
 using Taduli.Components.Account;
 using Taduli.Data;
-using Microsoft.FluentUI.AspNetCore.Components;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -22,7 +22,7 @@ builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddScoped<IdentityRedirectManager>();
 builder.Services.AddScoped<AuthenticationStateProvider, IdentityRevalidatingAuthenticationStateProvider>();
 
-builder.Services.AddAuthentication(options =>
+builder.Services.AddAuthentication(static options =>
     {
         options.DefaultScheme = IdentityConstants.ApplicationScheme;
         options.DefaultSignInScheme = IdentityConstants.ExternalScheme;
@@ -37,12 +37,12 @@ builder.Services.AddPooledDbContextFactory<ApplicationDbContext>(options =>
 
 builder.EnrichSqlServerDbContext<ApplicationDbContext>();
 
-builder.Services.AddScoped(serviceProvider =>
+builder.Services.AddScoped(static serviceProvider =>
     serviceProvider.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContext());
 
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-builder.Services.AddIdentityCore<ApplicationUser>(options =>
+builder.Services.AddIdentityCore<ApplicationUser>(static options =>
     {
         options.SignIn.RequireConfirmedAccount = true;
         options.Stores.SchemaVersion = IdentitySchemaVersions.Version3;
@@ -80,4 +80,4 @@ app.MapAdditionalIdentityEndpoints();
 
 app.MapDefaultEndpoints();
 
-app.Run();
+await app.RunAsync(CancellationToken.None);

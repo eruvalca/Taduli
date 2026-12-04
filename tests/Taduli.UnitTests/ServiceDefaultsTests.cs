@@ -1,10 +1,10 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 
 namespace Taduli.UnitTests;
 
-public class ServiceDefaultsTests
+public sealed class ServiceDefaultsTests
 {
     [Fact]
     public async Task AddServiceDefaultsRegistersHealthyLivenessCheck()
@@ -15,7 +15,7 @@ public class ServiceDefaultsTests
 
         var healthChecks = host.Services.GetRequiredService<HealthCheckService>();
         var report = await healthChecks.CheckHealthAsync(
-            registration => registration.Tags.Contains("live"),
+            static registration => registration.Tags.Contains("live"),
             TestContext.Current.CancellationToken);
 
         report.Status.ShouldBe(HealthStatus.Healthy);

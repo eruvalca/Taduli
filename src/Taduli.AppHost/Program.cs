@@ -15,4 +15,4 @@ var migrations = taduli.AddEFMigrations("taduli-migrations")
 
 taduli.WaitForCompletion(migrations);
 
-builder.Build().Run();
+await builder.Build().RunAsync(CancellationToken.None);

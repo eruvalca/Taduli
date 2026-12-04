@@ -56,7 +56,7 @@ dotnet_diagnostic.MA0051.severity = suggestion
 MA0051.maximum_lines_per_method = 60
 MA0051.maximum_statements_per_method = 40
 
-# Limit method branching complexity; the threshold is in CodeMetricsConfig.txt.
+# Limit method branching complexity using the analyzer's configured threshold.
 dotnet_diagnostic.CA1502.severity = warning
 
 # Prefer specific complexity/length guidance over a composite maintainability score.
@@ -64,12 +64,6 @@ dotnet_diagnostic.CA1505.severity = none
 
 # Review coupling to other types without making the count a build gate.
 dotnet_diagnostic.CA1506.severity = suggestion
-
-# Empty classes need a purpose; justified exceptions belong on individual types.
-dotnet_diagnostic.S2094.severity = warning
-
-# Keep inactive code examples in documentation rather than source comments.
-dotnet_diagnostic.S125.severity = warning
 
 # Remove unused private members; verify indirect framework uses before removal.
 dotnet_diagnostic.IDE0051.severity = warning
@@ -85,12 +79,6 @@ csharp_style_unused_value_assignment_preference = discard_variable:warning
 dotnet_diagnostic.IDE0060.severity = warning
 dotnet_code_quality_unused_parameters = all:warning
 
-# Keep nullable suppressions only where they affect the compiler's analysis.
-dotnet_diagnostic.S8969.severity = warning
-
-# Keep eligible private implementation classes sealed by default.
-dotnet_diagnostic.S3260.severity = warning
-
 # Seal eligible concrete classes, including public application/component types.
 # Intentional base classes need review across project boundaries.
 dotnet_diagnostic.MA0053.severity = warning
@@ -99,21 +87,6 @@ MA0053.public_class_should_be_sealed = true
 # Keep executable-project implementation types within their assembly.
 # Required public contracts use justified exceptions on individual types.
 dotnet_diagnostic.CA1515.severity = warning
-
-# Make helpers independent of instance state explicit.
-dotnet_diagnostic.S2325.severity = warning
-
-# Consume meaningful return values or remove unnecessary return contracts.
-dotnet_diagnostic.S3241.severity = warning
-
-# Consider LINQ loop simplifications when they improve readability.
-dotnet_diagnostic.S3267.severity = suggestion
-
-# Keep deployment-specific paths configurable; document fixed-format exceptions.
-dotnet_diagnostic.S1075.severity = warning
-
-# Await available asynchronous alternatives where the analyzer reports them.
-dotnet_diagnostic.S6966.severity = warning
 
 # Flag blocking calls in asynchronous methods and methods that can become async.
 dotnet_diagnostic.MA0042.severity = warning
@@ -318,18 +291,21 @@ dotnet_naming_style.pascal_case_style.capitalization = pascal_case
 # Ordinary await is appropriate for application and Blazor component code.
 # Use ConfigureAwait deliberately where the synchronization context is not needed.
 dotnet_diagnostic.CA2007.severity = none
+dotnet_diagnostic.MA0004.severity = none
+
+# These Meziantou rules are deprecated in favor of SDK analyzers.
+dotnet_diagnostic.MA0018.severity = none
+dotnet_diagnostic.MA0038.severity = none
+dotnet_diagnostic.MA0041.severity = none
+
+# Human-readable GUID literals are preferable for stable authenticator identifiers.
+dotnet_diagnostic.MA0176.severity = none
+
+# Prefer direct task returns; MA0214 is the mutually exclusive alternative.
+dotnet_diagnostic.MA0214.severity = none
 
 # IDE0130: Namespace does not match folder structure
 dotnet_diagnostic.IDE0130.severity = warning
-
-# RCS1205: Order named arguments according to the order of parameters
-dotnet_diagnostic.RCS1205.severity = warning
-
-# MA0007: Add a comma after the last value
-dotnet_diagnostic.MA0007.severity = warning
-
-# RCS1077: Optimize LINQ method call
-dotnet_diagnostic.RCS1077.severity = warning
 
 # IDE0120: Simplify LINQ expression
 dotnet_diagnostic.IDE0120.severity = warning
@@ -339,10 +315,7 @@ dotnet_diagnostic.IDE0120.severity = warning
 # Other C# rules continue to apply to code-behind.
 dotnet_diagnostic.CA1515.severity = none
 
-# MA0206: Remove unnecessary braces in type declaration
-dotnet_diagnostic.MA0206.severity = warning
-
-[src/Taduli.ServiceDefaults/Extensions.cs]
+[src/Taduli.ServiceDefaults/ServiceDefaultsExtensions.cs]
 # Aspire service defaults intentionally use Microsoft's namespace to make the
 # extension methods available to IHostApplicationBuilder and WebApplication.
 dotnet_diagnostic.IDE0130.severity = none
@@ -357,8 +330,4 @@ dotnet_diagnostic.CA1515.severity = none
 
 [src/Taduli/Data/Migrations/*.cs]
 generated_code = true
-# EF prefixes migration filenames with a timestamp that is not in the type name.
-dotnet_diagnostic.MA0048.severity = none
-# Schema migrations naturally contain long sequences of generated operations.
-dotnet_diagnostic.MA0051.severity = none
 

@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: |
+            Directory.Packages.props
+            **/*.csproj
+
+      - name: Restore
+        run: dotnet restore ./Taduli.slnx
+
+      - name: Format
+        run: dotnet format ./Taduli.slnx --no-restore --verify-no-changes --severity warn --verbosity minimal
+
+      - name: Build
+        run: dotnet build ./Taduli.slnx --no-restore
+
+      - name: Test
+        run: dotnet test --solution ./Taduli.slnx --no-build
