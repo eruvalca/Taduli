@@ -13,7 +13,7 @@ using Taduli.Data;
 
 namespace Microsoft.AspNetCore.Routing;
 
-internal static class IdentityComponentsEndpointRouteBuilderExtensions
+internal static partial class IdentityComponentsEndpointRouteBuilderExtensions
 {
     // These endpoints are required by the Identity Razor components defined in the /Components/Account/Pages directory of this project.
     public static IEndpointConventionBuilder MapAdditionalIdentityEndpoints(this IEndpointRouteBuilder endpoints)
@@ -139,7 +139,7 @@ internal static class IdentityComponentsEndpointRouteBuilderExtensions
             }
 
             var userId = await userManager.GetUserIdAsync(user);
-            downloadLogger.LogInformation("User with ID '{UserId}' asked for their personal data.", userId);
+            LogPersonalDataDownload(downloadLogger, userId);
 
             // Only include personal data for download
             var personalData = new Dictionary<string, string>();
@@ -179,4 +179,9 @@ internal static class IdentityComponentsEndpointRouteBuilderExtensions
                             .First();
         return provider;
     }
+
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "User with ID '{UserId}' asked for their personal data.")]
+    private static partial void LogPersonalDataDownload(ILogger logger, string userId);
 }
