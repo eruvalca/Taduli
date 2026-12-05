@@ -17,7 +17,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261203030121_CreateIdentitySchema";
+    public override string LastMigrationId => "20261205152052_InitialSchema";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -228,6 +228,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsConcurrencyToken()
                     .HasColumnType("nvarchar(max)");
 
+                b.Property<string>("DisplayName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
                 b.Property<string>("Email")
                     .HasMaxLength(256)
                     .HasColumnType("nvarchar(256)");
@@ -280,6 +285,272 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasFilter("[NormalizedUserName] IS NOT NULL");
 
                 b.ToTable("AspNetUsers");
+            });
+
+        modelBuilder.Entity("Taduli.Data.Entities.MyDayEntry", b =>
+            {
+                b.Property<Guid>("TaskItemId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("UserId")
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<DateOnly>("LocalDate")
+                    .HasColumnType("date");
+
+                b.Property<DateTimeOffset>("AddedAtUtc")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("datetimeoffset")
+                    .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                b.Property<int>("Position")
+                    .HasColumnType("int");
+
+                b.HasKey("TaskItemId", "UserId", "LocalDate");
+
+                b.HasIndex("UserId", "LocalDate", "Position");
+
+                b.ToTable("MyDayEntries");
+            });
+
+        modelBuilder.Entity("Taduli.Data.Entities.TaskItem", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("ClientOperationId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset?>("CompletedAtUtc")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("datetimeoffset")
+                    .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                b.Property<string>("CreatedByUserId")
+                    .IsRequired()
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<DateTimeOffset?>("DeletedAtUtc")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<DateOnly?>("DueOn")
+                    .HasColumnType("date");
+
+                b.Property<TimeOnly?>("DueTime")
+                    .HasColumnType("time");
+
+                b.Property<string>("DueTimeZoneId")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<string>("Notes")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<int>("Position")
+                    .HasColumnType("int");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.Property<Guid>("TaskListId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("datetimeoffset")
+                    .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                b.HasKey("Id");
+
+                b.HasIndex("DeletedAtUtc");
+
+                b.HasIndex("CreatedByUserId", "ClientOperationId")
+                    .IsUnique();
+
+                b.HasIndex("TaskListId", "CompletedAtUtc");
+
+                b.HasIndex("TaskListId", "DueOn");
+
+                b.HasIndex("TaskListId", "Position");
+
+                b.ToTable("TaskItems", t =>
+                    {
+                        t.HasCheckConstraint("CK_TaskItems_DueTime", "[DueTime] IS NULL OR ([DueOn] IS NOT NULL AND [DueTimeZoneId] IS NOT NULL)");
+                    });
+            });
+
+        modelBuilder.Entity("Taduli.Data.Entities.TaskList", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("datetimeoffset")
+                    .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                b.Property<string>("CreatedByUserId")
+                    .IsRequired()
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(1000)
+                    .HasColumnType("nvarchar(1000)");
+
+                b.Property<bool>("IsDefault")
+                    .HasColumnType("bit");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("datetimeoffset")
+                    .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatedByUserId");
+
+                b.HasIndex("WorkspaceId")
+                    .IsUnique()
+                    .HasFilter("[IsDefault] = CAST(1 AS bit)");
+
+                b.HasIndex("WorkspaceId", "Name")
+                    .IsUnique();
+
+                b.ToTable("TaskLists");
+            });
+
+        modelBuilder.Entity("Taduli.Data.Entities.TaskListMember", b =>
+            {
+                b.Property<Guid>("TaskListId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("UserId")
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<DateTimeOffset>("AddedAtUtc")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("datetimeoffset")
+                    .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                b.Property<int>("Position")
+                    .HasColumnType("int");
+
+                b.Property<int>("Role")
+                    .HasColumnType("int");
+
+                b.HasKey("TaskListId", "UserId");
+
+                b.HasIndex("TaskListId", "Role");
+
+                b.HasIndex("UserId", "Position");
+
+                b.ToTable("TaskListMembers");
+            });
+
+        modelBuilder.Entity("Taduli.Data.Entities.TaskStep", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset?>("CompletedAtUtc")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<int>("Position")
+                    .HasColumnType("int");
+
+                b.Property<Guid>("TaskItemId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TaskItemId", "Position");
+
+                b.ToTable("TaskSteps");
+            });
+
+        modelBuilder.Entity("Taduli.Data.Entities.TaskUserState", b =>
+            {
+                b.Property<Guid>("TaskItemId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("UserId")
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<bool>("IsImportant")
+                    .HasColumnType("bit");
+
+                b.HasKey("TaskItemId", "UserId");
+
+                b.HasIndex("UserId", "IsImportant");
+
+                b.ToTable("TaskUserStates");
+            });
+
+        modelBuilder.Entity("Taduli.Data.Entities.Workspace", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("datetimeoffset")
+                    .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                b.Property<string>("OwnerUserId")
+                    .IsRequired()
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<string>("TimeZoneId")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OwnerUserId")
+                    .IsUnique();
+
+                b.ToTable("Workspaces");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -340,6 +611,132 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("Taduli.Data.Entities.MyDayEntry", b =>
+            {
+                b.HasOne("Taduli.Data.Entities.TaskItem", "TaskItem")
+                    .WithMany("MyDayEntries")
+                    .HasForeignKey("TaskItemId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Taduli.Data.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("TaskItem");
+            });
+
+        modelBuilder.Entity("Taduli.Data.Entities.TaskItem", b =>
+            {
+                b.HasOne("Taduli.Data.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedByUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Taduli.Data.Entities.TaskList", "TaskList")
+                    .WithMany("Tasks")
+                    .HasForeignKey("TaskListId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("TaskList");
+            });
+
+        modelBuilder.Entity("Taduli.Data.Entities.TaskList", b =>
+            {
+                b.HasOne("Taduli.Data.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedByUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Taduli.Data.Entities.Workspace", "Workspace")
+                    .WithMany("Lists")
+                    .HasForeignKey("WorkspaceId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Workspace");
+            });
+
+        modelBuilder.Entity("Taduli.Data.Entities.TaskListMember", b =>
+            {
+                b.HasOne("Taduli.Data.Entities.TaskList", "TaskList")
+                    .WithMany("Members")
+                    .HasForeignKey("TaskListId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Taduli.Data.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("TaskList");
+            });
+
+        modelBuilder.Entity("Taduli.Data.Entities.TaskStep", b =>
+            {
+                b.HasOne("Taduli.Data.Entities.TaskItem", "TaskItem")
+                    .WithMany("Steps")
+                    .HasForeignKey("TaskItemId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("TaskItem");
+            });
+
+        modelBuilder.Entity("Taduli.Data.Entities.TaskUserState", b =>
+            {
+                b.HasOne("Taduli.Data.Entities.TaskItem", "TaskItem")
+                    .WithMany("UserStates")
+                    .HasForeignKey("TaskItemId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Taduli.Data.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("TaskItem");
+            });
+
+        modelBuilder.Entity("Taduli.Data.Entities.Workspace", b =>
+            {
+                b.HasOne("Taduli.Data.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("OwnerUserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Taduli.Data.Entities.TaskItem", b =>
+            {
+                b.Navigation("MyDayEntries");
+
+                b.Navigation("Steps");
+
+                b.Navigation("UserStates");
+            });
+
+        modelBuilder.Entity("Taduli.Data.Entities.TaskList", b =>
+            {
+                b.Navigation("Members");
+
+                b.Navigation("Tasks");
+            });
+
+        modelBuilder.Entity("Taduli.Data.Entities.Workspace", b =>
+            {
+                b.Navigation("Lists");
             });
 #pragma warning restore 612, 618
     }

@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Taduli.ServiceDefaults\Taduli.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\..\src\Taduli\Taduli.csproj" />
   </ItemGroup>
 
   <ItemGroup>
