@@ -9,7 +9,7 @@ namespace Taduli.UI.Features.DemoData.Pages;
 public sealed partial class DataDemo(IDemoDataService demoDataService, ILogger<DataDemo> logger) : IAsyncDisposable
 {
     private readonly CancellationTokenSource _loadCancellationTokenSource = new();
-    private string? _loadError;
+    private DemoDataLoadState _loadState = new DemoDataLoading();
 
     [PersistentState]
     public IReadOnlyList<DemoDataItem>? Items { get; set; }
@@ -20,30 +20,35 @@ public sealed partial class DataDemo(IDemoDataService demoDataService, ILogger<D
         {
             await LoadItemsAsync();
         }
+        else
+        {
+            _loadState = new DemoDataLoaded(Items);
+        }
     }
 
     private async Task LoadItemsAsync()
     {
-        _loadError = null;
+        _loadState = new DemoDataLoading();
 
         try
         {
             Items = await demoDataService.GetItemsAsync(_loadCancellationTokenSource.Token);
+            _loadState = new DemoDataLoaded(Items);
         }
         catch (HttpRequestException exception) when (!_loadCancellationTokenSource.IsCancellationRequested)
         {
             LogLoadFailed(logger, exception);
-            _loadError = "Unable to load the demo data. Please try again.";
+            _loadState = new DemoDataLoadFailed("Unable to load the demo data. Please try again.");
         }
         catch (JsonException exception) when (!_loadCancellationTokenSource.IsCancellationRequested)
         {
             LogLoadFailed(logger, exception);
-            _loadError = "The demo data response could not be read. Please try again.";
+            _loadState = new DemoDataLoadFailed("The demo data response could not be read. Please try again.");
         }
         catch (OperationCanceledException exception) when (!_loadCancellationTokenSource.IsCancellationRequested)
         {
             LogLoadFailed(logger, exception);
-            _loadError = "Loading the demo data timed out. Please try again.";
+            _loadState = new DemoDataLoadFailed("Loading the demo data timed out. Please try again.");
         }
     }
 
@@ -57,4 +62,9 @@ public sealed partial class DataDemo(IDemoDataService demoDataService, ILogger<D
         Level = LogLevel.Error,
         Message = "Failed to load the demo data.")]
     private static partial void LogLoadFailed(ILogger logger, Exception exception);
+
+    private sealed record class DemoDataLoading;
+    private sealed record class DemoDataLoaded(IReadOnlyList<DemoDataItem> Items);
+    private sealed record class DemoDataLoadFailed(string Message);
+    private union DemoDataLoadState(DemoDataLoading, DemoDataLoaded, DemoDataLoadFailed);
 }
