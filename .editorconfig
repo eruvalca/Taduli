@@ -313,6 +313,9 @@ dotnet_diagnostic.IDE0130.severity = warning
 # IDE0120: Simplify LINQ expression
 dotnet_diagnostic.IDE0120.severity = warning
 
+# IDE0058: Expression value is never used
+dotnet_diagnostic.IDE0058.severity = suggestion
+
 [*.razor.cs]
 # Component accessibility must match Razor's generated public partial class.
 # Other C# rules continue to apply to code-behind.
