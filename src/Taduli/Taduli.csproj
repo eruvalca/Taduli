@@ -26,5 +26,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Taduli.ServiceDefaults\Taduli.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\Taduli.UI\Taduli.UI.csproj" />
+    <ProjectReference Include="..\Taduli.SharedKernel\Taduli.SharedKernel.csproj" />
   </ItemGroup>
 </Project>

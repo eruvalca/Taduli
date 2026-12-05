@@ -2,10 +2,11 @@ using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.FluentUI.AspNetCore.Components;
-using Taduli.Client.Pages;
 using Taduli.Components;
-using Taduli.Components.Account;
+using Taduli.Features.Account;
+using Taduli.Features.DemoData;
 using Taduli.Data;
+using Taduli.SharedKernel.DemoData;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,6 +20,7 @@ builder.Services.AddRazorComponents()
 builder.Services.AddFluentUIComponents();
 
 builder.Services.AddCascadingAuthenticationState();
+builder.Services.AddScoped<IDemoDataService, ServerDemoDataService>();
 builder.Services.AddScoped<IdentityRedirectManager>();
 builder.Services.AddScoped<AuthenticationStateProvider, IdentityRevalidatingAuthenticationStateProvider>();
 
@@ -81,10 +83,13 @@ app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode()
     .AddInteractiveWebAssemblyRenderMode()
-    .AddAdditionalAssemblies(typeof(Taduli.Client._Imports).Assembly);
+    .AddAdditionalAssemblies(
+        typeof(Taduli.Client._Imports).Assembly,
+        typeof(Taduli.UI._Imports).Assembly);
 
 // Add additional endpoints required by the Identity /Account Razor components.
 app.MapAdditionalIdentityEndpoints();
+app.MapDemoDataEndpoints();
 
 app.MapDefaultEndpoints();
 

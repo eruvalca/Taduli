@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Microsoft.FluentUI.AspNetCore.Components;
+using Taduli.Client.Features.DemoData;
+using Taduli.SharedKernel.DemoData;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 
@@ -8,6 +10,10 @@ builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddAuthenticationStateDeserialization();
 
 builder.Services.AddFluentUIComponents();
+
+var hostBaseAddress = new Uri(builder.HostEnvironment.BaseAddress);
+builder.Services.AddScoped(_ => new HttpClient { BaseAddress = hostBaseAddress });
+builder.Services.AddScoped<IDemoDataService, ClientDemoDataService>();
 
 var host = builder.Build();
 

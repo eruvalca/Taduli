@@ -1,6 +1,8 @@
-﻿<Router AppAssembly="typeof(Program).Assembly" AdditionalAssemblies="new[] { typeof(Client._Imports).Assembly }" NotFoundPage="typeof(Pages.NotFound)">
+﻿<Router AppAssembly="typeof(Program).Assembly"
+        AdditionalAssemblies="new[] { typeof(Taduli.Client._Imports).Assembly, typeof(Taduli.UI._Imports).Assembly }"
+        NotFoundPage="typeof(Taduli.UI.Features.AppShell.Pages.NotFound)">
     <Found Context="routeData">
-        <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)">
+        <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Taduli.UI.Features.AppShell.MainLayout)">
             <NotAuthorized>
                 <RedirectToLogin />
             </NotAuthorized>

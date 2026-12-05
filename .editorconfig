@@ -42,6 +42,9 @@ dotnet_diagnostic.IDE0001.severity = warning
 # Match C# filenames to their type names; Component.razor.cs already qualifies.
 dotnet_diagnostic.MA0048.severity = warning
 
+# Use explicit class syntax for reference-type records.
+dotnet_diagnostic.MA0175.severity = none
+
 # Explicit string equality keeps comparison intent visible.
 dotnet_diagnostic.MA0006.severity = warning
 
@@ -324,17 +327,17 @@ dotnet_diagnostic.IDE0130.severity = none
 # Public component constructors require the Identity user type in their signature.
 dotnet_diagnostic.CA1515.severity = none
 
-[src/Taduli/Components/Account/IdentityRedirectManager.cs]
+[src/Taduli/Features/Account/IdentityRedirectManager.cs]
 # Public component constructors require the redirect service in their signature.
 dotnet_diagnostic.CA1515.severity = none
 # Redirect targets are Razor route strings, including relative and queryless paths.
 dotnet_diagnostic.CA1054.severity = none
 
-[src/Taduli/Components/Account/IdentityComponentsEndpointRouteBuilderExtensions.cs]
+[src/Taduli/Features/Account/IdentityComponentsEndpointRouteBuilderExtensions.cs]
 # The extension method intentionally lives in ASP.NET Core's routing namespace.
 dotnet_diagnostic.IDE0130.severity = none
 
-[src/Taduli/Components/Account/PasskeyOperation.cs]
+[src/Taduli/Features/Account/PasskeyOperation.cs]
 # This enum is exposed by a public Razor component parameter.
 dotnet_diagnostic.CA1515.severity = none
 

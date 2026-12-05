@@ -1,13 +1,17 @@
 ---
-applyTo: "src/Taduli/Components/**,src/Taduli.Client/**"
+applyTo: "src/Taduli/Components/**,src/Taduli/Features/**,src/Taduli.Client/**,src/Taduli.UI/**"
 ---
 
 # Blazor UI
 
-- Keep server-owned shell, Identity, and SSR surfaces under `src/Taduli/Components`; put pages that need client interactivity in `src/Taduli.Client`.
-- Interactive client pages currently use `@rendermode InteractiveAuto`. Preserve the server's `AddInteractiveServerComponents()`, `AddInteractiveWebAssemblyComponents()`, and additional client-assembly routing wiring when changing render boundaries.
+- Keep the host composition root under `src/Taduli/Components`; server-only surfaces such as Identity and `HttpContext`-dependent features belong under `src/Taduli/Features`.
+- Put browser-safe pages, layouts, and components in feature folders under `src/Taduli.UI/Features`. `src/Taduli.Client` is the WebAssembly host and is reserved for capabilities that cannot be shared.
+- Pages and components are static SSR by default. Add `@rendermode InteractiveAuto` only when a component needs client-side interactivity.
+- Preserve the server's `AddInteractiveServerComponents()`, `AddInteractiveWebAssemblyComponents()`, and additional assembly routing wiring for both `Taduli.Client` and `Taduli.UI`.
+- Interactive components in `Taduli.UI` must remain browser-safe: do not access EF Core, `HttpContext`, or other server-only services.
+- Register services injected by Auto components in both the server and client dependency-injection containers. Put shared contracts in `Taduli.SharedKernel`.
 - Use Fluent UI components and the namespaces already supplied by the relevant `_Imports.razor`. Use the Fluent UI Blazor project MCP server for component API details instead of introducing a second component library.
-- Protected pages participate in the router's `AuthorizeRouteView` flow. Preserve `[Authorize]` and the shared redirect/login behavior when adding authenticated routes.
+- Protected pages participate in the router's `AuthorizeRouteView` flow. Preserve `[Authorize]` and the shared redirect/login behavior when adding authenticated routes. Identity pages remain static SSR and server-owned.
 - Keep component-specific CSS and JavaScript colocated with the Razor component when scope/lifecycle requires it, as the layout and account components already do.
 - Keep Razor component markup and directives in `Example.razor`; put component state, parameters, lifecycle methods, handlers, and C# members in `Example.razor.cs`.
 - Do not use `@code`, `@functions`, inline `@{ ... }` blocks, or `@inject` in component markup. Markup-only components may omit code-behind; behavior-bearing components require it.

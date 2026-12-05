@@ -1,0 +1,37 @@
+@page "/data-demo"
+@rendermode InteractiveAuto
+
+<PageTitle>Data demo</PageTitle>
+
+<h1>Data fetching demo</h1>
+
+<p>
+    This Interactive Auto page injects only the shared service interface. Server rendering uses
+    the direct server implementation; WebAssembly rendering uses the HTTP implementation.
+</p>
+
+<p>Active renderer: <strong>@RendererInfo.Name</strong></p>
+
+@if (_loadError is not null)
+{
+    <FluentMessageBar Intent="MessageBarIntent.Error" AllowDismiss="false">
+        @_loadError
+    </FluentMessageBar>
+    <FluentButton Appearance="ButtonAppearance.Primary" OnClick="LoadItemsAsync">Retry</FluentButton>
+}
+else if (Items is null)
+{
+    <p>Loading demo data...</p>
+}
+else if (Items.Count == 0)
+{
+    <p>No demo data is available.</p>
+}
+else
+{
+    <FluentDataGrid Items="@Items.AsQueryable()" TGridItem="DemoDataItem">
+        <PropertyColumn Title="ID" Property="@(item => item.Id)" />
+        <PropertyColumn Title="Title" Property="@(item => item.Title)" />
+        <PropertyColumn Title="Description" Property="@(item => item.Description)" />
+    </FluentDataGrid>
+}
