@@ -1,11 +1,7 @@
-using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
-using System.Text;
-using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.WebUtilities;
 using Taduli.Data;
 
 namespace Taduli.Components.Account.Pages;
@@ -13,34 +9,16 @@ namespace Taduli.Components.Account.Pages;
 public sealed partial class ExternalLogin(
     SignInManager<ApplicationUser> signInManager,
     UserManager<ApplicationUser> userManager,
-    IUserStore<ApplicationUser> userStore,
-    IEmailSender<ApplicationUser> emailSender,
-    NavigationManager navigationManager,
     IdentityRedirectManager redirectManager,
     ILogger<ExternalLogin> logger)
 {
-    private readonly SignInManager<ApplicationUser> _signInManager = signInManager;
-    private readonly UserManager<ApplicationUser> _userManager = userManager;
-    private readonly IUserStore<ApplicationUser> _userStore = userStore;
-    private readonly IEmailSender<ApplicationUser> _emailSender = emailSender;
-    private readonly NavigationManager _navigationManager = navigationManager;
-    private readonly IdentityRedirectManager _redirectManager = redirectManager;
-    private readonly ILogger<ExternalLogin> _logger = logger;
     public const string LoginCallbackAction = "LoginCallback";
-
-    private string? _message;
-    private ExternalLoginInfo? _externalLoginInfo;
 
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = new DefaultHttpContext();
 
     [SupplyParameterFromTempData(Name = IdentityRedirectManager.StatusMessageKey)]
-    private string? IdentityStatusMessage { get; set; }
-
-    [SupplyParameterFromForm]
-#pragma warning disable BL0008
-    private InputModel Input { get; set; } = new();
-#pragma warning restore BL0008
+    private string? _message { get; set; }
 
     [SupplyParameterFromQuery]
     private string? RemoteError { get; set; }
@@ -51,155 +29,92 @@ public sealed partial class ExternalLogin(
     [SupplyParameterFromQuery]
     private string? Action { get; set; }
 
-    private string? ProviderDisplayName => _externalLoginInfo?.ProviderDisplayName;
-
     protected override async Task OnInitializedAsync()
     {
-        _message = IdentityStatusMessage;
-        IdentityStatusMessage = null;
         if (RemoteError is not null)
         {
-            IdentityStatusMessage = $"Error from external provider: {RemoteError}";
-            _redirectManager.RedirectTo("Account/Login");
+            RedirectWithError($"Error from Microsoft: {RemoteError}");
             return;
         }
 
-        var info = await _signInManager.GetExternalLoginInfoAsync();
+        var info = await signInManager.GetExternalLoginInfoAsync();
         if (info is null)
         {
-            IdentityStatusMessage = "Error loading external login information.";
-            _redirectManager.RedirectTo("Account/Login");
+            RedirectWithError("Error loading Microsoft login information.");
             return;
         }
 
-        _externalLoginInfo = info;
-
-        if (HttpMethods.IsGet(HttpContext.Request.Method))
+        if (!HttpMethods.IsGet(HttpContext.Request.Method) ||
+            !string.Equals(Action, LoginCallbackAction, StringComparison.Ordinal))
         {
-            if (string.Equals(Action, LoginCallbackAction, StringComparison.Ordinal))
-            {
-                await OnLoginCallbackAsync();
-                return;
-            }
-
-            // We should only reach this page via the login callback, so redirect back to
-            // the login page if we get here some other way.
-            _redirectManager.RedirectTo("Account/Login");
-        }
-    }
-
-    private async Task OnLoginCallbackAsync()
-    {
-        if (_externalLoginInfo is null)
-        {
-            IdentityStatusMessage = "Error loading external login information.";
-            _redirectManager.RedirectTo("Account/Login");
+            redirectManager.RedirectTo("Account/Login");
             return;
         }
 
-        // Sign in the user with this external login provider if the user already has a login.
-        var result = await _signInManager.ExternalLoginSignInAsync(
-            _externalLoginInfo.LoginProvider,
-            _externalLoginInfo.ProviderKey,
+        var result = await signInManager.ExternalLoginSignInAsync(
+            info.LoginProvider,
+            info.ProviderKey,
             isPersistent: false,
             bypassTwoFactor: true);
 
         if (result.Succeeded)
         {
-            LogExternalLogin(
-                _logger,
-                _externalLoginInfo.Principal.Identity?.Name,
-                _externalLoginInfo.LoginProvider);
-            _redirectManager.RedirectTo(ReturnUrl);
+            LogExternalLogin(logger, info.Principal.Identity?.Name, info.LoginProvider);
+            redirectManager.RedirectTo(ReturnUrl);
             return;
         }
+
         if (result.IsLockedOut)
         {
-            _redirectManager.RedirectTo("Account/Lockout");
+            redirectManager.RedirectTo("Account/Lockout");
             return;
         }
 
-        // If the user does not have an account, then ask the user to create an account.
-        if (_externalLoginInfo.Principal.HasClaim(static claim => string.Equals(
-            claim.Type,
-            ClaimTypes.Email,
-            StringComparison.Ordinal)))
+        var email = info.Principal.FindFirstValue(ClaimTypes.Email);
+        if (string.IsNullOrWhiteSpace(email))
         {
-            Input.Email = _externalLoginInfo.Principal.FindFirstValue(ClaimTypes.Email) ?? "";
-        }
-    }
-
-    private async Task OnValidSubmitAsync()
-    {
-        if (_externalLoginInfo is null)
-        {
-            IdentityStatusMessage = "Error loading external login information during confirmation.";
-            _redirectManager.RedirectTo("Account/Login");
+            RedirectWithError("Microsoft did not provide an email address for this account.");
             return;
         }
 
-        var emailStore = GetEmailStore();
-        var user = CreateUser();
-
-        await _userStore.SetUserNameAsync(user, Input.Email, CancellationToken.None);
-        await emailStore.SetEmailAsync(user, Input.Email, CancellationToken.None);
-
-        var result = await _userManager.CreateAsync(user);
-        if (result.Succeeded)
+        var existingUser = await userManager.FindByEmailAsync(email);
+        if (existingUser is not null)
         {
-            result = await _userManager.AddLoginAsync(user, _externalLoginInfo);
-            if (result.Succeeded)
-            {
-                LogUserCreated(_logger, _externalLoginInfo.LoginProvider);
-
-                var userId = await _userManager.GetUserIdAsync(user);
-                var code = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-                code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
-
-                var callbackUrl = _navigationManager.GetUriWithQueryParameters(
-                    _navigationManager.ToAbsoluteUri("Account/ConfirmEmail").AbsoluteUri,
-                    new Dictionary<string, object?>(StringComparer.Ordinal) { ["userId"] = userId, ["code"] = code });
-                await _emailSender.SendConfirmationLinkAsync(user, Input.Email, HtmlEncoder.Default.Encode(callbackUrl));
-
-                // If confirmation is required, we need to show the link if we don't have a real email sender
-                if (!await _signInManager.CanSignInAsync(user))
-                {
-                    _redirectManager.RedirectTo("Account/RegisterConfirmation", new Dictionary<string, object?>(StringComparer.Ordinal) { ["email"] = Input.Email });
-                }
-                else
-                {
-                    await _signInManager.SignInAsync(user, isPersistent: false, _externalLoginInfo.LoginProvider);
-                    _redirectManager.RedirectTo(ReturnUrl);
-                }
-            }
+            RedirectWithError("This email is already associated with another account. Sign in with its original provider.");
+            return;
         }
-        else
+
+        var user = new ApplicationUser
         {
-            _message = $"Error: {string.Join(',', result.Errors.Select(static error => error.Description))}";
+            UserName = email,
+            Email = email,
+            EmailConfirmed = true,
+        };
+
+        var createResult = await userManager.CreateAsync(user);
+        if (!createResult.Succeeded)
+        {
+            RedirectWithError($"Error creating the account: {string.Join(", ", createResult.Errors.Select(static error => error.Description))}");
+            return;
         }
+
+        var addLoginResult = await userManager.AddLoginAsync(user, info);
+        if (!addLoginResult.Succeeded)
+        {
+            await userManager.DeleteAsync(user);
+            RedirectWithError("Microsoft authentication could not be linked to the new account.");
+            return;
+        }
+
+        LogUserCreated(logger, info.LoginProvider);
+        await signInManager.SignInAsync(user, isPersistent: false, info.LoginProvider);
+        redirectManager.RedirectTo(ReturnUrl);
     }
 
-    private ApplicationUser CreateUser()
+    private void RedirectWithError(string message)
     {
-        try
-        {
-            return Activator.CreateInstance<ApplicationUser>();
-        }
-        catch (Exception exception)
-        {
-            throw new InvalidOperationException($"Can't create an instance of '{nameof(ApplicationUser)}'. " +
-                $"Ensure that '{nameof(ApplicationUser)}' is not an abstract class and has a parameterless constructor",
-                exception);
-        }
-    }
-
-    private IUserEmailStore<ApplicationUser> GetEmailStore()
-    {
-        if (!_userManager.SupportsUserEmail)
-        {
-            throw new NotSupportedException("The default UI requires a user store with email support.");
-        }
-        return _userStore as IUserEmailStore<ApplicationUser> ?? throw new InvalidOperationException("The user store does not support email.");
+        _message = message;
+        redirectManager.RedirectTo("Account/Login");
     }
 
     [LoggerMessage(
@@ -212,11 +127,4 @@ public sealed partial class ExternalLogin(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "User created an account using {Name} provider.")]
     private static partial void LogUserCreated(ILogger logger, string name);
-
-    private sealed class InputModel
-    {
-        [Required]
-        [EmailAddress]
-        public string Email { get; set; } = "";
-    }
 }

@@ -3,34 +3,5 @@
 <PageTitle>Log in</PageTitle>
 
 <h1>Log in</h1>
-<FluentGrid>
-    <FluentGridItem xs="8" sm="4">
-        <StatusMessage Message="@_errorMessage" />
-        <EditForm EditContext="_editContext" method="post" OnSubmit="LoginUserAsync" FormName="login">
-            <DataAnnotationsValidator />
-            <h2>Use a local account to log in.</h2>
-            <FluentValidationSummary class="text-danger" role="alert" />
-            <FluentStack Orientation="Orientation.Vertical">
-                <FluentTextInput Name="Input.Email" @bind-Value="Input.Email" AutoComplete="username" Required="true" Placeholder="name@example.com" Label="Email" Style="width: 100%" />
-                <FluentTextInput type="password" Name="Input.Password" @bind-Value="Input.Password" AutoComplete="current-password" Required="true" Placeholder="password" Label="Password" Style="width: 100%" />
-                <FluentCheckbox Name="Input.RememberMe" @bind-Value="Input.RememberMe" Label="Remember me" />
-                <PasskeySubmit Operation="PasskeyOperation.Request" Name="Input.Passkey" EmailName="Input.Email">Log in with a passkey</PasskeySubmit>
-                <div>
-                    <p>
-                        <FluentLink Href="Account/ForgotPassword">Forgot your password?</FluentLink>
-                    </p>
-                    <p>
-                        <FluentLink Href="@(_navigationManager.GetUriWithQueryParameters("Account/Register", new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl }))">Register as a new user</FluentLink>
-                    </p>
-                    <p>
-                        <FluentLink Href="Account/ResendEmailConfirmation">Resend email confirmation</FluentLink>
-                    </p>
-                </div>
-            </FluentStack>
-        </EditForm>
-    </FluentGridItem>
-    <FluentGridItem xs="12" sm="8">
-        <h3>Use another service to log in.</h3>
-        <ExternalLoginPicker />
-    </FluentGridItem>
-</FluentGrid>
+<StatusMessage Message="@_message" />
+<ExternalLoginPicker ReturnPath="@ReturnUrl" />

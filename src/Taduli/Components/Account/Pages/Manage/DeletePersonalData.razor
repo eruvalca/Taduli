@@ -8,7 +8,7 @@
             Deleting this data will permanently remove your account, and this cannot be recovered.
         </FluentMessageBar>
         <EditForm Model="Input" FormName="delete-user" OnValidSubmit="OnValidSubmitAsync" method="post">
-            <DataAnnotationsValidator />
+            <DataAnnotationsValidator DisableClientValidation="true" />
             <FluentValidationSummary class="text-danger" role="alert" />
             @if (_requirePassword)
             {

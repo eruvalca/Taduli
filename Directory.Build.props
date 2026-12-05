@@ -2,7 +2,7 @@
   <PropertyGroup>
     <AnalysisLevel>11-All</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-    <Features>$(Features);runtime-async=on</Features>
+    <Features Condition="'$(MSBuildProjectName)' != 'Taduli.Client'">$(Features);runtime-async=on</Features>
     <MeziantouAnalysisMode>all-warnings</MeziantouAnalysisMode>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>

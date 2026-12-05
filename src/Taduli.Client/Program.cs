@@ -9,4 +9,6 @@ builder.Services.AddAuthenticationStateDeserialization();
 
 builder.Services.AddFluentUIComponents();
 
-await builder.Build().RunAsync();
+var host = builder.Build();
+
+await host.RunAsync();
