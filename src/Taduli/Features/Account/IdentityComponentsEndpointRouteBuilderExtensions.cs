@@ -8,8 +8,8 @@ using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Primitives;
-using Taduli.Features.Account.Pages;
 using Taduli.Data;
+using Taduli.Features.Account.Pages;
 
 namespace Microsoft.AspNetCore.Routing;
 

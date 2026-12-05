@@ -9,6 +9,7 @@ namespace Taduli.Features.Account.Pages;
 public sealed partial class ExternalLogin(
     SignInManager<ApplicationUser> signInManager,
     UserManager<ApplicationUser> userManager,
+    IAccountProvisioningService accountProvisioningService,
     IdentityRedirectManager redirectManager,
     ILogger<ExternalLogin> logger)
 {
@@ -59,6 +60,25 @@ public sealed partial class ExternalLogin(
 
         if (result.Succeeded)
         {
+            var linkedUser = await userManager.FindByLoginAsync(
+                info.LoginProvider,
+                info.ProviderKey);
+            var provisioningResult = linkedUser is null
+                ? new AccountProvisioningResult(
+                    User: null,
+                    ErrorMessage: "Microsoft authentication could not resolve the linked account.")
+                : await accountProvisioningService.EnsureProvisionedAsync(
+                    linkedUser,
+                    HttpContext.RequestAborted);
+
+            if (provisioningResult.User is null)
+            {
+                await signInManager.SignOutAsync();
+                RedirectWithError(provisioningResult.ErrorMessage
+                    ?? "The account could not be provisioned.");
+                return;
+            }
+
             LogExternalLogin(logger, info.Principal.Identity?.Name, info.LoginProvider);
             redirectManager.RedirectTo(ReturnUrl);
             return;
@@ -77,37 +97,22 @@ public sealed partial class ExternalLogin(
             return;
         }
 
-        var existingUser = await userManager.FindByEmailAsync(email);
-        if (existingUser is not null)
+        var firstLoginResult = await accountProvisioningService.ProvisionAsync(
+            email,
+            info,
+            HttpContext.RequestAborted);
+        if (firstLoginResult.User is null)
         {
-            RedirectWithError("This email is already associated with another account. Sign in with its original provider.");
-            return;
-        }
-
-        var user = new ApplicationUser
-        {
-            UserName = email,
-            Email = email,
-            EmailConfirmed = true,
-        };
-
-        var createResult = await userManager.CreateAsync(user);
-        if (!createResult.Succeeded)
-        {
-            RedirectWithError($"Error creating the account: {string.Join(", ", createResult.Errors.Select(static error => error.Description))}");
-            return;
-        }
-
-        var addLoginResult = await userManager.AddLoginAsync(user, info);
-        if (!addLoginResult.Succeeded)
-        {
-            await userManager.DeleteAsync(user);
-            RedirectWithError("Microsoft authentication could not be linked to the new account.");
+            RedirectWithError(firstLoginResult.ErrorMessage
+                ?? "The account could not be provisioned.");
             return;
         }
 
         LogUserCreated(logger, info.LoginProvider);
-        await signInManager.SignInAsync(user, isPersistent: false, info.LoginProvider);
+        await signInManager.SignInAsync(
+            firstLoginResult.User,
+            isPersistent: false,
+            info.LoginProvider);
         redirectManager.RedirectTo(ReturnUrl);
     }
 

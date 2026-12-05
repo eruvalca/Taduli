@@ -13,6 +13,8 @@
     <Project Path="src/Taduli/Taduli.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Taduli.EndToEndTests/Taduli.EndToEndTests.csproj" />
+    <Project Path="tests/Taduli.IntegrationTests/Taduli.IntegrationTests.csproj" />
     <Project Path="tests/Taduli.UnitTests/Taduli.UnitTests.csproj" />
   </Folder>
 </Solution>

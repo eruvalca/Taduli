@@ -117,7 +117,11 @@ public static class ServiceDefaultsExtensions
 
             // Adding health checks endpoints to applications in non-development environments has security implications.
             // See https://aka.ms/aspire/healthchecks for details before enabling these endpoints in non-development environments.
-            if (app.Environment.IsDevelopment())
+            if (app.Environment.IsDevelopment()
+                || string.Equals(
+                    app.Environment.EnvironmentName,
+                    "AutomatedTesting",
+                    StringComparison.Ordinal))
             {
                 // All health checks must pass for app to be considered ready to accept traffic after starting
                 app.MapHealthChecks(HealthEndpointPath);

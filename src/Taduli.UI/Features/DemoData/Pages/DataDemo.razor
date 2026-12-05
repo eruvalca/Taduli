@@ -12,26 +12,30 @@
 
 <p>Active renderer: <strong>@RendererInfo.Name</strong></p>
 
-@switch (_loadState)
+@if (_loadState is DemoDataLoading or null)
 {
-    case DemoDataLoading:
-    case null:
-        <p>Loading demo data...</p>
-        break;
-    case DemoDataLoaded { Items.Count: 0 }:
-        <p>No demo data is available.</p>
-        break;
-    case DemoDataLoaded loaded:
+    <p>Loading demo data...</p>
+}
+else if (_loadState is DemoDataLoaded { Items.Count: 0 })
+{
+    <p>No demo data is available.</p>
+}
+else if (_loadState is DemoDataLoaded loaded)
+{
+    <div>
         <FluentDataGrid Items="@loaded.Items.AsQueryable()" TGridItem="DemoDataItem">
             <PropertyColumn Title="ID" Property="@(item => item.Id)" />
             <PropertyColumn Title="Title" Property="@(item => item.Title)" />
             <PropertyColumn Title="Description" Property="@(item => item.Description)" />
         </FluentDataGrid>
-        break;
-    case DemoDataLoadFailed failed:
+    </div>
+}
+else if (_loadState is DemoDataLoadFailed failed)
+{
+    <div>
         <FluentMessageBar Intent="MessageBarIntent.Error" AllowDismiss="false">
             @failed.Message
         </FluentMessageBar>
         <FluentButton Appearance="ButtonAppearance.Primary" OnClick="LoadItemsAsync">Retry</FluentButton>
-        break;
+    </div>
 }

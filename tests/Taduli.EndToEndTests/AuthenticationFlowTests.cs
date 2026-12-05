@@ -1,0 +1,64 @@
+using Microsoft.Playwright;
+using Taduli.Testing;
+
+namespace Taduli.EndToEndTests;
+
+[Collection(AspireTestHostDefinition.Name)]
+public sealed class AuthenticationFlowTests(AspireTestHostFixture fixture)
+{
+    [Fact]
+    public async Task CanSignInViewProtectedPageSignOutAndLoseAccess()
+    {
+        var email = $"e2e-{Guid.NewGuid():N}@example.test";
+        using var discoveryClient = fixture.CreateHttpClient();
+        var baseUri = discoveryClient.BaseAddress.ShouldNotBeNull();
+
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(
+            new BrowserTypeLaunchOptions
+            {
+                Headless = true,
+            });
+        await using var context = await browser.NewContextAsync(
+            new BrowserNewContextOptions
+            {
+                BaseURL = baseUri.AbsoluteUri,
+                IgnoreHTTPSErrors = true,
+            });
+        var page = await context.NewPageAsync();
+
+        var signInResponse = await context.APIRequest.PostAsync(
+            $"{AspireTestHostFixture.SignInPath}?email={Uri.EscapeDataString(email)}",
+            new APIRequestContextOptions
+            {
+                Headers = new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    [AspireTestHostFixture.SignInTokenHeaderName] = fixture.SignInToken,
+                },
+            });
+        signInResponse.Status.ShouldBe(204);
+
+        await page.GotoAsync("/auth");
+        var authenticatedHeadingVisible = await page
+            .GetByRole(
+                AriaRole.Heading,
+                new PageGetByRoleOptions { Name = "You are authenticated" })
+            .IsVisibleAsync();
+        authenticatedHeadingVisible.ShouldBeTrue();
+        (await page.ContentAsync()).ShouldContain(email);
+
+        var logoutControl = page.Locator(
+            "form[action$='Account/Logout'] > fluent-button:visible");
+        (await logoutControl.CountAsync()).ShouldBeGreaterThan(0);
+        await logoutControl.First.ClickAsync();
+
+        await page.GotoAsync("/auth");
+        page.Url.ShouldContain("/Account/Login");
+        var loginHeadingVisible = await page
+            .GetByRole(
+                AriaRole.Heading,
+                new PageGetByRoleOptions { Name = "Log in" })
+            .IsVisibleAsync();
+        loginHeadingVisible.ShouldBeTrue();
+    }
+}

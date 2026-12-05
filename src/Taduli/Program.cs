@@ -1,14 +1,31 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.FluentUI.AspNetCore.Components;
 using Taduli.Components;
+using Taduli.Data;
 using Taduli.Features.Account;
 using Taduli.Features.DemoData;
-using Taduli.Data;
 using Taduli.SharedKernel.DemoData;
 
 var builder = WebApplication.CreateBuilder(args);
+var isAutomatedTesting = string.Equals(
+    builder.Environment.EnvironmentName,
+    AutomatedTestingEndpointRouteBuilderExtensions.EnvironmentName,
+    StringComparison.Ordinal);
+if (isAutomatedTesting)
+{
+    var automatedTestingHttpPort = builder.Configuration.GetValue<int?>(
+        "AutomatedTesting:HttpPort");
+    if (automatedTestingHttpPort is int httpPort)
+    {
+        builder.WebHost.UseUrls(
+            $"http://localhost:{httpPort.ToString(CultureInfo.InvariantCulture)}");
+    }
+
+    builder.WebHost.UseStaticWebAssets();
+}
 
 builder.AddServiceDefaults();
 
@@ -23,6 +40,8 @@ builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddScoped<IDemoDataService, ServerDemoDataService>();
 builder.Services.AddScoped<IdentityRedirectManager>();
 builder.Services.AddScoped<AuthenticationStateProvider, IdentityRevalidatingAuthenticationStateProvider>();
+builder.Services.AddScoped<IAccountProvisioningService, AccountProvisioningService>();
+builder.Services.AddSingleton(TimeProvider.System);
 
 var authenticationBuilder = builder.Services.AddAuthentication(static options =>
     {
@@ -31,15 +50,18 @@ var authenticationBuilder = builder.Services.AddAuthentication(static options =>
     });
 
 authenticationBuilder.AddIdentityCookies();
-authenticationBuilder.AddMicrosoftAccount(options =>
-    {
-        options.ClientId = builder.Configuration["Authentication:Microsoft:ClientId"]
-            ?? throw new InvalidOperationException("Microsoft authentication client ID is not configured.");
-        options.ClientSecret = builder.Configuration["Authentication:Microsoft:ClientSecret"]
-            ?? throw new InvalidOperationException("Microsoft authentication client secret is not configured.");
-        options.AuthorizationEndpoint = "https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize";
-        options.TokenEndpoint = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token";
-    });
+if (!isAutomatedTesting)
+{
+    authenticationBuilder.AddMicrosoftAccount(options =>
+        {
+            options.ClientId = builder.Configuration["Authentication:Microsoft:ClientId"]
+                ?? throw new InvalidOperationException("Microsoft authentication client ID is not configured.");
+            options.ClientSecret = builder.Configuration["Authentication:Microsoft:ClientSecret"]
+                ?? throw new InvalidOperationException("Microsoft authentication client secret is not configured.");
+            options.AuthorizationEndpoint = "https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize";
+            options.TokenEndpoint = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token";
+        });
+}
 
 var connectionString = builder.Configuration.GetConnectionString("tadulidb")
     ?? throw new InvalidOperationException("Connection string 'tadulidb' not found.");
@@ -89,6 +111,10 @@ app.MapRazorComponents<App>()
 
 // Add additional endpoints required by the Identity /Account Razor components.
 app.MapAdditionalIdentityEndpoints();
+if (isAutomatedTesting)
+{
+    app.MapAutomatedTestingEndpoints();
+}
 app.MapDemoDataEndpoints();
 
 app.MapDefaultEndpoints();

@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+    <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Taduli.AppHost\Taduli.AppHost.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\AspireTestHostDefinition.cs" Link="Shared\AspireTestHostDefinition.cs" />
+    <Compile Include="..\Shared\AspireTestHostFixture.cs" Link="Shared\AspireTestHostFixture.cs" />
+    <Content Include="xunit.runner.json" CopyToOutputDirectory="IfDifferent" />
+    <AdditionalFiles Include="BannedSymbols.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.Testing" />
+    <PackageReference Include="Microsoft.Playwright" />
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
+    <PackageReference Include="Shouldly" />
+    <PackageReference Include="xunit.v3.mtp-v2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Shouldly" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <Target
+    Name="InstallPlaywrightChromium"
+    DependsOnTargets="Restore;Build">
+    <Exec
+      Condition="'$(InstallPlaywrightDependencies)' != 'true'"
+      Command="dotnet exec --runtimeconfig &quot;$(TargetName).runtimeconfig.json&quot; &quot;Microsoft.Playwright.dll&quot; install chromium --no-progress"
+      WorkingDirectory="$(TargetDir)"
+      EnvironmentVariables="PLAYWRIGHT_DRIVER_SEARCH_PATH=$(TargetDir)" />
+    <Exec
+      Condition="'$(InstallPlaywrightDependencies)' == 'true'"
+      Command="dotnet exec --runtimeconfig &quot;$(TargetName).runtimeconfig.json&quot; &quot;Microsoft.Playwright.dll&quot; install --with-deps chromium --no-progress"
+      WorkingDirectory="$(TargetDir)"
+      EnvironmentVariables="PLAYWRIGHT_DRIVER_SEARCH_PATH=$(TargetDir)" />
+  </Target>
+
+</Project>

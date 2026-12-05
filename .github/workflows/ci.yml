@@ -30,5 +30,14 @@ jobs:
       - name: Build
         run: dotnet build ./Taduli.slnx --no-restore
 
+      - name: Cache Playwright Chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('Directory.Packages.props') }}
+
+      - name: Install Playwright Chromium
+        run: dotnet msbuild ./tests/Taduli.EndToEndTests/Taduli.EndToEndTests.csproj -t:InstallPlaywrightChromium -p:InstallPlaywrightDependencies=true
+
       - name: Test
         run: dotnet test --solution ./Taduli.slnx --no-build
