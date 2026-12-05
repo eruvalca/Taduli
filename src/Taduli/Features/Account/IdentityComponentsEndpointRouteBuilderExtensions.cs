@@ -16,89 +16,92 @@ namespace Microsoft.AspNetCore.Routing;
 internal static partial class IdentityComponentsEndpointRouteBuilderExtensions
 {
     // These endpoints are required by the Identity Razor components defined in the /Components/Account/Pages directory of this project.
-    public static IEndpointConventionBuilder MapAdditionalIdentityEndpoints(this IEndpointRouteBuilder endpoints)
+    extension(IEndpointRouteBuilder endpoints)
     {
-        ArgumentNullException.ThrowIfNull(endpoints);
-
-        var accountGroup = endpoints.MapGroup("/Account");
-
-        accountGroup.MapPost("/PerformExternalLogin", static async (
-            HttpContext context,
-            [FromServices] SignInManager<ApplicationUser> signInManager,
-            [FromForm] string returnUrl) =>
+        public IEndpointConventionBuilder MapAdditionalIdentityEndpoints()
         {
-            await context.SignOutAsync(IdentityConstants.ExternalScheme);
+            ArgumentNullException.ThrowIfNull(endpoints);
 
-            IEnumerable<KeyValuePair<string, StringValues>> query = [
-                new("ReturnUrl", returnUrl),
-                new("Action", ExternalLogin.LoginCallbackAction)];
+            var accountGroup = endpoints.MapGroup("/Account");
 
-            var redirectUrl = UriHelper.BuildRelative(
-                context.Request.PathBase,
-                "/Account/ExternalLogin",
-                QueryString.Create(query));
-
-            var properties = signInManager.ConfigureExternalAuthenticationProperties(
-                MicrosoftAccountDefaults.AuthenticationScheme,
-                redirectUrl);
-            return TypedResults.Challenge(properties, [MicrosoftAccountDefaults.AuthenticationScheme]);
-        });
-
-        accountGroup.MapPost("/Logout", static async (
-            ClaimsPrincipal user,
-            [FromServices] SignInManager<ApplicationUser> signInManager,
-            [FromForm] string returnUrl) =>
-        {
-            await signInManager.SignOutAsync();
-            return TypedResults.LocalRedirect($"~/{returnUrl}");
-        });
-
-        var manageGroup = accountGroup.MapGroup("/Manage").RequireAuthorization();
-
-        var loggerFactory = endpoints.ServiceProvider.GetRequiredService<ILoggerFactory>();
-        var downloadLogger = loggerFactory.CreateLogger("DownloadPersonalData");
-
-        manageGroup.MapPost("/DownloadPersonalData", [RequireAntiforgeryToken] async (
-            HttpContext context,
-            [FromServices] UserManager<ApplicationUser> userManager) =>
-        {
-            var antiforgeryValidationFeature = context.Features.Get<IAntiforgeryValidationFeature>();
-            if (antiforgeryValidationFeature is not { IsValid: true })
+            accountGroup.MapPost("/PerformExternalLogin", static async (
+                HttpContext context,
+                [FromServices] SignInManager<ApplicationUser> signInManager,
+                [FromForm] string returnUrl) =>
             {
-                return Results.BadRequest(antiforgeryValidationFeature?.Error?.Message ?? "Antiforgery validation failed.");
-            }
+                await context.SignOutAsync(IdentityConstants.ExternalScheme);
 
-            var user = await userManager.GetUserAsync(context.User);
-            if (user is null)
+                IEnumerable<KeyValuePair<string, StringValues>> query = [
+                    new("ReturnUrl", returnUrl),
+                    new("Action", ExternalLogin.LoginCallbackAction)];
+
+                var redirectUrl = UriHelper.BuildRelative(
+                    context.Request.PathBase,
+                    "/Account/ExternalLogin",
+                    QueryString.Create(query));
+
+                var properties = signInManager.ConfigureExternalAuthenticationProperties(
+                    MicrosoftAccountDefaults.AuthenticationScheme,
+                    redirectUrl);
+                return TypedResults.Challenge(properties, [MicrosoftAccountDefaults.AuthenticationScheme]);
+            });
+
+            accountGroup.MapPost("/Logout", static async (
+                ClaimsPrincipal user,
+                [FromServices] SignInManager<ApplicationUser> signInManager,
+                [FromForm] string returnUrl) =>
             {
-                return Results.NotFound($"Unable to load user with ID '{userManager.GetUserId(context.User)}'.");
-            }
+                await signInManager.SignOutAsync();
+                return TypedResults.LocalRedirect($"~/{returnUrl}");
+            });
 
-            var userId = await userManager.GetUserIdAsync(user);
-            LogPersonalDataDownload(downloadLogger, userId);
+            var manageGroup = accountGroup.MapGroup("/Manage").RequireAuthorization();
 
-            // Only include personal data for download
-            var personalData = new Dictionary<string, string>(StringComparer.Ordinal);
-            var personalDataProps = typeof(ApplicationUser).GetProperties().Where(
-                static prop => Attribute.IsDefined(prop, typeof(PersonalDataAttribute)));
-            foreach (var p in personalDataProps)
+            var loggerFactory = endpoints.ServiceProvider.GetRequiredService<ILoggerFactory>();
+            var downloadLogger = loggerFactory.CreateLogger("DownloadPersonalData");
+
+            manageGroup.MapPost("/DownloadPersonalData", [RequireAntiforgeryToken] async (
+                HttpContext context,
+                [FromServices] UserManager<ApplicationUser> userManager) =>
             {
-                personalData.Add(p.Name, Convert.ToString(p.GetValue(user), CultureInfo.InvariantCulture) ?? "null");
-            }
+                var antiforgeryValidationFeature = context.Features.Get<IAntiforgeryValidationFeature>();
+                if (antiforgeryValidationFeature is not { IsValid: true })
+                {
+                    return Results.BadRequest(antiforgeryValidationFeature?.Error?.Message ?? "Antiforgery validation failed.");
+                }
 
-            var logins = await userManager.GetLoginsAsync(user);
-            foreach (var l in logins)
-            {
-                personalData.Add($"{l.LoginProvider} external login provider key", l.ProviderKey);
-            }
+                var user = await userManager.GetUserAsync(context.User);
+                if (user is null)
+                {
+                    return Results.NotFound($"Unable to load user with ID '{userManager.GetUserId(context.User)}'.");
+                }
 
-            var fileBytes = JsonSerializer.SerializeToUtf8Bytes(personalData);
+                var userId = await userManager.GetUserIdAsync(user);
+                LogPersonalDataDownload(downloadLogger, userId);
 
-            context.Response.Headers.TryAdd("Content-Disposition", "attachment; filename=PersonalData.json");
-            return TypedResults.File(fileBytes, contentType: "application/json", fileDownloadName: "PersonalData.json");
-        });
+                // Only include personal data for download
+                var personalData = new Dictionary<string, string>(StringComparer.Ordinal);
+                var personalDataProps = typeof(ApplicationUser).GetProperties().Where(
+                    static prop => Attribute.IsDefined(prop, typeof(PersonalDataAttribute)));
+                foreach (var p in personalDataProps)
+                {
+                    personalData.Add(p.Name, Convert.ToString(p.GetValue(user), CultureInfo.InvariantCulture) ?? "null");
+                }
 
-        return accountGroup;
+                var logins = await userManager.GetLoginsAsync(user);
+                foreach (var l in logins)
+                {
+                    personalData.Add($"{l.LoginProvider} external login provider key", l.ProviderKey);
+                }
+
+                var fileBytes = JsonSerializer.SerializeToUtf8Bytes(personalData);
+
+                context.Response.Headers.TryAdd("Content-Disposition", "attachment; filename=PersonalData.json");
+                return TypedResults.File(fileBytes, contentType: "application/json", fileDownloadName: "PersonalData.json");
+            });
+
+            return accountGroup;
+        }
     }
 
     [LoggerMessage(

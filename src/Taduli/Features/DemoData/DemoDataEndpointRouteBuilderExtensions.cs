@@ -5,12 +5,15 @@ namespace Taduli.Features.DemoData;
 
 internal static class DemoDataEndpointRouteBuilderExtensions
 {
-    public static void MapDemoDataEndpoints(this IEndpointRouteBuilder endpoints)
+    extension(IEndpointRouteBuilder endpoints)
     {
-        ArgumentNullException.ThrowIfNull(endpoints);
+        public void MapDemoDataEndpoints()
+        {
+            ArgumentNullException.ThrowIfNull(endpoints);
 
-        endpoints.MapGet(DemoDataApi.ItemsEndpoint, GetItemsAsync)
-            .WithName("GetDemoDataItems");
+            endpoints.MapGet(DemoDataApi.ItemsEndpoint, GetItemsAsync)
+                .WithName("GetDemoDataItems");
+        }
     }
 
     private static async Task<Ok<IReadOnlyList<DemoDataItem>>> GetItemsAsync(
