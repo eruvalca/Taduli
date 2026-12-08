@@ -1,9 +1,68 @@
 ﻿@inherits LayoutComponentBase
 
-<FluentLayout>
+<FluentLayout MobileBreakdownWidth="0">
     <FluentLayoutItem Area="LayoutArea.Header">
-        <FluentLayoutHamburger />
-        <FluentText Weight="TextWeight.Bold" Size="TextSize.Size600">Taduli</FluentText>
+        <header class="app-header">
+            <FluentStack Class="brand" HorizontalAlignment="HorizontalAlignment.Start" VerticalAlignment="VerticalAlignment.Center" HorizontalGap="0.5625rem">
+                <span class="brand-mark" aria-hidden="true">
+                    <img src="images/taduli-glyph.svg" alt="" width="21" height="21" />
+                </span>
+                <FluentText Weight="TextWeight.Bold" Size="TextSize.Size500" Class="brand-name">Taduli</FluentText>
+            </FluentStack>
+
+            <FluentStack Class="header-actions" HorizontalAlignment="HorizontalAlignment.End" VerticalAlignment="VerticalAlignment.Center" HorizontalGap="1rem">
+                <FluentTextInput Class="task-search"
+                                 Placeholder="Search tasks"
+                                 AriaLabel="Search tasks"
+                                 Appearance="TextInputAppearance.FilledLighter">
+                    <StartTemplate>
+                        <FluentIcon Value="@(new Icons.Regular.Size20.Search())" />
+                    </StartTemplate>
+                </FluentTextInput>
+                <div class="account-menu">
+                    <AuthorizeView>
+                        <Authorized>
+                            <FluentStack HorizontalAlignment="HorizontalAlignment.End"
+                                         VerticalAlignment="VerticalAlignment.Center"
+                                         HorizontalGap="0.25rem">
+                                <FluentAnchorButton Id="account-menu-trigger"
+                                                    Href="/Account/Manage"
+                                                    Appearance="ButtonAppearance.Transparent"
+                                                    IconOnly="true"
+                                                    Tooltip="Account management">
+                                    <FluentAvatar Name="Alex Morgan"
+                                                  Initials="AM"
+                                                  Size="AvatarSize.Size32"
+                                                  Shape="AvatarShape.Circle" />
+                                </FluentAnchorButton>
+                                <form action="Account/Logout" method="post" class="header-logout-form">
+                                    <AntiforgeryToken />
+                                    <input type="hidden" name="ReturnUrl" value="" />
+                                    <FluentButton Type="ButtonType.Submit"
+                                                  Appearance="ButtonAppearance.Transparent"
+                                                  IconOnly="true"
+                                                  IconStart="@(new Icons.Regular.Size20.SignOut())"
+                                                  aria-label="Sign out"
+                                                  Tooltip="Sign out" />
+                                </form>
+                            </FluentStack>
+                        </Authorized>
+                        <NotAuthorized>
+                            <FluentAnchorButton Id="account-menu-trigger"
+                                                Href="/Account/Login"
+                                                Appearance="ButtonAppearance.Transparent"
+                                                IconOnly="true"
+                                                Tooltip="Sign in">
+                                <FluentAvatar Name="Sign in"
+                                              Initials="AM"
+                                              Size="AvatarSize.Size32"
+                                              Shape="AvatarShape.Circle" />
+                            </FluentAnchorButton>
+                        </NotAuthorized>
+                    </AuthorizeView>
+                </div>
+            </FluentStack>
+        </header>
     </FluentLayoutItem>
     <FluentLayoutItem Area="LayoutArea.Navigation">
         <NavMenu />
@@ -13,19 +72,32 @@
             @Body
         </div>
     </FluentLayoutItem>
-
-    <FluentLayoutItem Area="LayoutArea.Footer">
-        <div style="display: flex">
-            <FluentLink Href="https://www.fluentui-blazor.net" Target="LinkTarget.Blank" IconEnd="@(new Icons.Regular.Size16.ArrowExit())">
-                Documentation and demos
-                </FluentLink>
-            <FluentSpacer />
-                <FluentLink Href="https://learn.microsoft.com/en-us/aspnet/core/blazor" Target="LinkTarget.Blank" IconEnd="@(new Icons.Regular.Size16.ArrowExit())">
-                About Blazor
-            </FluentLink>
-        </div>
-    </FluentLayoutItem>
 </FluentLayout>
+
+<nav class="mobile-nav" aria-label="Mobile workspace navigation">
+    <FluentNav Id="mobile-menu" Width="100%">
+        <FluentNavItem Href="/" Match="NavLinkMatch.All" Class="mobile-nav-link"
+                       IconRest="@(new Icons.Regular.Size20.WeatherSunny())"
+                       IconActive="@(new Icons.Filled.Size20.WeatherSunny())">
+            <span>My Day</span>
+        </FluentNavItem>
+        <FluentNavItem Href="/important" Class="mobile-nav-link"
+                       IconRest="@(new Icons.Regular.Size20.Star())"
+                       IconActive="@(new Icons.Filled.Size20.Star())">
+            <span>Important</span>
+        </FluentNavItem>
+        <FluentNavItem Href="/planned" Class="mobile-nav-link"
+                       IconRest="@(new Icons.Regular.Size20.Calendar())"
+                       IconActive="@(new Icons.Filled.Size20.Calendar())">
+            <span>Planned</span>
+        </FluentNavItem>
+        <FluentNavItem Href="/lists" Class="mobile-nav-link"
+                       IconRest="@(new Icons.Regular.Size20.TaskListLtr())"
+                       IconActive="@(new Icons.Filled.Size20.TaskListLtr())">
+            <span>Lists</span>
+        </FluentNavItem>
+    </FluentNav>
+</nav>
 
 <div id="blazor-error-ui" data-nosnippet>
     An unhandled error has occurred.

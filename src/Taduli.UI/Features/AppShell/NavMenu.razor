@@ -1,20 +1,68 @@
-﻿<FluentNav Id="main-menu" Width="260px">
-    <FluentNavItem Href="/" Match="NavLinkMatch.All" IconRest="@(new Icons.Regular.Size20.Home())" IconActive="@(new Icons.Filled.Size20.Home())">Home</FluentNavItem>
-    <FluentNavItem Href="counter" IconRest="@(new Icons.Regular.Size20.NumberSymbolSquare())" IconActive="@(new Icons.Filled.Size20.NumberSymbolSquare())">Counter</FluentNavItem>
-    <FluentNavItem Href="weather" IconRest="@(new Icons.Regular.Size20.WeatherPartlyCloudyDay())" IconActive="@(new Icons.Filled.Size20.WeatherPartlyCloudyDay())">Weather</FluentNavItem>
-    <FluentNavItem Href="data-demo" IconRest="@(new Icons.Regular.Size20.Database())" IconActive="@(new Icons.Filled.Size20.Database())">Data demo</FluentNavItem>
-    <FluentNavItem Href="auth" IconRest="@(new Icons.Regular.Size20.LockClosedKey())" IconActive="@(new Icons.Filled.Size20.LockClosedKey())">Auth Required</FluentNavItem>
+﻿<FluentNav Id="main-menu" Width="14.75rem">
+    <div class="nav-section">
+        <div class="nav-label workspace-label">Workspace</div>
+        <FluentNavItem Href="/" Match="NavLinkMatch.All" IconRest="@(new Icons.Regular.Size20.WeatherSunny())" IconActive="@(new Icons.Filled.Size20.WeatherSunny())">
+            <span class="nav-label-text">My Day</span>
+        </FluentNavItem>
+        <FluentNavItem Href="/important" IconRest="@(new Icons.Regular.Size20.Star())" IconActive="@(new Icons.Filled.Size20.Star())">
+            <span class="nav-label-text">Important</span>
+        </FluentNavItem>
+        <FluentNavItem Href="/planned" IconRest="@(new Icons.Regular.Size20.Calendar())" IconActive="@(new Icons.Filled.Size20.Calendar())">
+            <span class="nav-label-text">Planned</span>
+        </FluentNavItem>
+        <FluentNavItem Href="/lists" IconRest="@(new Icons.Regular.Size20.TaskListLtr())" IconActive="@(new Icons.Filled.Size20.TaskListLtr())">
+            <span class="nav-label-text">All tasks</span>
+        </FluentNavItem>
+    </div>
+
+    <div class="nav-divider"></div>
+
+    <div class="nav-section">
+        <div class="nav-label lists-label">My lists</div>
+        <FluentNavItem Href="/lists/tasks" IconRest="@(new Icons.Regular.Size20.TaskListLtr())" IconActive="@(new Icons.Filled.Size20.TaskListLtr())">
+            <span class="nav-label-text">Tasks</span>
+        </FluentNavItem>
+        <FluentNavItem Href="/lists/work" IconRest="@(new Icons.Regular.Size20.Briefcase())" IconActive="@(new Icons.Filled.Size20.Briefcase())">
+            <span class="nav-label-text">Work</span>
+        </FluentNavItem>
+        <FluentNavItem Href="/lists/personal" IconRest="@(new Icons.Regular.Size20.Person())" IconActive="@(new Icons.Filled.Size20.Person())">
+            <span class="nav-label-text">Personal</span>
+        </FluentNavItem>
+        <FluentNavItem Href="/lists/new" IconRest="@(new Icons.Regular.Size20.Add())" IconActive="@(new Icons.Filled.Size20.Add())">
+            <span class="nav-label-text">New list</span>
+        </FluentNavItem>
+    </div>
+
     <AuthorizeView>
         <Authorized>
-            <FluentNavItem Href="Account/Manage">@context.User.Identity?.Name</FluentNavItem>
-            <form action="Account/Logout" method="post">
-                <AntiforgeryToken />
-                <input type="hidden" name="ReturnUrl" value="@_currentUrl" />
-                <FluentButton Type="ButtonType.Submit" Style="width: 100%;">Logout</FluentButton>
-            </form>
+            <div class="nav-divider"></div>
+            <div class="nav-section account-section">
+                <div class="nav-label account-label">Account</div>
+                <FluentNavItem Href="/Account/Manage" IconRest="@(new Icons.Regular.Size20.Person())" IconActive="@(new Icons.Filled.Size20.Person())">
+                    <span class="nav-label-text">@context.User.Identity?.Name</span>
+                </FluentNavItem>
+                <form action="Account/Logout" method="post" class="logout-form">
+                    <AntiforgeryToken />
+                    <input type="hidden" name="ReturnUrl" value="@_currentUrl" />
+                    <FluentButton Type="ButtonType.Submit"
+                                  Appearance="ButtonAppearance.Subtle"
+                                  IconStart="@(new Icons.Regular.Size20.SignOut())"
+                                  Class="logout-button"
+                                  aria-label="Sign out">
+                        <span class="logout-label">Sign out</span>
+                    </FluentButton>
+                </form>
+            </div>
         </Authorized>
         <NotAuthorized>
-            <FluentNavItem Href="Account/Login">Login</FluentNavItem>
+            <div class="nav-divider"></div>
+            <div class="nav-section account-section">
+                <FluentNavItem Href="/Account/Login"
+                               IconRest="@(new Icons.Regular.Size20.Person())"
+                               IconActive="@(new Icons.Filled.Size20.Person())">
+                    <span class="nav-label-text">Sign in</span>
+                </FluentNavItem>
+            </div>
         </NotAuthorized>
     </AuthorizeView>
 </FluentNav>
