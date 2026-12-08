@@ -98,6 +98,33 @@ public sealed class ShellNavigationTests(AspireTestHostFixture fixture)
     }
 
     [Fact]
+    public async Task TabletNavigationKeepsSidebarAvailable()
+    {
+        using var discoveryClient = fixture.CreateHttpClient();
+        var baseUri = discoveryClient.BaseAddress.ShouldNotBeNull();
+
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(
+            new BrowserTypeLaunchOptions { Headless = true });
+        await using var context = await browser.NewContextAsync(
+            new BrowserNewContextOptions
+            {
+                BaseURL = baseUri.AbsoluteUri,
+                IgnoreHTTPSErrors = true,
+                ViewportSize = new ViewportSize { Width = 700, Height = 900 },
+            });
+        var page = await context.NewPageAsync();
+
+        await page.GotoAsync("/");
+
+        var sidebar = page.Locator("#main-menu");
+        var sidebarVisible = await sidebar.IsVisibleAsync();
+        sidebarVisible.ShouldBeTrue();
+        var mobileNavVisible = await page.Locator(".mobile-nav").IsVisibleAsync();
+        mobileNavVisible.ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task DesktopNavigationRoutesToWorkspaceDestinations()
     {
         using var discoveryClient = fixture.CreateHttpClient();
