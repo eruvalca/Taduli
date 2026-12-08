@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -64,24 +65,26 @@ public sealed partial class ExternalLogin(
                 info.LoginProvider,
                 info.ProviderKey);
             var provisioningResult = linkedUser is null
-                ? new AccountProvisioningResult(
-                    User: null,
-                    ErrorMessage: "Microsoft authentication could not resolve the linked account.")
+                ? new AccountProvisioningFailed(
+                    "Microsoft authentication could not resolve the linked account.")
                 : await accountProvisioningService.EnsureProvisionedAsync(
                     linkedUser,
                     HttpContext.RequestAborted);
 
-            if (provisioningResult.User is null)
+            switch (provisioningResult)
             {
-                await signInManager.SignOutAsync();
-                RedirectWithError(provisioningResult.ErrorMessage
-                    ?? "The account could not be provisioned.");
-                return;
+                case AccountProvisioningFailed failed:
+                    await signInManager.SignOutAsync();
+                    RedirectWithError(failed.ErrorMessage);
+                    return;
+                case AccountProvisioningSucceeded:
+                    LogExternalLogin(logger, info.Principal.Identity?.Name, info.LoginProvider);
+                    redirectManager.RedirectTo(ReturnUrl);
+                    return;
+                case null:
+                    throw new UnreachableException(
+                        "Account provisioning returned an empty union.");
             }
-
-            LogExternalLogin(logger, info.Principal.Identity?.Name, info.LoginProvider);
-            redirectManager.RedirectTo(ReturnUrl);
-            return;
         }
 
         if (result.IsLockedOut)
@@ -101,19 +104,23 @@ public sealed partial class ExternalLogin(
             email,
             info,
             HttpContext.RequestAborted);
-        if (firstLoginResult.User is null)
+        switch (firstLoginResult)
         {
-            RedirectWithError(firstLoginResult.ErrorMessage
-                ?? "The account could not be provisioned.");
-            return;
+            case AccountProvisioningFailed failed:
+                RedirectWithError(failed.ErrorMessage);
+                return;
+            case AccountProvisioningSucceeded succeeded:
+                LogUserCreated(logger, info.LoginProvider);
+                await signInManager.SignInAsync(
+                    succeeded.User,
+                    isPersistent: false,
+                    info.LoginProvider);
+                redirectManager.RedirectTo(ReturnUrl);
+                return;
+            case null:
+                throw new UnreachableException(
+                    "Account provisioning returned an empty union.");
         }
-
-        LogUserCreated(logger, info.LoginProvider);
-        await signInManager.SignInAsync(
-            firstLoginResult.User,
-            isPersistent: false,
-            info.LoginProvider);
-        redirectManager.RedirectTo(ReturnUrl);
     }
 
     private void RedirectWithError(string message)

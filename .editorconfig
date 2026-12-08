@@ -195,6 +195,8 @@ csharp_style_implicit_object_creation_when_type_is_apparent = true:suggestion
 csharp_style_inlined_variable_declaration = true:suggestion
 csharp_prefer_simple_using_statement = true:warning
 dotnet_style_prefer_collection_expression = when_types_exactly_match:suggestion
+csharp_style_prefer_readonly_struct = true:error
+dotnet_diagnostic.IDE0250.severity = error
 
 # Name a generic type by its unbound form rather than a closed construction.
 dotnet_style_prefer_unbound_generic_type_in_nameof = true:warning

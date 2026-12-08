@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Diagnostics;
@@ -71,16 +72,20 @@ internal static class AutomatedTestingEndpointRouteBuilderExtensions
                     externalLogin: null,
                     cancellationToken);
 
-                if (provisioningResult.User is null)
+                switch (provisioningResult)
                 {
-                    return Results.UnprocessableEntity(provisioningResult.ErrorMessage);
+                    case AccountProvisioningFailed failed:
+                        return Results.UnprocessableEntity(failed.ErrorMessage);
+                    case AccountProvisioningSucceeded succeeded:
+                        await signInManager.SignInAsync(
+                            succeeded.User,
+                            isPersistent: false,
+                            EnvironmentName);
+                        return Results.NoContent();
+                    case null:
+                        throw new UnreachableException(
+                            "Account provisioning returned an empty union.");
                 }
-
-                await signInManager.SignInAsync(
-                    provisioningResult.User,
-                    isPersistent: false,
-                    EnvironmentName);
-                return Results.NoContent();
             })
             .AllowAnonymous()
             .DisableAntiforgery();

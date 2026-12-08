@@ -66,5 +66,5 @@ public sealed partial class DataDemo(IDemoDataService demoDataService, ILogger<D
     private sealed record class DemoDataLoading;
     private sealed record class DemoDataLoaded(IReadOnlyList<DemoDataItem> Items);
     private sealed record class DemoDataLoadFailed(string Message);
-    private union DemoDataLoadState(DemoDataLoading, DemoDataLoaded, DemoDataLoadFailed);
+    private readonly union DemoDataLoadState(DemoDataLoading, DemoDataLoaded, DemoDataLoadFailed);
 }

@@ -24,7 +24,7 @@ internal sealed class AccountProvisioningService(
         email = email.Trim();
 
         var executionStrategy = dbContext.Database.CreateExecutionStrategy();
-        return executionStrategy.ExecuteAsync(
+        return executionStrategy.ExecuteAsync<AccountProvisioningResult>(
             async executionCancellationToken =>
             {
                 await using var transaction = await dbContext.Database
@@ -40,9 +40,8 @@ internal sealed class AccountProvisioningService(
 
                     if (linkedUser is null)
                     {
-                        return new(
-                            User: null,
-                            ErrorMessage: "This email is already associated with another account. Sign in with its original provider.");
+                        return new AccountProvisioningFailed(
+                            "This email is already associated with another account. Sign in with its original provider.");
                     }
 
                     if (!string.Equals(
@@ -50,9 +49,8 @@ internal sealed class AccountProvisioningService(
                         user.Id,
                         StringComparison.Ordinal))
                     {
-                        return new(
-                            User: null,
-                            ErrorMessage: "Microsoft authentication is already associated with another account.");
+                        return new AccountProvisioningFailed(
+                            "Microsoft authentication is already associated with another account.");
                     }
                 }
 
@@ -68,9 +66,8 @@ internal sealed class AccountProvisioningService(
                     var createResult = await userManager.CreateAsync(user);
                     if (!createResult.Succeeded)
                     {
-                        return new(
-                            User: null,
-                            ErrorMessage: $"Error creating the account: {JoinErrors(createResult)}");
+                        return new AccountProvisioningFailed(
+                            $"Error creating the account: {JoinErrors(createResult)}");
                     }
                 }
 
@@ -82,16 +79,15 @@ internal sealed class AccountProvisioningService(
                     var addLoginResult = await userManager.AddLoginAsync(user, externalLogin);
                     if (!addLoginResult.Succeeded)
                     {
-                        return new(
-                            User: null,
-                            ErrorMessage: "Microsoft authentication could not be linked to the new account.");
+                        return new AccountProvisioningFailed(
+                            "Microsoft authentication could not be linked to the new account.");
                     }
                 }
 
                 await EnsurePersonalAccountGraphAsync(user, executionCancellationToken);
                 await transaction.CommitAsync(executionCancellationToken);
 
-                return new AccountProvisioningResult(User: user, ErrorMessage: null);
+                return new AccountProvisioningSucceeded(user);
             },
             cancellationToken);
     }
@@ -129,7 +125,7 @@ internal sealed class AccountProvisioningService(
         ArgumentNullException.ThrowIfNull(user);
 
         var executionStrategy = dbContext.Database.CreateExecutionStrategy();
-        return executionStrategy.ExecuteAsync(
+        return executionStrategy.ExecuteAsync<AccountProvisioningResult>(
             async executionCancellationToken =>
             {
                 await using var transaction = await dbContext.Database
@@ -142,7 +138,7 @@ internal sealed class AccountProvisioningService(
                 await EnsurePersonalAccountGraphAsync(user, executionCancellationToken);
                 await transaction.CommitAsync(executionCancellationToken);
 
-                return new AccountProvisioningResult(User: user, ErrorMessage: null);
+                return new AccountProvisioningSucceeded(user);
             },
             cancellationToken);
     }

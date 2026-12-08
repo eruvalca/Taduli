@@ -1,12 +1,15 @@
 using System.Diagnostics.CodeAnalysis;
-using Taduli.Data;
 
 namespace Taduli.Features.Account;
 
 [SuppressMessage(
     "Maintainability",
     "CA1515:Consider making public types internal",
-    Justification = "The result crosses the public Razor component constructor boundary.")]
-public sealed record class AccountProvisioningResult(
-    ApplicationUser? User,
-    string? ErrorMessage);
+    Justification = "The union crosses the public Razor component constructor boundary.")]
+[SuppressMessage(
+    "Performance",
+    "CA1815:Override equals and operator equals on value types",
+    Justification = "The C# 15 compiler generates equality for the union representation.")]
+public readonly union AccountProvisioningResult(
+    AccountProvisioningSucceeded,
+    AccountProvisioningFailed);
