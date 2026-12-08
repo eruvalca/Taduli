@@ -32,4 +32,37 @@
             <span class="nav-label-text">New list</span>
         </FluentNavItem>
     </div>
+
+    <AuthorizeView>
+        <Authorized>
+            <div class="nav-divider"></div>
+            <div class="nav-section account-section">
+                <div class="nav-label account-label">Account</div>
+                <FluentNavItem Href="/Account/Manage" IconRest="@(new Icons.Regular.Size20.Person())" IconActive="@(new Icons.Filled.Size20.Person())">
+                    <span class="nav-label-text">@context.User.Identity?.Name</span>
+                </FluentNavItem>
+                <form action="Account/Logout" method="post" class="logout-form">
+                    <AntiforgeryToken />
+                    <input type="hidden" name="ReturnUrl" value="@_currentUrl" />
+                    <FluentButton Type="ButtonType.Submit"
+                                  Appearance="ButtonAppearance.Subtle"
+                                  IconStart="@(new Icons.Regular.Size20.SignOut())"
+                                  Class="logout-button"
+                                  aria-label="Sign out">
+                        <span class="logout-label">Sign out</span>
+                    </FluentButton>
+                </form>
+            </div>
+        </Authorized>
+        <NotAuthorized>
+            <div class="nav-divider"></div>
+            <div class="nav-section account-section">
+                <FluentNavItem Href="/Account/Login"
+                               IconRest="@(new Icons.Regular.Size20.Person())"
+                               IconActive="@(new Icons.Filled.Size20.Person())">
+                    <span class="nav-label-text">Sign in</span>
+                </FluentNavItem>
+            </div>
+        </NotAuthorized>
+    </AuthorizeView>
 </FluentNav>
