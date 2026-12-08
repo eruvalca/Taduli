@@ -1,0 +1,114 @@
+.app-header {
+    height: 4.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+    padding: 0 1.5rem;
+    background: #fff;
+    border-bottom: 1px solid #e9e3f0;
+}
+
+.brand {
+    flex: 1;
+}
+
+.brand-mark {
+    width: 2rem;
+    height: 2rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.5625rem;
+    background: #6341ae;
+}
+
+.brand-name {
+    color: #251a35;
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.header-actions {
+    flex: 0 0 auto;
+}
+
+.task-search {
+    color: #655b73;
+    background: #f6f3fa;
+    --fluent-text-input-height: 2.25rem;
+}
+
+.mobile-nav {
+    display: none;
+}
+
+@media (max-width: 64rem) {
+    .task-search {
+        width: 14rem;
+    }
+}
+
+@media (max-width: 40rem) {
+    .app-header {
+        height: 4rem;
+        padding: 0 1.125rem;
+    }
+
+    .brand-name {
+        font-size: 1.125rem;
+    }
+
+    .header-actions {
+        gap: 0.625rem;
+    }
+
+    .task-search {
+        width: 2.25rem;
+        height: 2.25rem;
+        justify-content: center;
+        padding: 0;
+        background: #f3eff8;
+    }
+
+    .task-search span {
+        display: none;
+    }
+
+    .mobile-nav {
+        position: fixed;
+        z-index: 100;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        height: 4.25rem;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        background: #fff;
+        border-top: 1px solid #e9e3f0;
+        box-shadow: 0 -0.125rem 0.75rem rgb(37 26 53 / 6%);
+    }
+
+    #mobile-menu {
+        width: 100% !important;
+        height: 4.25rem;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+    }
+
+    .mobile-nav-link {
+        height: 4.25rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 0.25rem;
+        color: #655b73;
+        text-decoration: none;
+        font-size: 0.75rem;
+    }
+
+    .mobile-nav-link.active,
+    .mobile-nav-link[aria-current="page"] {
+        color: #51318e;
+    }
+}

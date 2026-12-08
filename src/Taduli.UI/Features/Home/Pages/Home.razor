@@ -1,7 +1,121 @@
 ﻿@page "/"
 
-<PageTitle>Home</PageTitle>
+<PageTitle>My Day</PageTitle>
 
-<h1>Hello, world!</h1>
+<main class="my-day">
+    <section class="my-day-hero" aria-labelledby="my-day-title">
+        <div class="hero-copy">
+            <span>Tuesday, May 19</span>
+            <h1 id="my-day-title">My Day</h1>
+            <p>A fresh start, one task at a time.</p>
+        </div>
+        <img class="hero-art" src="images/taduli-orb.svg" alt="" width="383" height="204" />
+    </section>
 
-Welcome to your new Fluent Blazor app.
+    <FluentCard Class="progress-card" Appearance="CardAppearance.Outline" Padding="0" aria-label="Daily progress">
+        <FluentStack Class="progress-card-content"
+                     Orientation="Orientation.Horizontal"
+                     HorizontalAlignment="HorizontalAlignment.Start"
+                     VerticalAlignment="VerticalAlignment.Center"
+                     HorizontalGap="1.25rem">
+            <div class="progress-copy">
+                <strong>Daily progress</strong>
+                <span>2 of 6 complete</span>
+            </div>
+            <FluentProgressBar Class="progress-track"
+                               Min="0"
+                               Max="100"
+                               Value="33"
+                               Shape="ProgressShape.Rounded"
+                               Thickness="ProgressThickness.Medium"
+                               Color="#6341ae"
+                               BackgroundColor="#ece5f5"
+                               Width="100%" />
+            <strong class="progress-value">33%</strong>
+        </FluentStack>
+    </FluentCard>
+
+    <section class="task-section">
+        <FluentStack Class="task-heading"
+                     Orientation="Orientation.Horizontal"
+                     HorizontalAlignment="HorizontalAlignment.SpaceBetween"
+                     VerticalAlignment="VerticalAlignment.Center"
+                     HorizontalGap="0.5rem">
+            <FluentStack Class="task-heading-title"
+                         Orientation="Orientation.Horizontal"
+                         VerticalAlignment="VerticalAlignment.Center"
+                         HorizontalGap="0.5rem">
+                <h2>Tasks</h2>
+                <span>4</span>
+            </FluentStack>
+            <FluentButton Appearance="ButtonAppearance.Outline" aria-label="Sort tasks">
+                <FluentIcon Value="@(new Icons.Regular.Size16.Filter())" />
+                Sort
+            </FluentButton>
+        </FluentStack>
+
+        <FluentStack Class="task-list"
+                     Orientation="Orientation.Vertical"
+                     VerticalGap="0.4375rem">
+            <FluentCard Class="task-row" Appearance="CardAppearance.Outline" Padding="0">
+                <FluentStack Orientation="Orientation.Horizontal"
+                             VerticalAlignment="VerticalAlignment.Center"
+                             HorizontalGap="0.5625rem"
+                             Width="100%">
+                <FluentCheckbox AriaLabel="Mark Review homepage concepts complete" />
+                <div class="task-details">
+                    <strong>Review homepage concepts</strong>
+                    <span>Work <b>&middot;</b> <FluentIcon Value="@(new Icons.Regular.Size12.Calendar())" /> 10:30 AM</span>
+                </div>
+                <FluentIcon Value="@(new Icons.Filled.Size20.Star())" Class="important-star" />
+                </FluentStack>
+            </FluentCard>
+            <FluentCard Class="task-row" Appearance="CardAppearance.Outline" Padding="0">
+                <FluentStack Orientation="Orientation.Horizontal"
+                             VerticalAlignment="VerticalAlignment.Center"
+                             HorizontalGap="0.5625rem"
+                             Width="100%">
+                <FluentCheckbox AriaLabel="Mark Send notes to the team complete" />
+                <div class="task-details">
+                    <strong>Send notes to the team</strong>
+                    <span>Work <b>&middot;</b> <FluentIcon Value="@(new Icons.Regular.Size12.Calendar())" /> 1:00 PM</span>
+                </div>
+                <FluentIcon Value="@(new Icons.Regular.Size20.Star())" Class="star" />
+                </FluentStack>
+            </FluentCard>
+            <FluentCard Class="task-row" Appearance="CardAppearance.Outline" Padding="0">
+                <FluentStack Orientation="Orientation.Horizontal"
+                             VerticalAlignment="VerticalAlignment.Center"
+                             HorizontalGap="0.5625rem"
+                             Width="100%">
+                <FluentCheckbox AriaLabel="Mark Pick up groceries complete" />
+                <div class="task-details">
+                    <strong>Pick up groceries</strong>
+                    <span>Personal <b>&middot;</b> <FluentIcon Value="@(new Icons.Regular.Size12.Calendar())" /> Today</span>
+                </div>
+                <FluentIcon Value="@(new Icons.Regular.Size20.Star())" Class="star" />
+                </FluentStack>
+            </FluentCard>
+            <FluentCard Class="task-row" Appearance="CardAppearance.Outline" Padding="0">
+                <FluentStack Orientation="Orientation.Horizontal"
+                             VerticalAlignment="VerticalAlignment.Center"
+                             HorizontalGap="0.5625rem"
+                             Width="100%">
+                <FluentCheckbox AriaLabel="Mark Read 15 pages complete" />
+                <div class="task-details">
+                    <strong>Read 15 pages</strong>
+                    <span>Personal <b>&middot;</b> <FluentIcon Value="@(new Icons.Regular.Size12.Calendar())" /> Today</span>
+                </div>
+                <FluentIcon Value="@(new Icons.Regular.Size20.Star())" Class="star" />
+                </FluentStack>
+            </FluentCard>
+        </FluentStack>
+
+        <FluentButton Class="add-task" Appearance="ButtonAppearance.Outline" IconStart="@(new Icons.Regular.Size20.Add())">
+            Add a task
+        </FluentButton>
+        <FluentButton Class="completed-toggle" Appearance="ButtonAppearance.Outline" IconStart="@(new Icons.Regular.Size16.ChevronRight())" aria-expanded="false">
+            Completed (2)
+        </FluentButton>
+    </section>
+</main>

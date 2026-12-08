@@ -1,0 +1,45 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="383" height="204" viewBox="0 0 383 204" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Sunrise orbital illustration" clip-path="url(#clip0_0_171)">
+<path id="Vector" d="M300.8 134.64C300.8 173.852 269.012 205.64 229.8 205.64C190.588 205.64 158.8 173.852 158.8 134.64C158.8 95.4278 190.588 63.64 229.8 63.64C269.012 63.64 300.8 95.4278 300.8 134.64Z" stroke="#D1BBFC" stroke-opacity="0.38"/>
+<path id="Vector_2" d="M316.8 134.64C316.8 182.689 277.849 221.64 229.8 221.64C181.751 221.64 142.8 182.689 142.8 134.64C142.8 86.5912 181.751 47.64 229.8 47.64C277.849 47.64 316.8 86.5912 316.8 134.64Z" stroke="#D1BBFC" stroke-opacity="0.338"/>
+<path id="Vector_3" d="M332.8 134.64C332.8 191.525 286.685 237.64 229.8 237.64C172.915 237.64 126.8 191.525 126.8 134.64C126.8 77.7547 172.915 31.64 229.8 31.64C286.685 31.64 332.8 77.7547 332.8 134.64Z" stroke="#D1BBFC" stroke-opacity="0.296"/>
+<path id="Vector_4" d="M348.8 134.64C348.8 200.362 295.522 253.64 229.8 253.64C164.078 253.64 110.8 200.362 110.8 134.64C110.8 68.9181 164.078 15.64 229.8 15.64C295.522 15.64 348.8 68.9181 348.8 134.64Z" stroke="#D1BBFC" stroke-opacity="0.254"/>
+<path id="Vector_5" d="M364.8 134.64C364.8 209.198 304.358 269.64 229.8 269.64C155.242 269.64 94.8 209.198 94.8 134.64C94.8 60.0816 155.242 -0.36 229.8 -0.36C304.358 -0.36 364.8 60.0816 364.8 134.64Z" stroke="#D1BBFC" stroke-opacity="0.212"/>
+<path id="Vector_6" d="M380.8 134.64C380.8 218.035 313.195 285.64 229.8 285.64C146.405 285.64 78.8 218.035 78.8 134.64C78.8 51.245 146.405 -16.36 229.8 -16.36C313.195 -16.36 380.8 51.245 380.8 134.64Z" stroke="#D1BBFC" stroke-opacity="0.17"/>
+<path id="Vector_7" d="M229.8 193.64C262.385 193.64 288.8 167.225 288.8 134.64C288.8 102.055 262.385 75.64 229.8 75.64C197.215 75.64 170.8 102.055 170.8 134.64C170.8 167.225 197.215 193.64 229.8 193.64Z" fill="url(#paint0_linear_0_171)"/>
+<g id="Vector_8">
+<path d="M122.8 96.64H132.8ZM127.8 91.64V101.64Z" fill="black"/>
+<path d="M122.8 96.64H132.8M127.8 91.64V101.64" stroke-width="1.2" stroke-linecap="round" stroke="#F5DEFF" stroke-opacity="0.82"/>
+</g>
+<g id="Vector_9">
+<path d="M297.8 72.64H311.8ZM304.8 65.64V79.64Z" fill="black"/>
+<path d="M297.8 72.64H311.8M304.8 65.64V79.64" stroke-width="1.2" stroke-linecap="round" stroke="#F5DEFF" stroke-opacity="0.82"/>
+</g>
+<g id="Vector_10">
+<path d="M144.8 180.64H150.8ZM147.8 177.64V183.64Z" fill="black"/>
+<path d="M144.8 180.64H150.8M147.8 177.64V183.64" stroke-width="1.2" stroke-linecap="round" stroke="#F5DEFF" stroke-opacity="0.82"/>
+</g>
+<g id="Vector_11">
+<path d="M328.8 154.64H338.8ZM333.8 149.64V159.64Z" fill="black"/>
+<path d="M328.8 154.64H338.8M333.8 149.64V159.64" stroke-width="1.2" stroke-linecap="round" stroke="#F5DEFF" stroke-opacity="0.82"/>
+</g>
+<g id="Vector_12">
+<path d="M246.45 45.64H254.45ZM250.45 41.64V49.64Z" fill="black"/>
+<path d="M246.45 45.64H254.45M250.45 41.64V49.64" stroke-width="1.2" stroke-linecap="round" stroke="#F5DEFF" stroke-opacity="0.82"/>
+</g>
+<g id="Vector_13">
+<path d="M187.91 142.9H271.69ZM197.35 155.29H262.25ZM209.15 167.68H250.45Z" fill="black"/>
+<path d="M187.91 142.9H271.69M197.35 155.29H262.25M209.15 167.68H250.45" stroke-linecap="round" stroke="#542E84" stroke-opacity="0.28"/>
+</g>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_171" x1="170.8" y1="75.64" x2="288.8" y2="193.64" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FFD6B6"/>
+<stop offset="0.54" stop-color="#E7AAEA"/>
+<stop offset="1" stop-color="#AF85F7"/>
+</linearGradient>
+<clipPath id="clip0_0_171">
+<rect width="383" height="204" fill="white"/>
+</clipPath>
+</defs>
+</svg>

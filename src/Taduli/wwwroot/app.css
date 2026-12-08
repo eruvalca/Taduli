@@ -1,52 +1,46 @@
 @import url('/_content/Microsoft.FluentUI.AspNetCore.Components/css/reboot.css');
 
 .content {
-  padding: 0.5rem 1.5rem;
   width: 100%;
   min-height: 100%;
+  padding: 2.25rem 2.625rem;
 }
 
 #main-menu {
-  padding-top: 12px;
+  padding: 1.6875rem 1rem 1rem;
   height: 100%;
 }
 
-.fluent-layout-item[area="footer"] {
-  align-items: center;
-  padding: 10px 10px;
-}
-
-  .fluent-layout-item[area="footer"] fluent-link {
-    color: var(--colorNeutralForeground1);
-    text-decoration: none;
-  }
-
-    .fluent-layout-item[area="footer"] fluent-link:focus {
-      outline: -webkit-focus-ring-color auto 1px;
-      outline-offset: 3px;
-    }
-
-    .fluent-layout-item[area="footer"] fluent-link:hover {
-      text-decoration: underline;
-    }
-
 .alert {
   border: 1px dashed var(--colorBrandForeground1);
-  padding: 5px;
+  padding: 0.3125rem;
+}
+
+@media (max-width: 64rem) and (min-width: 40.0625rem) {
+  .content {
+    padding: 1.75rem;
+  }
+}
+
+@media (max-width: 40rem) {
+  .content {
+    min-height: calc(100vh - 8.25rem);
+    padding: 0.875rem 1rem 5.125rem;
+  }
 }
 
 
 #blazor-error-ui {
   background: lightyellow;
   bottom: 0;
-  box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 -0.0625rem 0.125rem rgba(0, 0, 0, 0.2);
   display: none;
   left: 0;
   padding: 0.6rem 1.25rem 0.7rem 1.25rem;
   position: fixed;
   width: 100%;
   z-index: 1000;
-  margin: 20px 0;
+  margin: 1.25rem 0;
 }
 
   #blazor-error-ui .dismiss {
