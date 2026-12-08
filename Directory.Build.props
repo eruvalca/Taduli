@@ -2,7 +2,11 @@
   <PropertyGroup>
     <AnalysisLevel>11-All</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-    <Features Condition="'$(MSBuildProjectName)' != 'Taduli.Client'">$(Features);runtime-async=on</Features>
+    <!-- Browser-loaded projects cannot use runtime-async because the WebAssembly
+         runtime currently rejects its AsyncHelpers method bodies. -->
+    <Features Condition="'$(MSBuildProjectName)' != 'Taduli.Client'
+        and '$(MSBuildProjectName)' != 'Taduli.UI'
+        and '$(MSBuildProjectName)' != 'Taduli.SharedKernel'">$(Features);runtime-async=on</Features>
     <MeziantouAnalysisMode>all-warnings</MeziantouAnalysisMode>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
