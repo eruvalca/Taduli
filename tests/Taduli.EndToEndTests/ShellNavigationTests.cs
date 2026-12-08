@@ -80,6 +80,21 @@ public sealed class ShellNavigationTests(AspireTestHostFixture fixture)
             "Lists",
             new LocatorGetByTextOptions { Exact = true }).IsVisibleAsync();
         mobileListsVisible.ShouldBeTrue();
+
+        await mobileNav.GetByText(
+            "Lists",
+            new LocatorGetByTextOptions { Exact = true }).ClickAsync();
+        await page.WaitForURLAsync("**/lists");
+        var workLink = page.Locator(".mobile-list-picker")
+            .GetByText("Work", new LocatorGetByTextOptions { Exact = true });
+        await workLink.WaitForAsync();
+        var workLinkVisible = await workLink.IsVisibleAsync();
+        workLinkVisible.ShouldBeTrue();
+
+        var signInLink = page.Locator("#account-menu-trigger");
+        var signInHref = await signInLink.GetAttributeAsync("href");
+        signInHref.ShouldNotBeNull();
+        signInHref.ShouldContain("/Account/Login");
     }
 
     [Fact]

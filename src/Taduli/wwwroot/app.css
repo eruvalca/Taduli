@@ -68,6 +68,10 @@
   display: none;
 }
 
+.mobile-list-picker {
+  display: none;
+}
+
 .nav-section {
   width: 100%;
   display: flex;
@@ -385,6 +389,10 @@
 
   #main-menu {
     display: none;
+  }
+
+  .mobile-list-picker {
+    display: block;
   }
 
   .mobile-nav {
