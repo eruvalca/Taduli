@@ -40,7 +40,7 @@ Add `--isolated` to an `aspire start` performed from a git worktree. Do not buil
 - `src/Taduli.Client` is the WebAssembly client assembly. The server router explicitly includes it as an additional assembly.
 - `src/Taduli.ServiceDefaults` contains the shared Aspire host extensions for OpenTelemetry, service discovery, HTTP resilience, and development health endpoints. New server-side services should call `AddServiceDefaults()` and `MapDefaultEndpoints()` consistently.
 - `src/Taduli/Data` contains the Identity-backed `ApplicationDbContext`, user type, and checked-in EF migrations. The AppHost connection reference and application connection-string lookup must remain synchronized on the `tadulidb` name.
-- `tests/Taduli.UnitTests` currently tests shared infrastructure, using xUnit v3 and Shouldly. The repository is a technical skeleton and does not yet define To Do domain models, services, or a feature architecture.
+- `tests/Taduli.UnitTests` currently tests shared infrastructure, using xUnit v3 and Shouldly.
 - `.mcp.json` provides the Aspire server for orchestration/diagnostics and the Fluent UI Blazor 5.1 server for component guidance.
 
 ## Repository-specific conventions
