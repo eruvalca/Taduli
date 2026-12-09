@@ -35,7 +35,7 @@ Add `--isolated` to an `aspire start` performed from a git worktree. Do not buil
 
 ## Architecture
 
-- `src/Taduli.AppHost` defines the local Aspire resource graph. It starts persistent SQL Server in a container, creates the `tadulidb` database, runs EF Core migrations, and waits for both the database and migration resource before starting the web application.
+- `src/Taduli.AppHost` defines the local Aspire resource graph. It starts SQL Server in a container (persistent by default unless `UsePersistentSqlVolume` is false), creates the `tadulidb` database, runs EF Core migrations, and waits for both the database and migration resource before starting the web application.
 - `src/Taduli` is the ASP.NET Core/Blazor server and the current application composition root. `Program.cs` configures the hybrid server + WebAssembly render modes, Fluent UI, Identity, EF Core, static assets, and Aspire service defaults.
 - `src/Taduli.Client` is the WebAssembly client assembly. The server router explicitly includes it as an additional assembly.
 - `src/Taduli.ServiceDefaults` contains the shared Aspire host extensions for OpenTelemetry, service discovery, HTTP resilience, and development health endpoints. New server-side services should call `AddServiceDefaults()` and `MapDefaultEndpoints()` consistently.
