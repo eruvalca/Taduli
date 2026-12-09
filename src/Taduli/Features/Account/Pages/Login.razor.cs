@@ -27,6 +27,18 @@ public sealed partial class Login
         || StateEquals("signin-again")
         || ContainsMessage("sign in again", "session expired", "expired");
 
+    private bool IsAccountConflict =>
+        StateEquals("account-conflict")
+        || ContainsMessage("already associated", "original provider");
+
+    private bool HasSignInState =>
+        _message is not null
+        || IsCanceled
+        || IsUnsupportedAccount
+        || IsSignInAgain
+        || IsAccountConflict
+        || StateEquals("failed");
+
     private string StateClass =>
         IsCanceled
             ? "canceled"
@@ -34,7 +46,9 @@ public sealed partial class Login
                 ? "unsupported"
                 : IsSignInAgain
                     ? "retry"
-                    : "failed";
+                    : IsAccountConflict
+                        ? "conflict"
+                        : "failed";
 
     private string StateTitle =>
         IsCanceled
@@ -43,7 +57,9 @@ public sealed partial class Login
                 ? "This account isn't supported"
                 : IsSignInAgain
                     ? "Sign in again"
-                    : "We couldn't sign you in";
+                    : IsAccountConflict
+                        ? "This account is already linked"
+                        : "We couldn't sign you in";
 
     private string StateDescription =>
         IsCanceled
@@ -52,7 +68,9 @@ public sealed partial class Login
                 ? "Use a personal Microsoft account. Work or school accounts aren't supported."
                 : IsSignInAgain
                     ? "Your sign-in session ended. Sign in again to continue."
-                    : "Check your connection, then try signing in with Microsoft again.";
+                    : IsAccountConflict || _message is not null
+                        ? _message ?? string.Empty
+                        : "Check your connection, then try signing in with Microsoft again.";
 
     private bool ContainsMessage(params string[] values)
     {

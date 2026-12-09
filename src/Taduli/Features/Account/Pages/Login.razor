@@ -1,4 +1,5 @@
 @page "/Account/Login"
+@layout SignInLayout
 
 <PageTitle>Sign in</PageTitle>
 
@@ -32,7 +33,7 @@
                 Use a personal Microsoft account to sign in. Work or school accounts aren't supported.
             </p>
 
-            @if (_message is not null)
+            @if (HasSignInState)
             {
                 <div class="sign-in-state sign-in-state-@StateClass" role="alert">
                     <span class="sign-in-state-icon" aria-hidden="true">!</span>

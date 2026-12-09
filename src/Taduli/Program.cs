@@ -60,6 +60,36 @@ if (!isAutomatedTesting)
                 ?? throw new InvalidOperationException("Microsoft authentication client secret is not configured.");
             options.AuthorizationEndpoint = "https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize";
             options.TokenEndpoint = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token";
+            options.Events.OnRemoteFailure = static context =>
+            {
+                var failureMessage = context.Failure?.Message ?? string.Empty;
+                var state = failureMessage.Contains(
+                    "access_denied",
+                    StringComparison.OrdinalIgnoreCase)
+                        ? "canceled"
+                        : failureMessage.Contains("AADSTS50020", StringComparison.OrdinalIgnoreCase)
+                            || failureMessage.Contains(
+                                "work or school",
+                                StringComparison.OrdinalIgnoreCase)
+                            || failureMessage.Contains("tenant", StringComparison.OrdinalIgnoreCase)
+                                ? "unsupported"
+                                : "failed";
+                context.HandleResponse();
+
+                var returnUrl = context.Properties?.Items.TryGetValue(
+                    "ReturnUrl",
+                    out var storedReturnUrl) is true
+                        ? storedReturnUrl
+                        : null;
+                var query = new Dictionary<string, string?>(StringComparer.Ordinal)
+                {
+                    ["state"] = state,
+                    ["ReturnUrl"] = returnUrl,
+                };
+                var loginPath = context.Request.PathBase.Add("/Account/Login");
+                context.Response.Redirect($"{loginPath}{QueryString.Create(query)}");
+                return Task.CompletedTask;
+            };
         });
 }
 

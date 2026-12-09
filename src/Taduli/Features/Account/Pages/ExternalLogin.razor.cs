@@ -42,7 +42,9 @@ public sealed partial class ExternalLogin(
         var info = await signInManager.GetExternalLoginInfoAsync();
         if (info is null)
         {
-            RedirectWithError("Error loading Microsoft login information.");
+            RedirectWithError(
+                "Your sign-in session ended. Please sign in again.",
+                "retry");
             return;
         }
 
@@ -123,10 +125,19 @@ public sealed partial class ExternalLogin(
         }
     }
 
-    private void RedirectWithError(string message)
+    private void RedirectWithError(string message, string? state = null)
     {
         _message = message;
-        redirectManager.RedirectTo("Account/Login");
+        var queryParameters = new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            ["ReturnUrl"] = ReturnUrl,
+        };
+        if (state is not null)
+        {
+            queryParameters["state"] = state;
+        }
+
+        redirectManager.RedirectTo("Account/Login", queryParameters);
     }
 
     [LoggerMessage(

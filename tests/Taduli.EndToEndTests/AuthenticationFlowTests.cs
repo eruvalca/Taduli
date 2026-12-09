@@ -66,5 +66,20 @@ public sealed class AuthenticationFlowTests(AspireTestHostFixture fixture)
                 new PageGetByTextOptions { Exact = true })
             .IsVisibleAsync();
         microsoftSignInButtonVisible.ShouldBeTrue();
+        (await page.Locator("#account-menu-trigger").CountAsync()).ShouldBe(0);
+
+        await page.GotoAsync("/Account/Login?state=canceled&ReturnUrl=%2Fauth");
+        (await page.GetByRole(AriaRole.Alert).InnerTextAsync())
+            .ShouldContain("Sign-in canceled");
+        (await page.Locator("input[name='ReturnUrl']").GetAttributeAsync("value"))
+            .ShouldBe("/auth");
+
+        await page.GotoAsync("/Account/Login?state=unsupported");
+        (await page.GetByRole(AriaRole.Alert).InnerTextAsync())
+            .ShouldContain("This account isn't supported");
+
+        await page.GotoAsync("/Account/Login?state=retry");
+        (await page.GetByRole(AriaRole.Alert).InnerTextAsync())
+            .ShouldContain("Sign in again");
     }
 }

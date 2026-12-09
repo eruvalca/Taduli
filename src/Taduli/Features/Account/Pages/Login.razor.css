@@ -1,11 +1,9 @@
 .sign-in-page {
-    position: fixed;
-    inset: 0;
-    z-index: 200;
     display: grid;
     grid-template-columns: 50% 50%;
     min-height: 100vh;
     background: #fff;
+    overflow-y: auto;
 }
 
 .sign-in-hero {
