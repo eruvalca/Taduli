@@ -35,12 +35,12 @@ Add `--isolated` to an `aspire start` performed from a git worktree. Do not buil
 
 ## Architecture
 
-- `src/Taduli.AppHost` defines the local Aspire resource graph. It starts persistent SQL Server in a container, creates the `tadulidb` database, runs EF Core migrations, and waits for both the database and migration resource before starting the web application.
+- `src/Taduli.AppHost` defines the local Aspire resource graph. It starts SQL Server in a container (persistent by default unless `UsePersistentSqlVolume` is false), creates the `tadulidb` database, runs EF Core migrations, and waits for both the database and migration resource before starting the web application.
 - `src/Taduli` is the ASP.NET Core/Blazor server and the current application composition root. `Program.cs` configures the hybrid server + WebAssembly render modes, Fluent UI, Identity, EF Core, static assets, and Aspire service defaults.
 - `src/Taduli.Client` is the WebAssembly client assembly. The server router explicitly includes it as an additional assembly.
 - `src/Taduli.ServiceDefaults` contains the shared Aspire host extensions for OpenTelemetry, service discovery, HTTP resilience, and development health endpoints. New server-side services should call `AddServiceDefaults()` and `MapDefaultEndpoints()` consistently.
 - `src/Taduli/Data` contains the Identity-backed `ApplicationDbContext`, user type, and checked-in EF migrations. The AppHost connection reference and application connection-string lookup must remain synchronized on the `tadulidb` name.
-- `tests/Taduli.UnitTests` currently tests shared infrastructure, using xUnit v3 and Shouldly. The repository is a technical skeleton and does not yet define To Do domain models, services, or a feature architecture.
+- `tests/Taduli.UnitTests` currently tests shared infrastructure, using xUnit v3 and Shouldly.
 - `.mcp.json` provides the Aspire server for orchestration/diagnostics and the Fluent UI Blazor 5.1 server for component guidance.
 
 ## Repository-specific conventions
@@ -49,4 +49,5 @@ Add `--isolated` to an `aspire start` performed from a git worktree. Do not buil
 - Preserve the web/server, WebAssembly client, AppHost, and shared-defaults project boundaries. The AppHost models external resources and startup ordering; application dependencies belong in the corresponding service project.
 - Register application data access through the existing EF `IDbContextFactory<ApplicationDbContext>` pattern and resolve scoped contexts from it. When the schema changes, generate an EF migration in `src/Taduli/Data/Migrations`; do not hand-edit generated migration metadata or snapshots.
 - Follow `.editorconfig` rather than weakening its diagnostics. Notable enforced rules include file-scoped namespaces, 4-space C#/Razor/JS/CSS indentation, `sealed` eligible concrete classes, explicit string comparisons, cancellation propagation, and primary constructors where applicable.
+- Use `_camelCase` for private and protected C# fields, including static and readonly fields; use `PascalCase` for constants.
 - EF migration files and the two intentional framework-namespace extension files have targeted `.editorconfig` exceptions. Keep their exceptions scoped rather than disabling diagnostics project-wide.

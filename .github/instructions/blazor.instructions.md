@@ -15,7 +15,7 @@ applyTo: "src/Taduli/Components/**,src/Taduli/Features/**,src/Taduli.Client/**,s
 - Use `rem` for typography, spacing, dimensions, breakpoints, and accessibility-sensitive sizing. Keep `px` for hairline borders, precise stroke widths, and geometry that should not scale.
 - Use the Fluent UI components and the namespaces already supplied by the relevant `_Imports.razor`. Use the Fluent UI Blazor project MCP server for component API details instead of introducing a second component library.
 - Protected pages participate in the router's `AuthorizeRouteView` flow. Preserve `[Authorize]` and the shared redirect/login behavior when adding authenticated routes. Identity pages remain static SSR and server-owned.
-- Keep component-specific CSS and JavaScript colocated with the Razor component when scope/lifecycle requires it, as the layout and account components already do.
+- To style Fluent component roots, put required custom rules in `src/Taduli/wwwroot/app.css`; keep component-specific CSS and JavaScript colocated with the Razor component when scope/lifecycle requires it.
 - Keep Razor component markup and directives in `Example.razor`; put component state, parameters, lifecycle methods, handlers, and C# members in `Example.razor.cs`.
 - Do not use `@code`, `@functions`, inline `@{ ... }` blocks, or `@inject` in component markup. Markup-only components may omit code-behind; behavior-bearing components require it.
 - Use a public partial primary constructor in component code-behind for dependency injection. Do not use `[Inject]` on component properties.
