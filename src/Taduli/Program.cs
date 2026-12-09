@@ -62,16 +62,26 @@ if (!isAutomatedTesting)
             options.TokenEndpoint = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token";
             options.Events.OnRemoteFailure = static context =>
             {
-                var failureMessage = context.Failure?.Message ?? string.Empty;
-                var state = failureMessage.Contains(
+                var failure = context.Failure;
+                var remoteError = failure?.Data["error"] as string;
+                var errorDescription = failure?.Data["error_description"] as string
+                    ?? failure?.Message
+                    ?? string.Empty;
+                var isUnsupportedAccount =
+                    string.Equals(
+                        remoteError,
+                        "account_type_not_supported",
+                        StringComparison.OrdinalIgnoreCase)
+                    || errorDescription.Contains("AADSTS50020", StringComparison.OrdinalIgnoreCase)
+                    || errorDescription.Contains(
+                        "account type is not supported",
+                        StringComparison.OrdinalIgnoreCase);
+                var state = string.Equals(
+                    remoteError,
                     "access_denied",
                     StringComparison.OrdinalIgnoreCase)
                         ? "canceled"
-                        : failureMessage.Contains("AADSTS50020", StringComparison.OrdinalIgnoreCase)
-                            || failureMessage.Contains(
-                                "work or school",
-                                StringComparison.OrdinalIgnoreCase)
-                            || failureMessage.Contains("tenant", StringComparison.OrdinalIgnoreCase)
+                        : isUnsupportedAccount
                                 ? "unsupported"
                                 : "failed";
                 context.HandleResponse();

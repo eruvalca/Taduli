@@ -67,6 +67,12 @@ public sealed class AuthenticationFlowTests(AspireTestHostFixture fixture)
             .IsVisibleAsync();
         microsoftSignInButtonVisible.ShouldBeTrue();
         (await page.Locator("#account-menu-trigger").CountAsync()).ShouldBe(0);
+        var brandPaddingTop = await page.Locator(".sign-in-brand")
+            .EvaluateAsync<string>("element => getComputedStyle(element).paddingTop");
+        brandPaddingTop.ShouldBe("60px");
+        var microsoftLogoColor = await page.Locator(".microsoft-logo span").First
+            .EvaluateAsync<string>("element => getComputedStyle(element).backgroundColor");
+        microsoftLogoColor.ShouldBe("rgb(242, 80, 34)");
 
         await page.GotoAsync("/Account/Login?state=canceled&ReturnUrl=%2Fauth");
         (await page.GetByRole(AriaRole.Alert).InnerTextAsync())

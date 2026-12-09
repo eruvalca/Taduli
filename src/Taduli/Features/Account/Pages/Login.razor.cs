@@ -5,6 +5,8 @@ namespace Taduli.Features.Account.Pages;
 
 public sealed partial class Login
 {
+    private string? _displayMessage;
+
     [SupplyParameterFromTempData(Name = IdentityRedirectManager.StatusMessageKey)]
     private string? _message { get; set; }
 
@@ -14,13 +16,19 @@ public sealed partial class Login
     [SupplyParameterFromQuery(Name = "state")]
     private string? State { get; set; }
 
+    protected override void OnInitialized()
+    {
+        _displayMessage = _message;
+        _message = null;
+    }
+
     private bool IsCanceled =>
         StateEquals("canceled")
         || ContainsMessage("access_denied", "cancelled", "canceled");
 
     private bool IsUnsupportedAccount =>
         StateEquals("unsupported")
-        || ContainsMessage("unsupported", "work or school", "tenant");
+        || ContainsMessage("work or school", "account type is not supported", "AADSTS50020");
 
     private bool IsSignInAgain =>
         StateEquals("retry")
@@ -32,7 +40,7 @@ public sealed partial class Login
         || ContainsMessage("already associated", "original provider");
 
     private bool HasSignInState =>
-        _message is not null
+        _displayMessage is not null
         || IsCanceled
         || IsUnsupportedAccount
         || IsSignInAgain
@@ -68,19 +76,19 @@ public sealed partial class Login
                 ? "Use a personal Microsoft account. Work or school accounts aren't supported."
                 : IsSignInAgain
                     ? "Your sign-in session ended. Sign in again to continue."
-                    : IsAccountConflict || _message is not null
-                        ? _message ?? string.Empty
+                    : IsAccountConflict || _displayMessage is not null
+                        ? _displayMessage ?? string.Empty
                         : "Check your connection, then try signing in with Microsoft again.";
 
     private bool ContainsMessage(params string[] values)
     {
-        if (string.IsNullOrWhiteSpace(_message))
+        if (string.IsNullOrWhiteSpace(_displayMessage))
         {
             return false;
         }
 
         return values.Any(value =>
-            _message.Contains(value, StringComparison.OrdinalIgnoreCase));
+            _displayMessage.Contains(value, StringComparison.OrdinalIgnoreCase));
     }
 
     private bool StateEquals(string value) =>
