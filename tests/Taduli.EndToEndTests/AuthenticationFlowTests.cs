@@ -57,8 +57,14 @@ public sealed class AuthenticationFlowTests(AspireTestHostFixture fixture)
         var loginHeadingVisible = await page
             .GetByRole(
                 AriaRole.Heading,
-                new PageGetByRoleOptions { Name = "Log in" })
+                new PageGetByRoleOptions { Name = "Sign in to Taduli" })
             .IsVisibleAsync();
         loginHeadingVisible.ShouldBeTrue();
+        var microsoftSignInButtonVisible = await page
+            .GetByText(
+                "Sign in with Microsoft",
+                new PageGetByTextOptions { Exact = true })
+            .IsVisibleAsync();
+        microsoftSignInButtonVisible.ShouldBeTrue();
     }
 }

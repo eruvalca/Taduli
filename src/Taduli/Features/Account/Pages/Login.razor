@@ -1,7 +1,54 @@
 @page "/Account/Login"
 
-<PageTitle>Log in</PageTitle>
+<PageTitle>Sign in</PageTitle>
 
-<h1>Log in</h1>
-<StatusMessage Message="@_message" />
-<ExternalLoginPicker ReturnPath="@ReturnUrl" />
+<main class="sign-in-page">
+    <section class="sign-in-hero" aria-label="Taduli">
+        <FluentStack Class="sign-in-brand"
+                     HorizontalAlignment="HorizontalAlignment.Start"
+                     VerticalAlignment="VerticalAlignment.Center"
+                     HorizontalGap="0.5625rem">
+            <span class="sign-in-brand-mark" aria-hidden="true">
+                <img src="images/taduli-glyph.svg" alt="" width="21" height="21" />
+            </span>
+            <FluentText Weight="TextWeight.Bold" Size="TextSize.Size500" Class="sign-in-brand-name">Taduli</FluentText>
+        </FluentStack>
+
+        <div class="sign-in-hero-copy">
+            <span>YOUR DAILY WORKSPACE</span>
+            <h1>Make time for<br />what matters.</h1>
+            <p>Plan your day, keep track of the details, and see what you've<br />accomplished.</p>
+        </div>
+
+        <div class="sign-in-orb" aria-hidden="true">
+            <span></span>
+        </div>
+    </section>
+
+    <section class="sign-in-panel">
+        <div class="sign-in-card">
+            <h1>Sign in to Taduli</h1>
+            <p class="sign-in-description">
+                Use a personal Microsoft account to sign in. Work or school accounts aren't supported.
+            </p>
+
+            @if (_message is not null)
+            {
+                <div class="sign-in-state sign-in-state-@StateClass" role="alert">
+                    <span class="sign-in-state-icon" aria-hidden="true">!</span>
+                    <div>
+                        <strong>@StateTitle</strong>
+                        <p>@StateDescription</p>
+                    </div>
+                </div>
+            }
+
+            <ExternalLoginPicker ReturnPath="@ReturnUrl" />
+
+            <div class="sign-in-new">
+                <strong>New to Taduli?</strong>
+                <p>Your workspace is created the first time you sign in.</p>
+            </div>
+        </div>
+    </section>
+</main>
