@@ -4,7 +4,7 @@ applyTo: "src/Taduli.AppHost/**"
 
 # Aspire AppHost
 
-- Treat `AppHost.cs` as the resource topology, not as application service code. Keep resource names stable because dependent projects and lifecycle/diagnostic commands refer to them.
+- Keep resource names stable because dependent projects and lifecycle/diagnostic commands refer to them.
 - The `sql` resource has a persistent data volume and persistent lifetime. The `tadulidb` database reference is consumed by the `taduli` application; keep that name synchronized with `Program.cs` connection-string lookup.
 - Preserve the startup chain: database readiness, EF migration completion, then web application readiness. If the topology changes, update references and readiness dependencies together.
 - Use `aspire add` for new Aspire integrations rather than adding hosting packages ad hoc. Consult Aspire docs/API reference before using unfamiliar hosting APIs.
