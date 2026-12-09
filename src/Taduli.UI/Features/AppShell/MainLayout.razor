@@ -30,8 +30,7 @@
                                                     Appearance="ButtonAppearance.Transparent"
                                                     IconOnly="true"
                                                     Tooltip="Account management">
-                                    <FluentAvatar Name="Alex Morgan"
-                                                  Initials="AM"
+                                    <FluentAvatar Name="@context.User.Identity?.Name"
                                                   Size="AvatarSize.Size32"
                                                   Shape="AvatarShape.Circle" />
                                 </FluentAnchorButton>
@@ -54,7 +53,6 @@
                                                 IconOnly="true"
                                                 Tooltip="Sign in">
                                 <FluentAvatar Name="Sign in"
-                                              Initials="AM"
                                               Size="AvatarSize.Size32"
                                               Shape="AvatarShape.Circle" />
                             </FluentAnchorButton>

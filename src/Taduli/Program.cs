@@ -60,6 +60,46 @@ if (!isAutomatedTesting)
                 ?? throw new InvalidOperationException("Microsoft authentication client secret is not configured.");
             options.AuthorizationEndpoint = "https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize";
             options.TokenEndpoint = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token";
+            options.Events.OnRemoteFailure = static context =>
+            {
+                var failure = context.Failure;
+                var remoteError = failure?.Data["error"] as string;
+                var errorDescription = failure?.Data["error_description"] as string
+                    ?? failure?.Message
+                    ?? string.Empty;
+                var isUnsupportedAccount =
+                    string.Equals(
+                        remoteError,
+                        "account_type_not_supported",
+                        StringComparison.OrdinalIgnoreCase)
+                    || errorDescription.Contains("AADSTS50020", StringComparison.OrdinalIgnoreCase)
+                    || errorDescription.Contains(
+                        "account type is not supported",
+                        StringComparison.OrdinalIgnoreCase);
+                var state = string.Equals(
+                    remoteError,
+                    "access_denied",
+                    StringComparison.OrdinalIgnoreCase)
+                        ? "canceled"
+                        : isUnsupportedAccount
+                                ? "unsupported"
+                                : "failed";
+                context.HandleResponse();
+
+                var returnUrl = context.Properties?.Items.TryGetValue(
+                    "ReturnUrl",
+                    out var storedReturnUrl) is true
+                        ? storedReturnUrl
+                        : null;
+                var query = new Dictionary<string, string?>(StringComparer.Ordinal)
+                {
+                    ["state"] = state,
+                    ["ReturnUrl"] = returnUrl,
+                };
+                var loginPath = context.Request.PathBase.Add("/Account/Login");
+                context.Response.Redirect($"{loginPath}{QueryString.Create(query)}");
+                return Task.CompletedTask;
+            };
         });
 }
 

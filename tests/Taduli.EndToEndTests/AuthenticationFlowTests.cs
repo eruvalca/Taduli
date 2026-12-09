@@ -57,8 +57,35 @@ public sealed class AuthenticationFlowTests(AspireTestHostFixture fixture)
         var loginHeadingVisible = await page
             .GetByRole(
                 AriaRole.Heading,
-                new PageGetByRoleOptions { Name = "Log in" })
+                new PageGetByRoleOptions { Name = "Sign in to Taduli" })
             .IsVisibleAsync();
         loginHeadingVisible.ShouldBeTrue();
+        var microsoftSignInButtonVisible = await page
+            .GetByText(
+                "Sign in with Microsoft",
+                new PageGetByTextOptions { Exact = true })
+            .IsVisibleAsync();
+        microsoftSignInButtonVisible.ShouldBeTrue();
+        (await page.Locator("#account-menu-trigger").CountAsync()).ShouldBe(0);
+        var brandPaddingTop = await page.Locator(".sign-in-brand")
+            .EvaluateAsync<string>("element => getComputedStyle(element).paddingTop");
+        brandPaddingTop.ShouldBe("60px");
+        var microsoftLogoColor = await page.Locator(".microsoft-logo span").First
+            .EvaluateAsync<string>("element => getComputedStyle(element).backgroundColor");
+        microsoftLogoColor.ShouldBe("rgb(242, 80, 34)");
+
+        await page.GotoAsync("/Account/Login?state=canceled&ReturnUrl=%2Fauth");
+        (await page.GetByRole(AriaRole.Alert).InnerTextAsync())
+            .ShouldContain("Sign-in canceled");
+        (await page.Locator("input[name='ReturnUrl']").GetAttributeAsync("value"))
+            .ShouldBe("/auth");
+
+        await page.GotoAsync("/Account/Login?state=unsupported");
+        (await page.GetByRole(AriaRole.Alert).InnerTextAsync())
+            .ShouldContain("This account isn't supported");
+
+        await page.GotoAsync("/Account/Login?state=retry");
+        (await page.GetByRole(AriaRole.Alert).InnerTextAsync())
+            .ShouldContain("Sign in again");
     }
 }

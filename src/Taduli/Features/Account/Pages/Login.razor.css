@@ -1,0 +1,249 @@
+.sign-in-page {
+    display: grid;
+    grid-template-columns: 50% 50%;
+    min-height: 100vh;
+    background: #fff;
+    overflow-y: auto;
+}
+
+.sign-in-hero {
+    position: relative;
+    overflow: hidden;
+    min-width: 0;
+    background: linear-gradient(128deg, #25166a 2%, #5a31a7 58%, #6d4cb5 100%);
+    color: #fff;
+}
+
+.sign-in-brand {
+    position: relative;
+    z-index: 2;
+    padding: 3.75rem 4rem;
+}
+
+.sign-in-brand-mark {
+    width: 2.25rem;
+    height: 2.25rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.625rem;
+    background: #fff;
+}
+
+.sign-in-brand-name {
+    color: #fff;
+    font-size: 1.25rem;
+}
+
+.sign-in-hero-copy {
+    position: relative;
+    z-index: 2;
+    margin: 5.25rem 4rem 0;
+}
+
+.sign-in-hero-copy > span {
+    color: #f0dffc;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.1rem;
+}
+
+.sign-in-hero-copy h1 {
+    margin: 1.25rem 0 1.125rem;
+    color: #fff;
+    font-size: 3.25rem;
+    line-height: 3.625rem;
+    letter-spacing: -0.125rem;
+}
+
+.sign-in-hero-copy p {
+    margin: 0;
+    color: #e9def7;
+    font-size: 0.9375rem;
+    line-height: 1.35;
+}
+
+.sign-in-orb {
+    position: absolute;
+    right: 7%;
+    bottom: -11%;
+    width: 20.5rem;
+    height: 20.5rem;
+    border: 1px solid rgb(255 255 255 / 14%);
+    border-radius: 50%;
+    box-shadow:
+        0 0 0 2.25rem rgb(255 255 255 / 5%),
+        0 0 0 4.5rem rgb(255 255 255 / 5%),
+        0 0 0 6.75rem rgb(255 255 255 / 4%);
+}
+
+.sign-in-orb::before,
+.sign-in-orb::after {
+    position: absolute;
+    color: rgb(255 255 255 / 90%);
+    content: "+";
+    font-size: 2rem;
+    font-weight: 300;
+}
+
+.sign-in-orb::before {
+    top: 28%;
+    left: -18%;
+}
+
+.sign-in-orb::after {
+    top: 3%;
+    right: -12%;
+}
+
+.sign-in-orb span {
+    position: absolute;
+    right: 2.5rem;
+    bottom: 2.5rem;
+    width: 12.25rem;
+    height: 12.25rem;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #f4aabf 0%, #d6b9ff 100%);
+}
+
+.sign-in-panel {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    background: #fff;
+}
+
+.sign-in-card {
+    width: min(24.375rem, calc(100% - 3rem));
+}
+
+.sign-in-card h1 {
+    margin: 0 0 0.75rem;
+    color: #251a35;
+    font-size: 2.25rem;
+    line-height: 1.15;
+    letter-spacing: -0.05rem;
+}
+
+.sign-in-description {
+    margin: 0 0 1.125rem;
+    color: #655b73;
+    font-size: 0.875rem;
+    line-height: 1.35;
+}
+
+.sign-in-state {
+    display: grid;
+    grid-template-columns: 1.5rem 1fr;
+    gap: 0.625rem;
+    margin: 0 0 1.125rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid #ddc7e5;
+    border-radius: 0.5rem;
+    background: #f9f4ff;
+}
+
+.sign-in-state-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    display: inline-grid;
+    place-items: center;
+    border: 1px solid #a91fc1;
+    border-radius: 50%;
+    color: #a91fc1;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.sign-in-state strong {
+    color: #6a116f;
+    font-size: 0.8125rem;
+}
+
+.sign-in-state p {
+    margin: 0.25rem 0 0;
+    color: #655b73;
+    font-size: 0.75rem;
+    line-height: 1.35;
+}
+
+.sign-in-new {
+    margin-top: 1.125rem;
+    padding: 1rem;
+    border-radius: 0.5rem;
+    background: #f5f2fa;
+}
+
+.sign-in-new strong {
+    color: #51318e;
+    font-size: 0.8125rem;
+}
+
+.sign-in-new p {
+    margin: 0.375rem 0 0;
+    color: #655b73;
+    font-size: 0.75rem;
+}
+
+@media (max-width: 40rem) {
+    .sign-in-page {
+        grid-template-columns: 1fr;
+        grid-template-rows: 16.75rem auto;
+        overflow-y: auto;
+    }
+
+    .sign-in-brand {
+        padding: 1.125rem 1.375rem;
+    }
+
+    .sign-in-brand-mark {
+        width: 2rem;
+        height: 2rem;
+    }
+
+    .sign-in-hero-copy {
+        margin: 2.75rem 1.375rem 0;
+    }
+
+    .sign-in-hero-copy > span {
+        font-size: 0.625rem;
+    }
+
+    .sign-in-hero-copy h1 {
+        margin: 0.625rem 0 0;
+        font-size: 2.125rem;
+        line-height: 2.5rem;
+        letter-spacing: -0.0625rem;
+    }
+
+    .sign-in-hero-copy p {
+        display: none;
+    }
+
+    .sign-in-orb {
+        right: -2.5rem;
+        bottom: -8.25rem;
+        width: 11.25rem;
+        height: 11.25rem;
+    }
+
+    .sign-in-orb span {
+        right: 1.5rem;
+        bottom: 1.5rem;
+        width: 7rem;
+        height: 7rem;
+    }
+
+    .sign-in-panel {
+        align-items: start;
+        padding: 1.75rem 0 2rem;
+    }
+
+    .sign-in-card {
+        width: calc(100% - 3.5rem);
+    }
+
+    .sign-in-card h1 {
+        font-size: 1.875rem;
+    }
+}

@@ -1,6 +1,14 @@
 <form class="form-horizontal" action="Account/PerformExternalLogin" method="post">
     <input type="hidden" name="ReturnUrl" value="@ReturnPath" />
-    <FluentButton Type="ButtonType.Submit" Appearance="ButtonAppearance.Primary">
-        Continue with Microsoft
+    <AntiforgeryToken />
+    <FluentButton Class="microsoft-sign-in-button"
+                  Type="ButtonType.Submit"
+                  Appearance="ButtonAppearance.Outline"
+                  aria-label="Sign in with Microsoft">
+        <span class="microsoft-logo" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+        </span>
+        <span>Sign in with Microsoft</span>
     </FluentButton>
+    <p class="microsoft-sign-in-help">You'll enter your credentials on Microsoft's site.</p>
 </form>

@@ -43,6 +43,7 @@ internal static partial class IdentityComponentsEndpointRouteBuilderExtensions
                 var properties = signInManager.ConfigureExternalAuthenticationProperties(
                     MicrosoftAccountDefaults.AuthenticationScheme,
                     redirectUrl);
+                properties.Items["ReturnUrl"] = returnUrl;
                 return TypedResults.Challenge(properties, [MicrosoftAccountDefaults.AuthenticationScheme]);
             });
 
