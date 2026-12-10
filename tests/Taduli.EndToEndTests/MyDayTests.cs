@@ -1,4 +1,5 @@
 using Microsoft.Playwright;
+using System.Globalization;
 using Taduli.Testing;
 
 namespace Taduli.EndToEndTests;
@@ -63,7 +64,16 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
         var addedTask = page.Locator(".task-row")
             .Filter(new LocatorFilterOptions { HasText = "Review homepage concepts" });
         await addedTask.Locator(".importance-button").ClickAsync();
+        await addedTask.Locator("fluent-checkbox").ClickAsync();
         await page.Locator(".suggestion-feedback fluent-button").ClickAsync();
+        await reviewSuggestion.Locator("fluent-button").ClickAsync();
+
+        await page.Locator(".today-plan-card .completed-toggle").ClickAsync();
+        var restoredTask = page.Locator(".task-row.is-completed")
+            .Filter(new LocatorFilterOptions { HasText = "Review homepage concepts" });
+        await restoredTask.WaitForAsync();
+        await restoredTask.Locator(".importance-button.is-important").WaitForAsync();
+        await page.Locator(".today-plan-card .completed-toggle").ClickAsync();
 
         await page.Locator(".today-plan-card .add-task").ClickAsync();
         var taskTitle = page.GetByRole(
@@ -91,7 +101,7 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
         await page.Locator(".today-plan-card .completed-toggle").ClickAsync();
 
         await page.GetByText(
-            "2 tasks planned",
+            "3 tasks planned",
             new PageGetByTextOptions { Exact = true }).WaitForAsync();
         var completedTask = page.Locator(".task-row.is-completed")
             .Filter(new LocatorFilterOptions { HasText = "Send revised scope" });
@@ -115,7 +125,24 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
         (await page.Locator(".suggestion-row fluent-button").CountAsync()).ShouldBe(0);
     }
 
-    private async Task<BrowserSession> OpenBrowserAsync()
+    [Fact]
+    public async Task BrowserTimeZoneDoesNotChangePrerenderedMyDayDate()
+    {
+        await using var browser = await OpenBrowserAsync("Pacific/Kiritimati");
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/");
+
+        var expectedDate = DateOnly.FromDateTime(DateTime.Today)
+            .ToString("dddd, MMMM d", CultureInfo.CurrentCulture);
+        var dateLabel = page.GetByText(
+            expectedDate,
+            new PageGetByTextOptions { Exact = true });
+        await dateLabel.WaitForAsync();
+        (await dateLabel.IsVisibleAsync()).ShouldBeTrue();
+    }
+
+    private async Task<BrowserSession> OpenBrowserAsync(string? timeZoneId = null)
     {
         using var discoveryClient = fixture.CreateHttpClient();
         var baseUri = discoveryClient.BaseAddress.ShouldNotBeNull();
@@ -127,6 +154,7 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
             {
                 BaseURL = baseUri.AbsoluteUri,
                 IgnoreHTTPSErrors = true,
+                TimezoneId = timeZoneId,
                 ViewportSize = new ViewportSize { Width = 1440, Height = 900 },
             });
 

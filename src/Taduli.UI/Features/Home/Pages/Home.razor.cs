@@ -6,12 +6,15 @@ using Icons = Microsoft.FluentUI.AspNetCore.Components.Icons;
 
 namespace Taduli.UI.Features.Home.Pages;
 
-public sealed partial class Home
+public sealed partial class Home(PersistentComponentState componentState) : IAsyncDisposable
 {
+    private const string DateLabelPersistenceKey = "Taduli.MyDay.DateLabel";
+
     private readonly List<TaskListItem> _tasks = [];
     private readonly List<TaskListItem> _suggestions = [];
     private NewTaskModel _newTask = new();
-    private TaskListItem? _lastAddedSuggestion;
+    private PersistingComponentStateSubscription? _persistingSubscription;
+    private int? _lastAddedSuggestionId;
     private TaskSortOrder _sortOrder;
     private bool _isAddingTask;
     private bool _showCompleted;
@@ -19,8 +22,7 @@ public sealed partial class Home
     [SupplyParameterFromQuery]
     public string? State { get; set; }
 
-    private static string DateLabel => DateOnly.FromDateTime(DateTime.Today)
-        .ToString("dddd, MMMM d", System.Globalization.CultureInfo.CurrentCulture);
+    private string DateLabel { get; set; } = string.Empty;
 
     private int CompletedCount => _tasks.Count(static task => task.IsCompleted);
 
@@ -44,6 +46,20 @@ public sealed partial class Home
 
     protected override void OnInitialized()
     {
+        if (!componentState.TryTakeFromJson<string>(
+                DateLabelPersistenceKey,
+                out var persistedDateLabel)
+            || string.IsNullOrWhiteSpace(persistedDateLabel))
+        {
+            DateLabel = DateOnly.FromDateTime(DateTime.Today)
+                .ToString("dddd, MMMM d", System.Globalization.CultureInfo.CurrentCulture);
+            _persistingSubscription = componentState.RegisterOnPersisting(PersistDateLabelAsync);
+        }
+        else
+        {
+            DateLabel = persistedDateLabel;
+        }
+
         var scenario = State?.Trim().ToUpperInvariant();
         UsesPlanningLayout = scenario is not null and not "POPULATED";
 
@@ -110,7 +126,7 @@ public sealed partial class Home
         var suggestion = _suggestions[index];
         _suggestions.RemoveAt(index);
         _tasks.Add(suggestion);
-        _lastAddedSuggestion = suggestion;
+        _lastAddedSuggestionId = suggestion.Id;
     }
 
     private Task ToggleTaskCompletionAsync(int taskId)
@@ -186,21 +202,40 @@ public sealed partial class Home
 
         _suggestions.Remove(suggestion);
         _tasks.Add(suggestion);
-        _lastAddedSuggestion = suggestion;
+        _lastAddedSuggestionId = suggestion.Id;
         return Task.CompletedTask;
     }
 
     private Task UndoSuggestionAsync()
     {
-        if (_lastAddedSuggestion is not null)
+        if (_lastAddedSuggestionId is int suggestionId)
         {
-            _tasks.RemoveAll(task => task.Id == _lastAddedSuggestion.Id);
-            _suggestions.Add(_lastAddedSuggestion);
+            var taskIndex = _tasks.FindIndex(task => task.Id == suggestionId);
+            if (taskIndex < 0)
+            {
+                return Task.CompletedTask;
+            }
+
+            var task = _tasks[taskIndex];
+            _tasks.RemoveAt(taskIndex);
+            _suggestions.Add(task);
             _suggestions.Sort(static (left, right) => left.Id.CompareTo(right.Id));
-            _lastAddedSuggestion = null;
+            _lastAddedSuggestionId = null;
         }
 
         return Task.CompletedTask;
+    }
+
+    private Task PersistDateLabelAsync()
+    {
+        componentState.PersistAsJson(DateLabelPersistenceKey, DateLabel);
+        return Task.CompletedTask;
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        _persistingSubscription?.Dispose();
+        return ValueTask.CompletedTask;
     }
 
     private sealed class NewTaskModel
