@@ -136,7 +136,7 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
             new TaskListItem(11, "Review homepage concepts", "Work", "Overdue"),
             new TaskListItem(12, "Send revised scope", "Work", "Due today"),
             new TaskListItem(13, "Outline Friday's project update", "Tasks", "From yesterday"),
-            new TaskListItem(14, "Book annual checkup", "Personal", "Important"),
+            new TaskListItem(14, "Book annual checkup", "Personal", "Important", IsImportant: true),
             new TaskListItem(15, "Buy lemons", "Shopping", "Due soon"),
         ]);
     }

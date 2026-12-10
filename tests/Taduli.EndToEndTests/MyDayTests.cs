@@ -86,6 +86,26 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
     }
 
     [Fact]
+    public async Task ImportantSuggestionKeepsItsImportanceWhenAdded()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/?state=fresh");
+        var suggestion = page.Locator(".suggestion-row")
+            .Filter(new LocatorFilterOptions { HasText = "Book annual checkup" });
+        await suggestion.Locator("fluent-button").ClickAsync();
+
+        var task = page.Locator(".today-plan-card .task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Book annual checkup" });
+        await task.WaitForAsync();
+        var importantAction = task.Locator(".importance-button.is-important");
+        await importantAction.WaitForAsync();
+        (await importantAction.GetAttributeAsync("aria-label"))
+            .ShouldBe("Remove Book annual checkup from important");
+    }
+
+    [Fact]
     public async Task FreshPlanKeepsTaskIdentityStableAcrossActions()
     {
         await using var browser = await OpenBrowserAsync();
