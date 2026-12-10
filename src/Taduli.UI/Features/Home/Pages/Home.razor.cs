@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Components;
 using Microsoft.FluentUI.AspNetCore.Components;
 using Taduli.UI.Features.Tasks;
@@ -12,12 +11,15 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
 
     private readonly List<TaskListItem> _tasks = [];
     private readonly List<TaskListItem> _suggestions = [];
-    private NewTaskModel _newTask = new();
     private PersistingComponentStateSubscription? _persistingSubscription;
     private int? _lastAddedSuggestionId;
     private TaskSortOrder _sortOrder;
     private bool _isAddingTask;
+    private bool _isSavingTask;
+    private bool _showTaskAddedFeedback;
     private bool _showCompleted;
+    private bool _failNextSave;
+    private string? _taskSaveError;
     [Parameter]
     [SupplyParameterFromQuery]
     public string? State { get; set; }
@@ -27,20 +29,6 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
     private string DateSource { get; set; } = "generated";
 
     private static string RenderHost => OperatingSystem.IsBrowser() ? "browser" : "server";
-
-    private bool QuickAddValidationAttempted { get; set; }
-
-    private bool ShowQuickAddError =>
-        QuickAddValidationAttempted && string.IsNullOrWhiteSpace(_newTask.Title);
-
-    private string? QuickAddAriaInvalid =>
-        ShowQuickAddError ? "true" : null;
-
-    private string? QuickAddErrorDescription =>
-        ShowQuickAddError ? "quick-add-title-error" : null;
-
-    private string? QuickAddError =>
-        ShowQuickAddError ? "Task title is required." : null;
 
     private string CompletedAriaExpanded => _showCompleted ? "true" : "false";
 
@@ -86,6 +74,7 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
         _persistingSubscription = componentState.RegisterOnPersisting(PersistDateLabelAsync);
 
         var scenario = State?.Trim().ToUpperInvariant();
+        _failNextSave = string.Equals(scenario, "SAVE-ERROR", StringComparison.Ordinal);
         UsesPlanningLayout = scenario is not null and not "POPULATED";
 
         if (UsesPlanningLayout)
@@ -196,33 +185,53 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
 
     private void StartAddTask()
     {
-        _newTask = new NewTaskModel();
-        QuickAddValidationAttempted = false;
+        _taskSaveError = null;
+        _showTaskAddedFeedback = false;
         _isAddingTask = true;
     }
 
     private void CancelAddTask()
     {
-        QuickAddValidationAttempted = false;
+        if (_isSavingTask)
+        {
+            return;
+        }
+
+        _taskSaveError = null;
         _isAddingTask = false;
     }
 
-    private Task AddTaskAsync()
+    private async Task AddTaskAsync(string title)
     {
-        var title = _newTask.Title.Trim();
+        if (_isSavingTask)
+        {
+            return;
+        }
+
+        _isSavingTask = true;
+        _taskSaveError = null;
+
+        await Task.Delay(
+            TimeSpan.FromMilliseconds(450),
+            TimeProvider.System,
+            CancellationToken.None);
+
+        if (_failNextSave)
+        {
+            _failNextSave = false;
+            _taskSaveError = "The task could not be saved.";
+            _isSavingTask = false;
+            return;
+        }
+
         var nextId = _tasks.Select(static task => task.Id)
             .Concat(_suggestions.Select(static task => task.Id))
             .DefaultIfEmpty()
             .Max() + 1;
-        _tasks.Add(new TaskListItem(nextId, title, "Tasks", "Today"));
-        QuickAddValidationAttempted = false;
+        _tasks.Add(new TaskListItem(nextId, title.Trim(), "Tasks", "Today"));
+        _isSavingTask = false;
         _isAddingTask = false;
-        return Task.CompletedTask;
-    }
-
-    private void OnInvalidTask()
-    {
-        QuickAddValidationAttempted = true;
+        _showTaskAddedFeedback = true;
     }
 
     private Task AddSuggestionAsync(int suggestionId)
@@ -269,12 +278,6 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
     {
         _persistingSubscription?.Dispose();
         return ValueTask.CompletedTask;
-    }
-
-    private sealed class NewTaskModel
-    {
-        [Required(ErrorMessage = "Task title is required.")]
-        public string Title { get; set; } = string.Empty;
     }
 
     private enum TaskSortOrder

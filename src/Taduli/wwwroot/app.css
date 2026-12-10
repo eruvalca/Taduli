@@ -319,29 +319,6 @@
   min-height: 2.875rem;
 }
 
-.quick-add-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.375rem 0;
-}
-
-.quick-add-form fluent-text-input {
-  flex: 1;
-}
-
-.quick-add-error {
-  flex: 0 0 100%;
-  order: 2;
-  color: #b10e1c;
-  font-size: 0.75rem;
-}
-
-.quick-add-error:empty {
-  display: none;
-}
-
 .task-list-empty {
   margin: 0;
   padding: 0.75rem 0;
@@ -712,9 +689,6 @@
     font-size: 1.125rem;
   }
 
-  .quick-add-form {
-    flex-wrap: wrap;
-  }
 }
 
 

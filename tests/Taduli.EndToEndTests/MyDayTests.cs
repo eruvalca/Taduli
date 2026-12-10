@@ -202,26 +202,104 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
         (await page.Locator("#completed-tasks").GetAttributeAsync("hidden")).ShouldBeNull();
 
         await page.Locator(".today-plan-card .add-task").ClickAsync();
-        await page.Locator(".quick-add-form fluent-button[type=submit]").ClickAsync();
-        await page.Locator("#quick-add-title-error:visible").WaitForAsync();
+        var titleInput = page.Locator("#quick-add-title input");
+        await titleInput.PressAsync("Enter");
+        var error = page.Locator("#quick-add-title-message");
+        await error.GetByText(
+            "Task title is required.",
+            new LocatorGetByTextOptions { Exact = true }).WaitForAsync();
 
         var input = page.Locator("#quick-add-title");
         (await input.GetAttributeAsync("aria-invalid")).ShouldBe("true");
         (await input.GetAttributeAsync("aria-describedby"))
             .ShouldNotBeNull()
-            .ShouldContain("quick-add-title-error");
-        var error = page.Locator("#quick-add-title-error");
+            .ShouldContain("quick-add-title-message");
         (await error.GetAttributeAsync("role")).ShouldBe("alert");
-        await error.GetByText(
-            "Task title is required.",
-            new LocatorGetByTextOptions { Exact = true }).WaitForAsync();
 
-        await input.Locator("input").FillAsync("A valid task");
-        await input.Locator("input").PressAsync("Tab");
-        await error.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden });
+        await titleInput.FillAsync("A valid task");
+        await page.WaitForFunctionAsync(
+            "() => document.querySelector('#quick-add-title')?.getAttribute('aria-invalid') === null");
         (await input.GetAttributeAsync("aria-invalid")).ShouldBeNull();
-        (await input.GetAttributeAsync("aria-describedby")).ShouldBeNull();
-        (await error.IsVisibleAsync()).ShouldBeFalse();
+        (await error.GetAttributeAsync("role")).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task InlineTaskEntryShowsSavingAndSuccessfulAddStates()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/?state=fresh");
+        await page.Locator(".add-task").ClickAsync();
+        var input = page.Locator("#quick-add-title input");
+        await input.FillAsync("Outline Friday's project update");
+        await input.PressAsync("Enter");
+
+        var savingStatus = page.GetByText(
+            "Saving task…",
+            new PageGetByTextOptions { Exact = true });
+        await savingStatus.WaitForAsync();
+        (await savingStatus.IsVisibleAsync()).ShouldBeTrue();
+
+        var task = page.Locator(".today-plan-card .task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Outline Friday's project update" });
+        await task.WaitForAsync();
+        await page.GetByText(
+            "Added to Tasks and My Day.",
+            new PageGetByTextOptions { Exact = true }).WaitForAsync();
+        (await page.Locator(".add-task").IsVisibleAsync()).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task InlineTaskEntryCancelsOnEscapeAndSavesOnClickOutside()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/?state=fresh");
+        await page.Locator(".add-task").ClickAsync();
+        var input = page.Locator("#quick-add-title input");
+        await input.FillAsync("Discard this draft");
+        await input.PressAsync("Escape");
+
+        await page.Locator(".add-task").WaitForAsync();
+        (await page.GetByText(
+            "Discard this draft",
+            new PageGetByTextOptions { Exact = true }).CountAsync()).ShouldBe(0);
+
+        await page.Locator(".add-task").ClickAsync();
+        input = page.Locator("#quick-add-title input");
+        await input.FillAsync("Save this draft");
+        await page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Today's plan" })
+            .ClickAsync();
+
+        await page.Locator(".today-plan-card .task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Save this draft" })
+            .WaitForAsync();
+    }
+
+    [Fact]
+    public async Task InlineTaskEntryPreservesMobileDraftForRetry()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+        await page.SetViewportSizeAsync(390, 844);
+
+        await NavigateToAsync(page, "/?state=save-error");
+        await page.Locator(".add-task").ClickAsync();
+        var input = page.Locator("#quick-add-title input");
+        await input.FillAsync("Retry this task");
+        await input.PressAsync("Enter");
+
+        await page.GetByText(
+            "Couldn't save task",
+            new PageGetByTextOptions { Exact = true }).WaitForAsync();
+        (await input.InputValueAsync()).ShouldBe("Retry this task");
+
+        await page.Locator(".inline-task-entry__retry fluent-button").ClickAsync();
+        await page.Locator(".today-plan-card .task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Retry this task" })
+            .WaitForAsync();
     }
 
     [Fact]
