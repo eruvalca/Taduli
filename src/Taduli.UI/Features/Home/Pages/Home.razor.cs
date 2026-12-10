@@ -12,6 +12,7 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
     private readonly List<TaskListItem> _tasks = [];
     private readonly List<TaskListItem> _suggestions = [];
     private PersistingComponentStateSubscription? _persistingSubscription;
+    private ElementReference _taskHeadingElement;
     private TaskListItem? _lastAddedSuggestion;
     private int? _selectedTaskId;
     private TaskSortOrder _sortOrder;
@@ -288,7 +289,7 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
         return Task.CompletedTask;
     }
 
-    private Task UndoSuggestionAsync()
+    private async Task UndoSuggestionAsync()
     {
         if (_lastAddedSuggestion is TaskListItem addedSuggestion)
         {
@@ -297,17 +298,22 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
             if (taskIndex < 0)
             {
                 _lastAddedSuggestion = null;
-                return Task.CompletedTask;
+                await _taskHeadingElement.FocusAsync();
+                return;
             }
 
             var task = _tasks[taskIndex];
             _tasks.RemoveAt(taskIndex);
+            if (_selectedTaskId == task.Id)
+            {
+                _selectedTaskId = null;
+            }
+
             _suggestions.Add(task);
             _suggestions.Sort(static (left, right) => left.Id.CompareTo(right.Id));
             _lastAddedSuggestion = null;
+            await _taskHeadingElement.FocusAsync();
         }
-
-        return Task.CompletedTask;
     }
 
     private void ClearSuggestionUndoIfChanged(int taskId)

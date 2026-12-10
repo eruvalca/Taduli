@@ -173,7 +173,8 @@ public sealed partial class TaskDetailsDrawer(IJSRuntime jsRuntime) : IAsyncDisp
 
     private async Task HandleKeyDownAsync(KeyboardEventArgs args)
     {
-        if (string.Equals(args.Key, "Escape", StringComparison.Ordinal))
+        if (!args.IsComposing
+            && string.Equals(args.Key, "Escape", StringComparison.Ordinal))
         {
             await CloseAsync();
         }

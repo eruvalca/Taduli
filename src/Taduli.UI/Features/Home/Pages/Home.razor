@@ -14,7 +14,9 @@
             <FluentCard Class="today-plan-card" Appearance="CardAppearance.Outline" Padding="0">
                 <div class="planning-card-content">
                     <div class="planning-heading">
-                        <h2>Today's plan</h2>
+                        <h2 tabindex="-1"
+                            data-task-details-focus-fallback
+                            @ref="_taskHeadingElement">Today's plan</h2>
                         <span>@PlanDescription</span>
                     </div>
                     <TaskList Items="@OpenTasks"
@@ -72,7 +74,8 @@
                 <div class="task-heading-title">
                     <h2 id="tasks-title"
                         tabindex="-1"
-                        data-task-details-focus-fallback>Tasks</h2>
+                        data-task-details-focus-fallback
+                        @ref="_taskHeadingElement">Tasks</h2>
                     <span>@OpenTasks.Count</span>
                 </div>
                 <FluentButton Appearance="ButtonAppearance.Outline"
