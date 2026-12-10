@@ -5,6 +5,7 @@ export function sync(element, dotNetReference, isEditing, focusRetry) {
     let entry = listeners.get(element);
 
     if (!entry && isEditing) {
+        let isInternalPointerActive = false;
         const notifyOutside = async () => {
             try {
                 await dotNetReference.invokeMethodAsync(ON_POINTER_OUTSIDE);
@@ -14,11 +15,20 @@ export function sync(element, dotNetReference, isEditing, focusRetry) {
         };
         const pointerListener = async event => {
             const eventPath = event.composedPath();
-            if (!eventPath.includes(element)) {
+            const isInsideEditor = eventPath.includes(element);
+            isInternalPointerActive = isInsideEditor;
+            if (!isInsideEditor) {
                 await notifyOutside();
             }
+            setTimeout(() => {
+                isInternalPointerActive = false;
+            });
         };
         const focusoutListener = async event => {
+            if (isInternalPointerActive) {
+                return;
+            }
+
             if (!element.contains(event.relatedTarget)) {
                 await notifyOutside();
             }

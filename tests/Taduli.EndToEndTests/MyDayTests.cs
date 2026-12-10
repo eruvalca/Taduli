@@ -516,6 +516,26 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
     }
 
     [Fact]
+    public async Task InlineTaskEntryDoesNotSaveWhenClickingInsideEditor()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/?state=fresh");
+        await page.Locator(".add-task").ClickAsync();
+        var input = page.Locator("#quick-add-title input");
+        await input.FillAsync("Keep after internal click");
+        await page.Locator(".inline-task-entry__guidance").ClickAsync();
+
+        await page.WaitForTimeoutAsync(150);
+        (await input.InputValueAsync()).ShouldBe("Keep after internal click");
+        (await page.Locator(".inline-task-entry__saving").CountAsync()).ShouldBe(0);
+        (await page.Locator(".today-plan-card .task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Keep after internal click" })
+            .CountAsync()).ShouldBe(0);
+    }
+
+    [Fact]
     public async Task InlineTaskEntryCanEscapeFromCancelButton()
     {
         await using var browser = await OpenBrowserAsync();
