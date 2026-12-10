@@ -12,7 +12,7 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
         await using var browser = await OpenBrowserAsync();
         var page = await browser.Context.NewPageAsync();
 
-        await page.GotoAsync("/");
+        await NavigateToAsync(page, "/");
         var openTask = page.Locator(".task-row")
             .Filter(new LocatorFilterOptions { HasText = "Review homepage concepts" });
         await openTask.Locator("fluent-checkbox").ClickAsync();
@@ -33,7 +33,7 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
         await using var browser = await OpenBrowserAsync();
         var page = await browser.Context.NewPageAsync();
 
-        await page.GotoAsync("/?state=fresh");
+        await NavigateToAsync(page, "/?state=fresh");
         var suggestion = page.Locator(".suggestion-row")
             .Filter(new LocatorFilterOptions { HasText = "Review homepage concepts" });
         await suggestion.Locator("fluent-button").ClickAsync();
@@ -50,12 +50,59 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
     }
 
     [Fact]
+    public async Task FreshPlanKeepsTaskIdentityStableAcrossActions()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/?state=fresh");
+        var reviewSuggestion = page.Locator(".suggestion-row")
+            .Filter(new LocatorFilterOptions { HasText = "Review homepage concepts" });
+        await reviewSuggestion.Locator("fluent-button").ClickAsync();
+
+        var addedTask = page.Locator(".task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Review homepage concepts" });
+        await addedTask.Locator(".importance-button").ClickAsync();
+        await page.Locator(".suggestion-feedback fluent-button").ClickAsync();
+
+        await page.Locator(".today-plan-card .add-task").ClickAsync();
+        var taskTitle = page.GetByRole(
+            AriaRole.Textbox,
+            new PageGetByRoleOptions { Name = "Task title", Exact = true });
+        await taskTitle.FillAsync("Prepare meeting notes");
+        await taskTitle.PressAsync("Enter");
+        await page.GetByText(
+            "Prepare meeting notes",
+            new PageGetByTextOptions { Exact = true }).WaitForAsync();
+        await page.Locator(".suggestion-row")
+            .Filter(new LocatorFilterOptions { HasText = "Send revised scope" })
+            .Locator("fluent-button")
+            .ClickAsync();
+        await page.Locator(".today-plan-card .task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Send revised scope" })
+            .WaitForAsync();
+
+        var taskRows = page.Locator(".today-plan-card .task-row");
+        (await taskRows.CountAsync()).ShouldBe(2);
+        await page.Locator(".task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Send revised scope" })
+            .Locator("fluent-checkbox")
+            .ClickAsync();
+        await page.Locator(".today-plan-card .completed-toggle").ClickAsync();
+
+        var completedTask = page.Locator(".task-row.is-completed")
+            .Filter(new LocatorFilterOptions { HasText = "Send revised scope" });
+        await completedTask.WaitForAsync();
+        (await completedTask.IsVisibleAsync()).ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task NoSuggestionsStateProvidesAUsefulEmptyMessage()
     {
         await using var browser = await OpenBrowserAsync();
         var page = await browser.Context.NewPageAsync();
 
-        await page.GotoAsync("/?state=no-suggestions");
+        await NavigateToAsync(page, "/?state=no-suggestions");
 
         var message = page.GetByText(
             "No suggestions today",
@@ -82,6 +129,9 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
 
         return new BrowserSession(playwright, browser, context);
     }
+
+    private static Task<IResponse?> NavigateToAsync(IPage page, string url) =>
+        page.GotoAsync(url, new PageGotoOptions { WaitUntil = WaitUntilState.NetworkIdle });
 
     private sealed class BrowserSession(
         IPlaywright playwright,

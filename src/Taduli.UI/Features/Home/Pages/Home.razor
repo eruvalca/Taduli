@@ -46,6 +46,24 @@
                             Add a task
                         </FluentButton>
                     }
+
+                    @if (CompletedCount > 0)
+                    {
+                        <FluentButton Class="completed-toggle"
+                                      Appearance="ButtonAppearance.Outline"
+                                      IconStart="@CompletedDisclosureIcon"
+                                      aria-expanded="@_showCompleted"
+                                      OnClick="ToggleCompleted">
+                            Completed (@CompletedCount)
+                        </FluentButton>
+
+                        @if (_showCompleted)
+                        {
+                            <TaskList Items="@CompletedTasks"
+                                      OnToggleCompleted="ToggleTaskCompletionAsync"
+                                      OnToggleImportant="ToggleTaskImportanceAsync" />
+                        }
+                    }
                 </div>
                 @if (_lastAddedSuggestion is not null)
                 {

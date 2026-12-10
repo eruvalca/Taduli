@@ -167,7 +167,10 @@ public sealed partial class Home
     private Task AddTaskAsync()
     {
         var title = _newTask.Title.Trim();
-        var nextId = _tasks.Count is 0 ? 1 : _tasks.Max(static task => task.Id) + 1;
+        var nextId = _tasks.Select(static task => task.Id)
+            .Concat(_suggestions.Select(static task => task.Id))
+            .DefaultIfEmpty()
+            .Max() + 1;
         _tasks.Add(new TaskListItem(nextId, title, "Tasks", "Today"));
         _isAddingTask = false;
         return Task.CompletedTask;
@@ -191,7 +194,7 @@ public sealed partial class Home
     {
         if (_lastAddedSuggestion is not null)
         {
-            _tasks.Remove(_lastAddedSuggestion);
+            _tasks.RemoveAll(task => task.Id == _lastAddedSuggestion.Id);
             _suggestions.Add(_lastAddedSuggestion);
             _suggestions.Sort(static (left, right) => left.Id.CompareTo(right.Id));
             _lastAddedSuggestion = null;
