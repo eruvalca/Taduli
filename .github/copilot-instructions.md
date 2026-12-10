@@ -22,20 +22,20 @@ The AppHost requires an available container runtime for its SQL Server resource.
 aspire run --apphost .\src\Taduli.AppHost\Taduli.AppHost.csproj
 ```
 
-AI-agent starts should use a detached, exact-target lifecycle:
+AI-agent starts should use a dedicated worktree and a detached, isolated, exact-target lifecycle:
 
 ```powershell
-aspire start --non-interactive --apphost .\src\Taduli.AppHost\Taduli.AppHost.csproj
+aspire start --isolated --non-interactive --apphost .\src\Taduli.AppHost\Taduli.AppHost.csproj
 aspire wait taduli --non-interactive --apphost .\src\Taduli.AppHost\Taduli.AppHost.csproj
 aspire describe --non-interactive --apphost .\src\Taduli.AppHost\Taduli.AppHost.csproj
 aspire stop --non-interactive --apphost .\src\Taduli.AppHost\Taduli.AppHost.csproj
 ```
 
-Add `--isolated` to an `aspire start` performed from a git worktree. Do not build while Aspire owns a running resource: stop the AppHost first to avoid locked `bin`/`obj` outputs. `Directory.Build.props` enables strict analyzer/code-style enforcement and treats all warnings as errors, so `dotnet build` is also the repository-wide analyzer gate.
+`--isolated` randomizes ports and user secrets for each worktree path, but it does not permit concurrent instances from the same exact AppHost path. Agents must stop the exact AppHost before finishing the session. Do not build while Aspire owns a running resource: stop the AppHost first to avoid locked `bin`/`obj` outputs. `Directory.Build.props` enables strict analyzer/code-style enforcement and treats all warnings as errors, so `dotnet build` is also the repository-wide analyzer gate.
 
 ## Architecture
 
-- `src/Taduli.AppHost` defines the local Aspire resource graph. It starts SQL Server in a container (persistent by default unless `UsePersistentSqlVolume` is false), creates the `tadulidb` database, runs EF Core migrations, and waits for both the database and migration resource before starting the web application.
+- `src/Taduli.AppHost` defines the local Aspire resource graph. It starts SQL Server with an AppHost-scoped persistent data volume for normal development and session container lifetime so it cleans up on stop. Automated test hosts omit the volume. It creates the `tadulidb` database, runs EF Core migrations, and waits for both the database and migration resource before starting the web application.
 - `src/Taduli` is the ASP.NET Core/Blazor server and the current application composition root. `Program.cs` configures the hybrid server + WebAssembly render modes, Fluent UI, Identity, EF Core, static assets, and Aspire service defaults.
 - `src/Taduli.Client` is the WebAssembly client assembly. The server router explicitly includes it as an additional assembly.
 - `src/Taduli.ServiceDefaults` contains the shared Aspire host extensions for OpenTelemetry, service discovery, HTTP resilience, and development health endpoints. New server-side services should call `AddServiceDefaults()` and `MapDefaultEndpoints()` consistently.

@@ -36,17 +36,16 @@ public sealed class AspireTestHostFixture : IAsyncLifetime
 
         var builder = await DistributedApplicationTestingBuilder
             .CreateAsync<Projects.Taduli_AppHost>(
-                [
-                    "--environment=AutomatedTesting",
-                    "UsePersistentSqlVolume=false",
-                ],
+                ["--environment=AutomatedTesting"],
                 timeout.Token);
 
-        SqlServerMountCount = builder.Resources
-            .Single(static resource => string.Equals(
+        var sqlServer = builder.Resources.Single(
+            static resource => string.Equals(
                 resource.Name,
                 "sql",
-                StringComparison.Ordinal))
+                StringComparison.Ordinal));
+
+        SqlServerMountCount = sqlServer
             .Annotations
             .OfType<ContainerMountAnnotation>()
             .Count();

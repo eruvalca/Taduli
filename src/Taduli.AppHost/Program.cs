@@ -1,19 +1,15 @@
-using Microsoft.Extensions.Configuration;
-
 var builder = DistributedApplication.CreateBuilder(args);
 var isAutomatedTesting = string.Equals(
     builder.Environment.EnvironmentName,
     "AutomatedTesting",
     StringComparison.Ordinal);
 
-var sqlServer = builder.AddSqlServer("sql");
-if (builder.Configuration.GetValue(
-    key: "UsePersistentSqlVolume",
-    defaultValue: true))
+var sqlServer = builder.AddSqlServer("sql")
+    .WithLifetime(ContainerLifetime.Session);
+
+if (!isAutomatedTesting)
 {
-    sqlServer
-        .WithDataVolume()
-        .WithLifetime(ContainerLifetime.Persistent);
+    sqlServer.WithDataVolume();
 }
 
 var database = sqlServer.AddDatabase("tadulidb");
