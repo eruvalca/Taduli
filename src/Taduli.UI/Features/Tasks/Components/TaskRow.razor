@@ -1,0 +1,24 @@
+<FluentCard Class="@TaskRowClass" Appearance="CardAppearance.Outline" Padding="0">
+    <div class="task-row-content">
+        <FluentCheckbox Value="@Item.IsCompleted"
+                        ValueChanged="NotifyCompletionAsync"
+                        AriaLabel="@CompletionAriaLabel"
+                        Shape="CheckboxShape.Circular"
+                        Margin="0" />
+        <div class="task-details">
+            <strong>@Item.Title</strong>
+            <span>
+                @Item.ListName
+                <b aria-hidden="true">&middot;</b>
+                <FluentIcon Value="@(new Icons.Regular.Size12.Calendar())" />
+                @Item.DueLabel
+            </span>
+        </div>
+        <FluentButton Appearance="ButtonAppearance.Transparent"
+                      IconOnly="true"
+                      IconStart="@ImportanceIcon"
+                      Class="@ImportanceClass"
+                      aria-label="@ImportanceAriaLabel"
+                      OnClick="NotifyImportanceAsync" />
+    </div>
+</FluentCard>

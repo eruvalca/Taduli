@@ -1,121 +1,130 @@
-﻿@page "/"
+@page "/"
+@rendermode InteractiveAuto
 
 <PageTitle>My Day</PageTitle>
 
 <main class="my-day">
-    <section class="my-day-hero" aria-labelledby="my-day-title">
-        <div class="hero-copy">
-            <span>Tuesday, May 19</span>
-            <h1 id="my-day-title">My Day</h1>
-            <p>A fresh start, one task at a time.</p>
+    <MyDayHero DateLabel="@DateLabel" />
+
+    @if (UsesPlanningLayout)
+    {
+        <div class="my-day-planning-grid">
+            <FluentCard Class="today-plan-card" Appearance="CardAppearance.Outline" Padding="0">
+                <div class="planning-card-content">
+                    <div class="planning-heading">
+                        <h2>Today's plan</h2>
+                        <span>@PlanDescription</span>
+                    </div>
+                    <TaskList Items="@OpenTasks"
+                              OnToggleCompleted="ToggleTaskCompletionAsync"
+                              OnToggleImportant="ToggleTaskImportanceAsync"
+                              EmptyText="@string.Empty" />
+                    @if (_isAddingTask)
+                    {
+                        <EditForm Model="_newTask" OnValidSubmit="AddTaskAsync" class="quick-add-form">
+                            <DataAnnotationsValidator />
+                            <FluentTextInput @bind-Value="_newTask.Title"
+                                             Placeholder="Task title"
+                                             AriaLabel="Task title"
+                                             Autofocus="true" />
+                            <FluentButton Type="ButtonType.Submit" Appearance="ButtonAppearance.Primary">
+                                Add
+                            </FluentButton>
+                            <FluentButton Type="ButtonType.Button"
+                                          Appearance="ButtonAppearance.Transparent"
+                                          OnClick="CancelAddTask">
+                                Cancel
+                            </FluentButton>
+                        </EditForm>
+                    }
+                    else
+                    {
+                        <FluentButton Class="add-task"
+                                      Appearance="ButtonAppearance.Outline"
+                                      IconStart="@(new Icons.Regular.Size20.Add())"
+                                      OnClick="StartAddTask">
+                            Add a task
+                        </FluentButton>
+                    }
+                </div>
+                @if (_lastAddedSuggestion is not null)
+                {
+                    <div class="suggestion-feedback" role="status">
+                        <span>Added to My Day</span>
+                        <FluentButton Appearance="ButtonAppearance.Transparent" OnClick="UndoSuggestionAsync">
+                            Undo
+                        </FluentButton>
+                    </div>
+                }
+            </FluentCard>
+
+            <SuggestionList Items="@_suggestions" OnAdd="AddSuggestionAsync" />
         </div>
-        <img class="hero-art" src="images/taduli-orb.svg" alt="" width="383" height="204" />
-    </section>
+    }
+    else
+    {
+        <DailyProgress CompletedCount="@CompletedCount" TotalCount="@_tasks.Count" />
 
-    <FluentCard Class="progress-card" Appearance="CardAppearance.Outline" Padding="0" aria-label="Daily progress">
-        <FluentStack Class="progress-card-content"
-                     Orientation="Orientation.Horizontal"
-                     HorizontalAlignment="HorizontalAlignment.Start"
-                     VerticalAlignment="VerticalAlignment.Center"
-                     HorizontalGap="1.25rem">
-            <div class="progress-copy">
-                <strong>Daily progress</strong>
-                <span>2 of 6 complete</span>
+        <section class="task-section" aria-labelledby="tasks-title">
+            <div class="task-heading">
+                <div class="task-heading-title">
+                    <h2 id="tasks-title">Tasks</h2>
+                    <span>@OpenTasks.Count</span>
+                </div>
+                <FluentButton Appearance="ButtonAppearance.Outline"
+                              IconStart="@(new Icons.Regular.Size16.Filter())"
+                              aria-label="Sort tasks"
+                              OnClick="ToggleSort">
+                    Sort
+                </FluentButton>
             </div>
-            <FluentProgressBar Class="progress-track"
-                               Min="0"
-                               Max="100"
-                               Value="33"
-                               Shape="ProgressShape.Rounded"
-                               Thickness="ProgressThickness.Medium"
-                               Color="#6341ae"
-                               BackgroundColor="#ece5f5"
-                               Width="100%" />
-            <strong class="progress-value">33%</strong>
-        </FluentStack>
-    </FluentCard>
 
-    <section class="task-section">
-        <FluentStack Class="task-heading"
-                     Orientation="Orientation.Horizontal"
-                     HorizontalAlignment="HorizontalAlignment.SpaceBetween"
-                     VerticalAlignment="VerticalAlignment.Center"
-                     HorizontalGap="0.5rem">
-            <FluentStack Class="task-heading-title"
-                         Orientation="Orientation.Horizontal"
-                         VerticalAlignment="VerticalAlignment.Center"
-                         HorizontalGap="0.5rem">
-                <h2>Tasks</h2>
-                <span>4</span>
-            </FluentStack>
-            <FluentButton Appearance="ButtonAppearance.Outline" aria-label="Sort tasks">
-                <FluentIcon Value="@(new Icons.Regular.Size16.Filter())" />
-                Sort
+            <TaskList Items="@OpenTasks"
+                      OnToggleCompleted="ToggleTaskCompletionAsync"
+                      OnToggleImportant="ToggleTaskImportanceAsync" />
+
+            @if (_isAddingTask)
+            {
+                <EditForm Model="_newTask" OnValidSubmit="AddTaskAsync" class="quick-add-form">
+                    <DataAnnotationsValidator />
+                    <FluentTextInput @bind-Value="_newTask.Title"
+                                     Placeholder="Task title"
+                                     AriaLabel="Task title"
+                                     Autofocus="true" />
+                    <FluentButton Type="ButtonType.Submit" Appearance="ButtonAppearance.Primary">
+                        Add
+                    </FluentButton>
+                    <FluentButton Type="ButtonType.Button"
+                                  Appearance="ButtonAppearance.Transparent"
+                                  OnClick="CancelAddTask">
+                        Cancel
+                    </FluentButton>
+                </EditForm>
+            }
+            else
+            {
+                <FluentButton Class="add-task"
+                              Appearance="ButtonAppearance.Outline"
+                              IconStart="@(new Icons.Regular.Size20.Add())"
+                              OnClick="StartAddTask">
+                    Add a task
+                </FluentButton>
+            }
+
+            <FluentButton Class="completed-toggle"
+                          Appearance="ButtonAppearance.Outline"
+                          IconStart="@CompletedDisclosureIcon"
+                          aria-expanded="@_showCompleted"
+                          OnClick="ToggleCompleted">
+                Completed (@CompletedCount)
             </FluentButton>
-        </FluentStack>
 
-        <FluentStack Class="task-list"
-                     Orientation="Orientation.Vertical"
-                     VerticalGap="0.4375rem">
-            <FluentCard Class="task-row" Appearance="CardAppearance.Outline" Padding="0">
-                <FluentStack Orientation="Orientation.Horizontal"
-                             VerticalAlignment="VerticalAlignment.Center"
-                             HorizontalGap="0.5625rem"
-                             Width="100%">
-                <FluentCheckbox AriaLabel="Mark Review homepage concepts complete" />
-                <div class="task-details">
-                    <strong>Review homepage concepts</strong>
-                    <span>Work <b>&middot;</b> <FluentIcon Value="@(new Icons.Regular.Size12.Calendar())" /> 10:30 AM</span>
-                </div>
-                <FluentIcon Value="@(new Icons.Filled.Size20.Star())" Class="important-star" />
-                </FluentStack>
-            </FluentCard>
-            <FluentCard Class="task-row" Appearance="CardAppearance.Outline" Padding="0">
-                <FluentStack Orientation="Orientation.Horizontal"
-                             VerticalAlignment="VerticalAlignment.Center"
-                             HorizontalGap="0.5625rem"
-                             Width="100%">
-                <FluentCheckbox AriaLabel="Mark Send notes to the team complete" />
-                <div class="task-details">
-                    <strong>Send notes to the team</strong>
-                    <span>Work <b>&middot;</b> <FluentIcon Value="@(new Icons.Regular.Size12.Calendar())" /> 1:00 PM</span>
-                </div>
-                <FluentIcon Value="@(new Icons.Regular.Size20.Star())" Class="star" />
-                </FluentStack>
-            </FluentCard>
-            <FluentCard Class="task-row" Appearance="CardAppearance.Outline" Padding="0">
-                <FluentStack Orientation="Orientation.Horizontal"
-                             VerticalAlignment="VerticalAlignment.Center"
-                             HorizontalGap="0.5625rem"
-                             Width="100%">
-                <FluentCheckbox AriaLabel="Mark Pick up groceries complete" />
-                <div class="task-details">
-                    <strong>Pick up groceries</strong>
-                    <span>Personal <b>&middot;</b> <FluentIcon Value="@(new Icons.Regular.Size12.Calendar())" /> Today</span>
-                </div>
-                <FluentIcon Value="@(new Icons.Regular.Size20.Star())" Class="star" />
-                </FluentStack>
-            </FluentCard>
-            <FluentCard Class="task-row" Appearance="CardAppearance.Outline" Padding="0">
-                <FluentStack Orientation="Orientation.Horizontal"
-                             VerticalAlignment="VerticalAlignment.Center"
-                             HorizontalGap="0.5625rem"
-                             Width="100%">
-                <FluentCheckbox AriaLabel="Mark Read 15 pages complete" />
-                <div class="task-details">
-                    <strong>Read 15 pages</strong>
-                    <span>Personal <b>&middot;</b> <FluentIcon Value="@(new Icons.Regular.Size12.Calendar())" /> Today</span>
-                </div>
-                <FluentIcon Value="@(new Icons.Regular.Size20.Star())" Class="star" />
-                </FluentStack>
-            </FluentCard>
-        </FluentStack>
-
-        <FluentButton Class="add-task" Appearance="ButtonAppearance.Outline" IconStart="@(new Icons.Regular.Size20.Add())">
-            Add a task
-        </FluentButton>
-        <FluentButton Class="completed-toggle" Appearance="ButtonAppearance.Outline" IconStart="@(new Icons.Regular.Size16.ChevronRight())" aria-expanded="false">
-            Completed (2)
-        </FluentButton>
-    </section>
+            @if (_showCompleted)
+            {
+                <TaskList Items="@CompletedTasks"
+                          OnToggleCompleted="ToggleTaskCompletionAsync"
+                          OnToggleImportant="ToggleTaskImportanceAsync" />
+            }
+        </section>
+    }
 </main>

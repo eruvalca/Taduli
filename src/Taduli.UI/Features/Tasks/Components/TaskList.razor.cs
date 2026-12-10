@@ -1,0 +1,19 @@
+using Microsoft.AspNetCore.Components;
+
+namespace Taduli.UI.Features.Tasks.Components;
+
+public sealed partial class TaskList
+{
+    [Parameter]
+    [EditorRequired]
+    public IReadOnlyList<TaskListItem> Items { get; set; } = [];
+
+    [Parameter]
+    public string EmptyText { get; set; } = "No tasks yet.";
+
+    [Parameter]
+    public EventCallback<int> OnToggleCompleted { get; set; }
+
+    [Parameter]
+    public EventCallback<int> OnToggleImportant { get; set; }
+}

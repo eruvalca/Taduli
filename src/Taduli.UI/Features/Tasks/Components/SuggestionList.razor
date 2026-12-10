@@ -1,0 +1,42 @@
+<FluentCard Class="suggestions-card" Appearance="CardAppearance.Outline" Padding="0">
+    <div class="suggestions-card-content">
+        <div class="suggestions-heading">
+            <span class="suggestions-icon" aria-hidden="true">
+                <FluentIcon Value="@(new Icons.Regular.Size20.WeatherSunny())" />
+            </span>
+            <div>
+                <h2>Suggestions for today</h2>
+                <p>From all your lists</p>
+            </div>
+        </div>
+
+        @if (Items.Count == 0)
+        {
+            <div class="suggestions-empty" role="status">
+                <strong>No suggestions today</strong>
+                <span>You can still add a task above or choose one from any list.</span>
+            </div>
+        }
+        else
+        {
+            <div class="suggestion-list">
+                @foreach (var item in Items)
+                {
+                    <div class="suggestion-row" @key="item.Id">
+                        <div class="suggestion-details">
+                            <strong>@item.Title</strong>
+                            <span>@item.ListName <b aria-hidden="true">&middot;</b> @item.DueLabel</span>
+                        </div>
+                        <FluentButton Appearance="ButtonAppearance.Outline"
+                                      aria-label="@($"Add {item.Title} to My Day")"
+                                      OnClick="() => AddAsync(item.Id)">
+                            Add
+                        </FluentButton>
+                    </div>
+                }
+            </div>
+        }
+
+        <p class="suggestions-footnote">Added tasks stay in their original lists.</p>
+    </div>
+</FluentCard>
