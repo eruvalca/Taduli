@@ -1,7 +1,9 @@
 <div class="inline-task-entry">
     @if (IsEditing)
     {
-        <div class="@EditorRowClass" @onfocusout="HandleBlurAsync">
+        <div class="@EditorRowClass"
+             @onfocusout="HandleBlurAsync"
+             @onkeydown="HandleEditorKeyDownAsync">
             <FluentIcon Value="@(new Icons.Regular.Size20.Add())" />
             <FluentTextInput Id="quick-add-title"
                              @bind-Value="Title"
@@ -22,6 +24,7 @@
                           aria-label="Cancel task entry"
                           Disabled="@IsSaving"
                           OnClick="CancelAsync"
+                          @onkeydown="HandleCancelKeyDown"
                           @onpointerdown:preventDefault="true"
                           @onmousedown:preventDefault="true" />
         </div>

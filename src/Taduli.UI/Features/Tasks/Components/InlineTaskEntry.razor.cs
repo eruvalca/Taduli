@@ -87,16 +87,31 @@ public sealed partial class InlineTaskEntry
         {
             IgnoreNextFocusOut = true;
         }
-        else if (string.Equals(args.Key, "Escape", StringComparison.Ordinal))
-        {
-            IsClosing = true;
-            WasEditing = false;
-            await OnCancel.InvokeAsync();
-        }
         else if (string.Equals(args.Key, "Enter", StringComparison.Ordinal))
         {
             await SaveAsync();
         }
+    }
+
+    private void HandleCancelKeyDown(KeyboardEventArgs args)
+    {
+        if (string.Equals(args.Key, "Tab", StringComparison.Ordinal) && args.ShiftKey)
+        {
+            IgnoreNextFocusOut = true;
+        }
+    }
+
+    private async Task HandleEditorKeyDownAsync(KeyboardEventArgs args)
+    {
+        if (IsSaving
+            || !string.Equals(args.Key, "Escape", StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        IsClosing = true;
+        WasEditing = false;
+        await OnCancel.InvokeAsync();
     }
 
     private Task HandleBlurAsync()

@@ -348,6 +348,50 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
     }
 
     [Fact]
+    public async Task InlineTaskEntryCanMoveFocusWithinEditorWithoutSaving()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/?state=fresh");
+        await page.Locator(".add-task").ClickAsync();
+        var input = page.Locator("#quick-add-title input");
+        await input.FillAsync("Keep editing this draft");
+        await input.PressAsync("Tab");
+
+        var cancelButton = page.Locator(
+            ".inline-task-entry__row fluent-button[aria-label='Cancel task entry']");
+        await cancelButton.PressAsync("Shift+Tab");
+
+        (await input.InputValueAsync()).ShouldBe("Keep editing this draft");
+        (await page.Locator(".inline-task-entry__saving").CountAsync()).ShouldBe(0);
+        (await page.Locator(".today-plan-card .task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Keep editing this draft" })
+            .CountAsync()).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task InlineTaskEntryCanEscapeFromCancelButton()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/?state=fresh");
+        await page.Locator(".add-task").ClickAsync();
+        await page.Locator("#quick-add-title input").FillAsync("Discard from keyboard");
+        await page.Locator("#quick-add-title input").PressAsync("Tab");
+
+        var cancelButton = page.Locator(
+            ".inline-task-entry__row fluent-button[aria-label='Cancel task entry']");
+        await cancelButton.PressAsync("Escape");
+
+        await page.Locator(".add-task").WaitForAsync();
+        (await page.GetByText(
+            "Discard from keyboard",
+            new PageGetByTextOptions { Exact = true }).CountAsync()).ShouldBe(0);
+    }
+
+    [Fact]
     public async Task InlineTaskEntryShowsValidationAfterClearingFailedDraft()
     {
         await using var browser = await OpenBrowserAsync();
