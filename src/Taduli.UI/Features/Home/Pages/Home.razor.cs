@@ -12,7 +12,7 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
     private readonly List<TaskListItem> _tasks = [];
     private readonly List<TaskListItem> _suggestions = [];
     private PersistingComponentStateSubscription? _persistingSubscription;
-    private int? _lastAddedSuggestionId;
+    private TaskListItem? _lastAddedSuggestion;
     private int? _selectedTaskId;
     private TaskSortOrder _sortOrder;
     private bool _isAddingTask;
@@ -155,11 +155,12 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
         var suggestion = _suggestions[index];
         _suggestions.RemoveAt(index);
         _tasks.Add(suggestion);
-        _lastAddedSuggestionId = suggestion.Id;
+        _lastAddedSuggestion = suggestion;
     }
 
     private Task ToggleTaskCompletionAsync(int taskId)
     {
+        ClearSuggestionUndoIfChanged(taskId);
         ReplaceTask(
             taskId,
             static task => task with { IsCompleted = !task.IsCompleted });
@@ -168,6 +169,7 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
 
     private Task ToggleTaskImportanceAsync(int taskId)
     {
+        ClearSuggestionUndoIfChanged(taskId);
         ReplaceTask(
             taskId,
             static task => task with { IsImportant = !task.IsImportant });
@@ -186,11 +188,13 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
 
     private void UpdateTask(TaskListItem updatedTask)
     {
+        ClearSuggestionUndoIfChanged(updatedTask.Id);
         ReplaceTask(updatedTask.Id, _ => updatedTask);
     }
 
     private void DeleteTask(int taskId)
     {
+        ClearSuggestionUndoIfChanged(taskId);
         _tasks.RemoveAll(task => task.Id == taskId);
         _selectedTaskId = null;
     }
@@ -280,17 +284,19 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
 
         _suggestions.Remove(suggestion);
         _tasks.Add(suggestion);
-        _lastAddedSuggestionId = suggestion.Id;
+        _lastAddedSuggestion = suggestion;
         return Task.CompletedTask;
     }
 
     private Task UndoSuggestionAsync()
     {
-        if (_lastAddedSuggestionId is int suggestionId)
+        if (_lastAddedSuggestion is TaskListItem addedSuggestion)
         {
-            var taskIndex = _tasks.FindIndex(task => task.Id == suggestionId);
+            var taskIndex = _tasks.FindIndex(
+                task => ReferenceEquals(task, addedSuggestion));
             if (taskIndex < 0)
             {
+                _lastAddedSuggestion = null;
                 return Task.CompletedTask;
             }
 
@@ -298,10 +304,18 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
             _tasks.RemoveAt(taskIndex);
             _suggestions.Add(task);
             _suggestions.Sort(static (left, right) => left.Id.CompareTo(right.Id));
-            _lastAddedSuggestionId = null;
+            _lastAddedSuggestion = null;
         }
 
         return Task.CompletedTask;
+    }
+
+    private void ClearSuggestionUndoIfChanged(int taskId)
+    {
+        if (_lastAddedSuggestion?.Id == taskId)
+        {
+            _lastAddedSuggestion = null;
+        }
     }
 
     private Task PersistDateLabelAsync()

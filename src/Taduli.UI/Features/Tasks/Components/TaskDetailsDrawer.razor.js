@@ -1,5 +1,5 @@
 const states = new WeakMap();
-let lastExternalFocus = null;
+let activeState = null;
 
 function isVisible(element) {
     const style = getComputedStyle(element);
@@ -52,12 +52,17 @@ export function initialize(element) {
         return;
     }
 
+    const previousState = activeState;
+    if (previousState) {
+        deactivate(previousState);
+    }
+
     const activeElement = document.activeElement;
     const opener = activeElement instanceof HTMLElement
         && activeElement !== document.body
         && !element.contains(activeElement)
             ? activeElement
-            : lastExternalFocus;
+            : previousState?.opener;
     const mediaQuery = matchMedia("(max-width: 40rem)");
     const updateModalState = () => {
         element.setAttribute("aria-modal", mediaQuery.matches ? "true" : "false");
@@ -113,15 +118,23 @@ export function initialize(element) {
                 return;
             }
 
-            lastExternalFocus = event.target;
+            state.opener = event.target;
         }
     };
 
+    const state = {
+        element,
+        mediaQuery,
+        onFocusIn,
+        onKeyDown,
+        opener,
+        updateModalState
+    };
     document.addEventListener("keydown", onKeyDown, true);
     document.addEventListener("focusin", onFocusIn, true);
     mediaQuery.addEventListener("change", updateModalState);
-    states.set(element, { mediaQuery, onFocusIn, onKeyDown, opener, updateModalState });
-    lastExternalFocus = opener instanceof HTMLElement ? opener : null;
+    states.set(element, state);
+    activeState = state;
     updateModalState();
 
     const initialTarget = getFocusables(element)[0];
@@ -136,26 +149,36 @@ export function dispose(element) {
         return;
     }
 
+    deactivate(state);
+    states.delete(element);
+    requestAnimationFrame(() => {
+        if (activeState || document.querySelector(".task-details-drawer")) {
+            return;
+        }
+
+        restoreFocus(state.opener);
+    });
+}
+
+function deactivate(state) {
     document.removeEventListener("keydown", state.onKeyDown, true);
     document.removeEventListener("focusin", state.onFocusIn, true);
     state.mediaQuery.removeEventListener("change", state.updateModalState);
-    states.delete(element);
-    requestAnimationFrame(() => {
-        if (document.querySelector(".task-details-drawer")) {
-            return;
-        }
+    if (activeState === state) {
+        activeState = null;
+    }
+}
 
-        const opener = lastExternalFocus ?? state.opener;
-        if (opener instanceof HTMLElement && opener.isConnected) {
-            focusElement(opener);
-            return;
-        }
+function restoreFocus(opener) {
+    if (opener instanceof HTMLElement && opener.isConnected) {
+        focusElement(opener);
+        return;
+    }
 
-        const fallback = document.querySelector(
-            "[data-task-details-focus-fallback]"
-        );
-        if (fallback instanceof HTMLElement) {
-            focusElement(fallback);
-        }
-    });
+    const fallback = document.querySelector(
+        "[data-task-details-focus-fallback]"
+    );
+    if (fallback instanceof HTMLElement) {
+        focusElement(fallback);
+    }
 }
