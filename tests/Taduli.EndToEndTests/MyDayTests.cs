@@ -90,6 +90,9 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
             .ClickAsync();
         await page.Locator(".today-plan-card .completed-toggle").ClickAsync();
 
+        await page.GetByText(
+            "2 tasks planned",
+            new PageGetByTextOptions { Exact = true }).WaitForAsync();
         var completedTask = page.Locator(".task-row.is-completed")
             .Filter(new LocatorFilterOptions { HasText = "Send revised scope" });
         await completedTask.WaitForAsync();

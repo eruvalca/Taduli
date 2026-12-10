@@ -27,9 +27,9 @@ public sealed partial class Home
     private bool UsesPlanningLayout { get; set; }
 
     private string PlanDescription =>
-        OpenTasks.Count is 0
+        _tasks.Count is 0
             ? "Nothing planned yet."
-            : $"{OpenTasks.Count} task{(OpenTasks.Count is 1 ? string.Empty : "s")} planned";
+            : $"{_tasks.Count} task{(_tasks.Count is 1 ? string.Empty : "s")} planned";
 
     private List<TaskListItem> OpenTasks =>
         SortTasks(_tasks.Where(static task => !task.IsCompleted)).ToList();

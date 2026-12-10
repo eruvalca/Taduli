@@ -272,10 +272,12 @@
 }
 
 .task-details {
+  min-width: 0;
   flex: 1;
   display: flex;
   flex-direction: column;
   gap: 0.125rem;
+  overflow-wrap: anywhere;
 }
 
 .task-details strong {
