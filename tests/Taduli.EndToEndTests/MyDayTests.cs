@@ -76,9 +76,7 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
         await page.Locator(".today-plan-card .completed-toggle").ClickAsync();
 
         await page.Locator(".today-plan-card .add-task").ClickAsync();
-        var taskTitle = page.GetByRole(
-            AriaRole.Textbox,
-            new PageGetByRoleOptions { Name = "Task title", Exact = true });
+        var taskTitle = page.Locator("#quick-add-title input");
         await taskTitle.FillAsync("Prepare meeting notes");
         await taskTitle.PressAsync("Enter");
         await page.GetByText(
@@ -92,7 +90,7 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
             .Filter(new LocatorFilterOptions { HasText = "Send revised scope" })
             .WaitForAsync();
 
-        var taskRows = page.Locator(".today-plan-card .task-row");
+        var taskRows = page.Locator(".today-plan-card .task-row:visible");
         (await taskRows.CountAsync()).ShouldBe(2);
         await page.Locator(".task-row")
             .Filter(new LocatorFilterOptions { HasText = "Send revised scope" })
@@ -123,6 +121,45 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
         await message.WaitForAsync();
         (await message.IsVisibleAsync()).ShouldBeTrue();
         (await page.Locator(".suggestion-row fluent-button").CountAsync()).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task QuickAddAndCompletedDisclosureExposeAccessibleState()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/?state=fresh");
+        var completedToggle = page.Locator(".completed-toggle");
+        (await completedToggle.CountAsync()).ShouldBe(0);
+
+        var suggestion = page.Locator(".suggestion-row")
+            .Filter(new LocatorFilterOptions { HasText = "Review homepage concepts" });
+        await suggestion.Locator("fluent-button").ClickAsync();
+        await page.Locator(".task-row fluent-checkbox").ClickAsync();
+
+        completedToggle = page.Locator(".completed-toggle");
+        (await completedToggle.GetAttributeAsync("aria-expanded")).ShouldBe("false");
+        (await completedToggle.GetAttributeAsync("aria-controls")).ShouldBe("completed-tasks");
+        await completedToggle.ClickAsync();
+        await page.Locator("#completed-tasks:not([hidden])").WaitForAsync();
+        (await completedToggle.GetAttributeAsync("aria-expanded")).ShouldBe("true");
+        (await page.Locator("#completed-tasks").GetAttributeAsync("hidden")).ShouldBeNull();
+
+        await page.Locator(".today-plan-card .add-task").ClickAsync();
+        await page.Locator(".quick-add-form fluent-button[type=submit]").ClickAsync();
+        await page.Locator("#quick-add-title-error:visible").WaitForAsync();
+
+        var input = page.Locator("#quick-add-title");
+        (await input.GetAttributeAsync("aria-invalid")).ShouldBe("true");
+        (await input.GetAttributeAsync("aria-describedby"))
+            .ShouldNotBeNull()
+            .ShouldContain("quick-add-title-error");
+        var error = page.Locator("#quick-add-title-error");
+        (await error.GetAttributeAsync("role")).ShouldBe("alert");
+        await error.GetByText(
+            "Task title is required.",
+            new LocatorGetByTextOptions { Exact = true }).WaitForAsync();
     }
 
     [Fact]

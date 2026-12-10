@@ -21,12 +21,23 @@
                               EmptyText="@string.Empty" />
                     @if (_isAddingTask)
                     {
-                        <EditForm Model="_newTask" OnValidSubmit="AddTaskAsync" class="quick-add-form">
+                        <EditForm Model="_newTask"
+                                  OnValidSubmit="AddTaskAsync"
+                                  OnInvalidSubmit="OnInvalidTask"
+                                  class="quick-add-form">
                             <DataAnnotationsValidator />
-                            <FluentTextInput @bind-Value="_newTask.Title"
+                            <FluentTextInput Id="quick-add-title"
+                                             @bind-Value="_newTask.Title"
                                              Placeholder="Task title"
                                              AriaLabel="Task title"
-                                             Autofocus="true" />
+                                             Autofocus="true"
+                                             ValidationFieldFor="@(() => _newTask.Title)"
+                                             aria-required="true"
+                                             aria-invalid="@QuickAddAriaInvalid"
+                                             aria-describedby="@QuickAddErrorDescription" />
+                            <span id="quick-add-title-error"
+                                  class="quick-add-error"
+                                  role="alert">@QuickAddError</span>
                             <FluentButton Type="ButtonType.Submit" Appearance="ButtonAppearance.Primary">
                                 Add
                             </FluentButton>
@@ -52,17 +63,17 @@
                         <FluentButton Class="completed-toggle"
                                       Appearance="ButtonAppearance.Outline"
                                       IconStart="@CompletedDisclosureIcon"
-                                      aria-expanded="@_showCompleted"
+                                      aria-expanded="@CompletedAriaExpanded"
+                                      aria-controls="completed-tasks"
                                       OnClick="ToggleCompleted">
                             Completed (@CompletedCount)
                         </FluentButton>
 
-                        @if (_showCompleted)
-                        {
+                        <div id="completed-tasks" hidden="@(!_showCompleted)">
                             <TaskList Items="@CompletedTasks"
                                       OnToggleCompleted="ToggleTaskCompletionAsync"
                                       OnToggleImportant="ToggleTaskImportanceAsync" />
-                        }
+                        </div>
                     }
                 </div>
                 @if (_lastAddedSuggestionId is not null)
@@ -103,12 +114,23 @@
 
             @if (_isAddingTask)
             {
-                <EditForm Model="_newTask" OnValidSubmit="AddTaskAsync" class="quick-add-form">
+                <EditForm Model="_newTask"
+                          OnValidSubmit="AddTaskAsync"
+                          OnInvalidSubmit="OnInvalidTask"
+                          class="quick-add-form">
                     <DataAnnotationsValidator />
-                    <FluentTextInput @bind-Value="_newTask.Title"
+                    <FluentTextInput Id="quick-add-title"
+                                     @bind-Value="_newTask.Title"
                                      Placeholder="Task title"
                                      AriaLabel="Task title"
-                                     Autofocus="true" />
+                                     Autofocus="true"
+                                     ValidationFieldFor="@(() => _newTask.Title)"
+                                     aria-required="true"
+                                     aria-invalid="@QuickAddAriaInvalid"
+                                     aria-describedby="@QuickAddErrorDescription" />
+                    <span id="quick-add-title-error"
+                          class="quick-add-error"
+                          role="alert">@QuickAddError</span>
                     <FluentButton Type="ButtonType.Submit" Appearance="ButtonAppearance.Primary">
                         Add
                     </FluentButton>
@@ -132,17 +154,17 @@
             <FluentButton Class="completed-toggle"
                           Appearance="ButtonAppearance.Outline"
                           IconStart="@CompletedDisclosureIcon"
-                          aria-expanded="@_showCompleted"
+                          aria-expanded="@CompletedAriaExpanded"
+                          aria-controls="completed-tasks"
                           OnClick="ToggleCompleted">
                 Completed (@CompletedCount)
             </FluentButton>
 
-            @if (_showCompleted)
-            {
+            <div id="completed-tasks" hidden="@(!_showCompleted)">
                 <TaskList Items="@CompletedTasks"
                           OnToggleCompleted="ToggleTaskCompletionAsync"
                           OnToggleImportant="ToggleTaskImportanceAsync" />
-            }
+            </div>
         </section>
     }
 </main>
