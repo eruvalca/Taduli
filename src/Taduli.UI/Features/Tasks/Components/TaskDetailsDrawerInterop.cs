@@ -8,13 +8,21 @@ internal sealed class TaskDetailsDrawerInterop(IJSRuntime jsRuntime) : IAsyncDis
     private const string ModulePath =
         "./_content/Taduli.UI/Features/Tasks/Components/TaskDetailsDrawer.razor.js";
 
+    private readonly SemaphoreSlim _lifecycleLock = new(1, 1);
+    private bool _isDisposed;
     private IJSObjectReference? _module;
     private ElementReference? _element;
 
     public async Task InitializeAsync(ElementReference element)
     {
+        await _lifecycleLock.WaitAsync(CancellationToken.None);
         try
         {
+            if (_isDisposed)
+            {
+                return;
+            }
+
             _element = element;
             var module = await GetModuleAsync();
             await module.InvokeVoidAsync(
@@ -25,12 +33,18 @@ internal sealed class TaskDetailsDrawerInterop(IJSRuntime jsRuntime) : IAsyncDis
         catch (JSDisconnectedException)
         {
         }
+        finally
+        {
+            _lifecycleLock.Release();
+        }
     }
 
     public async ValueTask DisposeAsync()
     {
+        await _lifecycleLock.WaitAsync(CancellationToken.None);
         try
         {
+            _isDisposed = true;
             if (_module is not null && _element is ElementReference element)
             {
                 await _module.InvokeVoidAsync(
@@ -42,6 +56,11 @@ internal sealed class TaskDetailsDrawerInterop(IJSRuntime jsRuntime) : IAsyncDis
         }
         catch (JSDisconnectedException)
         {
+        }
+        finally
+        {
+            _lifecycleLock.Release();
+            _lifecycleLock.Dispose();
         }
     }
 

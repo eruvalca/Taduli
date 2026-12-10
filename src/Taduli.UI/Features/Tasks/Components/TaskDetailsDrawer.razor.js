@@ -48,7 +48,7 @@ function focusElement(element) {
 }
 
 export function initialize(element) {
-    if (states.has(element)) {
+    if (!element.isConnected || states.has(element)) {
         return;
     }
 
@@ -65,10 +65,16 @@ export function initialize(element) {
             : previousState?.opener;
     const mediaQuery = matchMedia("(max-width: 40rem)");
     const updateModalState = () => {
-        element.setAttribute("aria-modal", mediaQuery.matches ? "true" : "false");
+        const isModal = mediaQuery.matches;
+        element.setAttribute("aria-modal", isModal ? "true" : "false");
         requestAnimationFrame(() => {
+            if (!element.isConnected) {
+                return;
+            }
+
             const activeElement = document.activeElement;
-            if (element.contains(activeElement) && !isVisible(activeElement)) {
+            if ((isModal && !element.contains(activeElement))
+                || (element.contains(activeElement) && !isVisible(activeElement))) {
                 const first = getFocusables(element)[0];
                 if (first) {
                     focusElement(first);
