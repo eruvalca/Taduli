@@ -1,6 +1,5 @@
 const states = new WeakMap();
 let lastExternalFocus = null;
-let pendingRestore = null;
 
 function isVisible(element) {
     const style = getComputedStyle(element);
@@ -35,6 +34,10 @@ function getFocusables(element) {
 }
 
 function focusElement(element) {
+    if (!element?.isConnected) {
+        return;
+    }
+
     element.focus();
     if (element.shadowRoot) {
         const internalTarget = element.shadowRoot.querySelector(
@@ -45,9 +48,8 @@ function focusElement(element) {
 }
 
 export function initialize(element) {
-    if (pendingRestore) {
-        clearTimeout(pendingRestore);
-        pendingRestore = null;
+    if (states.has(element)) {
+        return;
     }
 
     const activeElement = document.activeElement;
@@ -59,6 +61,15 @@ export function initialize(element) {
     const mediaQuery = matchMedia("(max-width: 40rem)");
     const updateModalState = () => {
         element.setAttribute("aria-modal", mediaQuery.matches ? "true" : "false");
+        requestAnimationFrame(() => {
+            const activeElement = document.activeElement;
+            if (element.contains(activeElement) && !isVisible(activeElement)) {
+                const first = getFocusables(element)[0];
+                if (first) {
+                    focusElement(first);
+                }
+            }
+        });
     };
     const onKeyDown = event => {
         if (event.key !== "Tab" || !mediaQuery.matches) {
@@ -75,7 +86,10 @@ export function initialize(element) {
         const first = focusables[0];
         const last = focusables[focusables.length - 1];
         const activePath = event.composedPath();
-        if (event.shiftKey && activePath.includes(first)) {
+        if (!activePath.includes(element)) {
+            event.preventDefault();
+            focusElement(event.shiftKey ? last : first);
+        } else if (event.shiftKey && activePath.includes(first)) {
             event.preventDefault();
             focusElement(last);
         } else if (!event.shiftKey && activePath.includes(last)) {
@@ -84,9 +98,21 @@ export function initialize(element) {
         }
     };
     const onFocusIn = event => {
-        if (!element.contains(event.target)
-            && event.target instanceof HTMLElement
+        if (element.contains(event.target)) {
+            return;
+        }
+
+        if (event.target instanceof HTMLElement
             && event.target !== document.body) {
+            if (mediaQuery.matches) {
+                const target = getFocusables(element)[0];
+                if (target) {
+                    focusElement(target);
+                }
+
+                return;
+            }
+
             lastExternalFocus = event.target;
         }
     };
@@ -114,11 +140,22 @@ export function dispose(element) {
     document.removeEventListener("focusin", state.onFocusIn, true);
     state.mediaQuery.removeEventListener("change", state.updateModalState);
     states.delete(element);
-    pendingRestore = setTimeout(() => {
-        pendingRestore = null;
+    requestAnimationFrame(() => {
+        if (document.querySelector(".task-details-drawer")) {
+            return;
+        }
+
         const opener = lastExternalFocus ?? state.opener;
         if (opener instanceof HTMLElement && opener.isConnected) {
             focusElement(opener);
+            return;
+        }
+
+        const fallback = document.querySelector(
+            "[data-task-details-focus-fallback]"
+        );
+        if (fallback instanceof HTMLElement) {
+            focusElement(fallback);
         }
     });
 }
