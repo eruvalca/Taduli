@@ -11,7 +11,7 @@ public sealed partial class InlineTaskEntry
 
     private bool IsClosing { get; set; }
 
-    private bool IgnoreNextFocusOut { get; set; }
+    private bool HasEditorFocus { get; set; }
 
     [Parameter]
     public bool IsEditing { get; set; }
@@ -61,7 +61,7 @@ public sealed partial class InlineTaskEntry
             Title = string.Empty;
             HasValidated = false;
             IsClosing = false;
-            IgnoreNextFocusOut = false;
+            HasEditorFocus = false;
         }
 
         WasEditing = IsEditing;
@@ -83,21 +83,9 @@ public sealed partial class InlineTaskEntry
             return;
         }
 
-        if (string.Equals(args.Key, "Tab", StringComparison.Ordinal) && !args.ShiftKey)
-        {
-            IgnoreNextFocusOut = true;
-        }
-        else if (string.Equals(args.Key, "Enter", StringComparison.Ordinal))
+        if (string.Equals(args.Key, "Enter", StringComparison.Ordinal))
         {
             await SaveAsync();
-        }
-    }
-
-    private void HandleCancelKeyDown(KeyboardEventArgs args)
-    {
-        if (string.Equals(args.Key, "Tab", StringComparison.Ordinal) && args.ShiftKey)
-        {
-            IgnoreNextFocusOut = true;
         }
     }
 
@@ -114,15 +102,20 @@ public sealed partial class InlineTaskEntry
         await OnCancel.InvokeAsync();
     }
 
-    private Task HandleBlurAsync()
-    {
-        if (IgnoreNextFocusOut)
-        {
-            IgnoreNextFocusOut = false;
-            return Task.CompletedTask;
-        }
+    private void HandleFocusIn() => HasEditorFocus = true;
 
-        return SaveAsync();
+    private async Task HandleBlurAsync()
+    {
+        HasEditorFocus = false;
+        await Task.Delay(
+            TimeSpan.FromMilliseconds(100),
+            TimeProvider.System,
+            CancellationToken.None);
+
+        if (!HasEditorFocus)
+        {
+            await SaveAsync();
+        }
     }
 
     private Task RetryAsync() => SaveAsync();

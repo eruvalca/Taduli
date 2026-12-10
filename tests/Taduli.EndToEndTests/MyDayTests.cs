@@ -371,6 +371,30 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
     }
 
     [Fact]
+    public async Task InlineTaskEntryCanClickTitleAfterTabbingToCancelWithoutSaving()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/?state=fresh");
+        await page.Locator(".add-task").ClickAsync();
+        var input = page.Locator("#quick-add-title input");
+        await input.FillAsync("Keep this mixed-input draft");
+        await input.PressAsync("Tab");
+
+        var cancelButton = page.Locator(
+            ".inline-task-entry__row fluent-button[aria-label='Cancel task entry']");
+        await cancelButton.WaitForAsync();
+        await input.ClickAsync();
+
+        (await input.InputValueAsync()).ShouldBe("Keep this mixed-input draft");
+        (await page.Locator(".inline-task-entry__saving").CountAsync()).ShouldBe(0);
+        (await page.Locator(".today-plan-card .task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Keep this mixed-input draft" })
+            .CountAsync()).ShouldBe(0);
+    }
+
+    [Fact]
     public async Task InlineTaskEntryCanEscapeFromCancelButton()
     {
         await using var browser = await OpenBrowserAsync();
