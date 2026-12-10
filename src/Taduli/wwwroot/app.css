@@ -508,6 +508,38 @@
   font-size: 0.75rem;
 }
 
+.task-importance-button {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 auto;
+  color: #655b73;
+  background: #f6f3fa;
+}
+
+.task-importance-button.is-important {
+  color: #6341ae;
+  background: #efe9fb;
+}
+
+.add-step-button {
+  align-self: flex-start;
+  color: #6341ae;
+  font-weight: 600;
+}
+
+.task-delete-button {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 auto;
+  color: #b10e1c;
+  background: #fff1f0;
+}
+
+.task-complete-button {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
 @media (max-width: 64rem) and (min-width: 40.0625rem) {
   .content {
     padding: 1.75rem;
@@ -708,38 +740,6 @@
 
   .task-details-close {
     display: none;
-  }
-
-  .task-importance-button {
-    width: 2.5rem;
-    height: 2.5rem;
-    flex: 0 0 auto;
-    color: #655b73;
-    background: #f6f3fa;
-  }
-
-  .task-importance-button.is-important {
-    color: #6341ae;
-    background: #efe9fb;
-  }
-
-  .add-step-button {
-    align-self: flex-start;
-    color: #6341ae;
-    font-weight: 600;
-  }
-
-  .task-delete-button {
-    width: 2.5rem;
-    height: 2.5rem;
-    flex: 0 0 auto;
-    color: #b10e1c;
-    background: #fff1f0;
-  }
-
-  .task-complete-button {
-    min-width: 0;
-    flex: 1 1 auto;
   }
 
   .my-day-planning-grid {

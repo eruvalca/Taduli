@@ -82,15 +82,14 @@ public sealed partial class TaskDetailsDrawer(IJSRuntime jsRuntime) : IAsyncDisp
 
     private Task UpdateTitleAsync(string title)
     {
-        var trimmedTitle = title.Trim();
-        if (trimmedTitle.Length is 0)
+        if (string.IsNullOrWhiteSpace(title))
         {
             _taskTitle = Item.Title;
             return Task.CompletedTask;
         }
 
-        _taskTitle = trimmedTitle;
-        return OnTaskChanged.InvokeAsync(Item with { Title = trimmedTitle });
+        _taskTitle = title;
+        return OnTaskChanged.InvokeAsync(Item with { Title = title });
     }
 
     private Task UpdateListAsync(string listName) =>
@@ -110,18 +109,17 @@ public sealed partial class TaskDetailsDrawer(IJSRuntime jsRuntime) : IAsyncDisp
 
     private Task UpdateStepTitleAsync(int stepId, string title)
     {
-        var trimmedTitle = title.Trim();
-        if (trimmedTitle.Length is 0)
+        if (string.IsNullOrWhiteSpace(title))
         {
             _stepTitles[stepId] = Item.TaskSteps.First(step => step.Id == stepId).Title;
             return Task.CompletedTask;
         }
 
-        _stepTitles[stepId] = trimmedTitle;
+        _stepTitles[stepId] = title;
         return OnTaskChanged.InvokeAsync(
             Item.UpdateStep(
                 stepId,
-                step => step with { Title = trimmedTitle }));
+                step => step with { Title = title }));
     }
 
     private static string GetStepCompletionAriaLabel(TaskStepItem step) =>

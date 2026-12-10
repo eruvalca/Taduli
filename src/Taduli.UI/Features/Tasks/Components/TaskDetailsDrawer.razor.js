@@ -50,7 +50,12 @@ export function initialize(element) {
         pendingRestore = null;
     }
 
-    const opener = lastExternalFocus ?? document.activeElement;
+    const activeElement = document.activeElement;
+    const opener = activeElement instanceof HTMLElement
+        && activeElement !== document.body
+        && !element.contains(activeElement)
+            ? activeElement
+            : lastExternalFocus;
     const mediaQuery = matchMedia("(max-width: 40rem)");
     const updateModalState = () => {
         element.setAttribute("aria-modal", mediaQuery.matches ? "true" : "false");
