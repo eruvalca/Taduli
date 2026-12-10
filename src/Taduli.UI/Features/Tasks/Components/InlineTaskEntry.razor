@@ -1,6 +1,5 @@
 <div class="inline-task-entry"
-     @onfocusin="HandleFocusIn"
-     @onfocusout="HandleBlurAsync"
+     @ref="_rootElement"
      @onkeydown="HandleEditorKeyDownAsync">
     @if (IsEditing)
     {
@@ -13,6 +12,7 @@
                              AriaLabel="Task title"
                              Autofocus="true"
                              Immediate="true"
+                             ImmediateDelay="0"
                              Required="true"
                              Disabled="@IsSaving"
                              aria-required="true"
@@ -55,6 +55,7 @@
                     <span>Your draft is still here.</span>
                 </span>
                 <FluentButton Appearance="ButtonAppearance.Transparent"
+                              data-inline-task-retry
                               OnClick="RetryAsync"
                               @onmousedown:preventDefault="true">
                     Retry

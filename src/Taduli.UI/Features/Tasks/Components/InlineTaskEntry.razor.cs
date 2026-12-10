@@ -1,17 +1,21 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
 
 namespace Taduli.UI.Features.Tasks.Components;
 
-public sealed partial class InlineTaskEntry
+public sealed partial class InlineTaskEntry(IJSRuntime jsRuntime) : IAsyncDisposable
 {
+    private readonly InlineTaskEntryInterop _interop = new(jsRuntime);
+    private DotNetObjectReference<InlineTaskEntry>? _dotNetReference;
+    private ElementReference _rootElement;
+    private string? _previousSaveError;
+
     private bool HasValidated { get; set; }
 
     private bool WasEditing { get; set; }
 
     private bool IsClosing { get; set; }
-
-    private bool HasEditorFocus { get; set; }
 
     [Parameter]
     public bool IsEditing { get; set; }
@@ -61,10 +65,25 @@ public sealed partial class InlineTaskEntry
             Title = string.Empty;
             HasValidated = false;
             IsClosing = false;
-            HasEditorFocus = false;
         }
 
         WasEditing = IsEditing;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var focusRetry = SaveError is not null
+            && !string.Equals(
+                SaveError,
+                _previousSaveError,
+                StringComparison.Ordinal);
+        _previousSaveError = SaveError;
+        _dotNetReference ??= DotNetObjectReference.Create(this);
+        await _interop.SyncAsync(
+            _rootElement,
+            _dotNetReference,
+            IsEditing,
+            focusRetry);
     }
 
     private Task StartAsync() => OnStart.InvokeAsync();
@@ -103,20 +122,10 @@ public sealed partial class InlineTaskEntry
         await OnCancel.InvokeAsync();
     }
 
-    private void HandleFocusIn() => HasEditorFocus = true;
-
-    private async Task HandleBlurAsync()
+    [JSInvokable]
+    public Task NotifyPointerOutsideAsync()
     {
-        HasEditorFocus = false;
-        await Task.Delay(
-            TimeSpan.FromMilliseconds(100),
-            TimeProvider.System,
-            CancellationToken.None);
-
-        if (!HasEditorFocus)
-        {
-            await SaveAsync();
-        }
+        return InvokeAsync(SaveAsync);
     }
 
     private Task RetryAsync() => SaveAsync();
@@ -140,4 +149,10 @@ public sealed partial class InlineTaskEntry
     }
 
     private void ClearValidation() => HasValidated = false;
+
+    public async ValueTask DisposeAsync()
+    {
+        await _interop.DisposeAsync();
+        _dotNetReference?.Dispose();
+    }
 }

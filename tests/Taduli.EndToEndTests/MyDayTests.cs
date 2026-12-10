@@ -317,14 +317,17 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
             "Couldn't save task",
             new PageGetByTextOptions { Exact = true }).WaitForAsync();
 
-        await input.PressAsync("Tab");
-        await page.Locator(
-            ".inline-task-entry__row fluent-button[aria-label='Cancel task entry']")
-            .PressAsync("Tab");
         var retryButton = page.Locator(".inline-task-entry__retry fluent-button");
         await retryButton.WaitForAsync();
-        (await page.Locator(".inline-task-entry__saving").CountAsync()).ShouldBe(0);
+        (await retryButton.EvaluateAsync<bool>(
+            "button => button === document.activeElement")).ShouldBeTrue();
 
+        await retryButton.PressAsync("Tab");
+        await page.WaitForTimeoutAsync(150);
+        (await page.Locator(".inline-task-entry__saving").CountAsync()).ShouldBe(0);
+        (await retryButton.IsVisibleAsync()).ShouldBeTrue();
+
+        await retryButton.FocusAsync();
         await retryButton.PressAsync("Enter");
         await page.Locator(".today-plan-card .task-row")
             .Filter(new LocatorFilterOptions { HasText = "Retry by keyboard" })
