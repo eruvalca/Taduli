@@ -1,0 +1,284 @@
+using System.Globalization;
+using Microsoft.Playwright;
+using Taduli.Testing;
+
+namespace Taduli.EndToEndTests;
+
+[Collection(AspireTestHostDefinition.Name)]
+public sealed class MyDayTests(AspireTestHostFixture fixture)
+{
+    [Fact]
+    public async Task PopulatedPlanCompletesTaskAndExposesCompletedList()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/");
+        var openTask = page.Locator(".task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Review homepage concepts" });
+        await openTask.Locator("fluent-checkbox").ClickAsync();
+
+        await page.GetByText("3 of 6 complete", new PageGetByTextOptions { Exact = true })
+            .WaitForAsync();
+        await page.Locator(".completed-toggle").ClickAsync();
+
+        var completedTask = page.Locator(".task-row.is-completed")
+            .Filter(new LocatorFilterOptions { HasText = "Review homepage concepts" });
+        await completedTask.WaitForAsync();
+        (await completedTask.IsVisibleAsync()).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task CompletedDayDistinguishesFinishedTasksFromAnEmptyDay()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/");
+        foreach (var title in new[]
+                 {
+                     "Review homepage concepts",
+                     "Send notes to the team",
+                     "Pick up groceries",
+                     "Read 15 pages",
+                 })
+        {
+            var task = page.Locator(".task-section > .task-list .task-row")
+                .Filter(new LocatorFilterOptions { HasText = title });
+            await task.Locator("fluent-checkbox").ClickAsync();
+            await task.WaitForAsync(
+                new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
+        }
+
+        await page.GetByText(
+            "6 of 6 complete",
+            new PageGetByTextOptions { Exact = true }).WaitForAsync();
+        var completedMessage = page.GetByText(
+            "All tasks complete.",
+            new PageGetByTextOptions { Exact = true });
+        await completedMessage.WaitForAsync();
+        (await completedMessage.IsVisibleAsync()).ShouldBeTrue();
+        (await page.GetByText(
+            "No tasks yet.",
+            new PageGetByTextOptions { Exact = true }).CountAsync()).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task FreshPlanCanAddAndUndoSuggestion()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/?state=fresh");
+        var suggestion = page.Locator(".suggestion-row")
+            .Filter(new LocatorFilterOptions { HasText = "Review homepage concepts" });
+        await suggestion.Locator("fluent-button").ClickAsync();
+
+        await page.GetByText(
+            "1 task planned",
+            new PageGetByTextOptions { Exact = true }).WaitForAsync();
+        await page.Locator(".suggestion-feedback fluent-button").ClickAsync();
+
+        await page.GetByText(
+            "Nothing planned yet.",
+            new PageGetByTextOptions { Exact = true }).WaitForAsync();
+        (await suggestion.IsVisibleAsync()).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task ImportantSuggestionKeepsItsImportanceWhenAdded()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/?state=fresh");
+        var suggestion = page.Locator(".suggestion-row")
+            .Filter(new LocatorFilterOptions { HasText = "Book annual checkup" });
+        await suggestion.Locator("fluent-button").ClickAsync();
+
+        var task = page.Locator(".today-plan-card .task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Book annual checkup" });
+        await task.WaitForAsync();
+        var importantAction = task.Locator(".importance-button.is-important");
+        await importantAction.WaitForAsync();
+        (await importantAction.GetAttributeAsync("aria-label"))
+            .ShouldBe("Remove Book annual checkup from important");
+    }
+
+    [Fact]
+    public async Task FreshPlanKeepsTaskIdentityStableAcrossActions()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/?state=fresh");
+        var reviewSuggestion = page.Locator(".suggestion-row")
+            .Filter(new LocatorFilterOptions { HasText = "Review homepage concepts" });
+        await reviewSuggestion.Locator("fluent-button").ClickAsync();
+
+        var addedTask = page.Locator(".task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Review homepage concepts" });
+        await addedTask.Locator(".importance-button").ClickAsync();
+        await addedTask.Locator("fluent-checkbox").ClickAsync();
+        await page.Locator(".suggestion-feedback fluent-button").ClickAsync();
+        await reviewSuggestion.Locator("fluent-button").ClickAsync();
+
+        await page.Locator(".today-plan-card .completed-toggle").ClickAsync();
+        var restoredTask = page.Locator(".task-row.is-completed")
+            .Filter(new LocatorFilterOptions { HasText = "Review homepage concepts" });
+        await restoredTask.WaitForAsync();
+        await restoredTask.Locator(".importance-button.is-important").WaitForAsync();
+        await page.Locator(".today-plan-card .completed-toggle").ClickAsync();
+
+        await page.Locator(".today-plan-card .add-task").ClickAsync();
+        var taskTitle = page.Locator("#quick-add-title input");
+        await taskTitle.FillAsync("Prepare meeting notes");
+        await taskTitle.PressAsync("Enter");
+        await page.GetByText(
+            "Prepare meeting notes",
+            new PageGetByTextOptions { Exact = true }).WaitForAsync();
+        await page.Locator(".suggestion-row")
+            .Filter(new LocatorFilterOptions { HasText = "Send revised scope" })
+            .Locator("fluent-button")
+            .ClickAsync();
+        await page.Locator(".today-plan-card .task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Send revised scope" })
+            .WaitForAsync();
+
+        var taskRows = page.Locator(".today-plan-card .task-row:visible");
+        (await taskRows.CountAsync()).ShouldBe(2);
+        await page.Locator(".task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Send revised scope" })
+            .Locator("fluent-checkbox")
+            .ClickAsync();
+        await page.Locator(".today-plan-card .completed-toggle").ClickAsync();
+
+        await page.GetByText(
+            "3 tasks planned",
+            new PageGetByTextOptions { Exact = true }).WaitForAsync();
+        var completedTask = page.Locator(".task-row.is-completed")
+            .Filter(new LocatorFilterOptions { HasText = "Send revised scope" });
+        await completedTask.WaitForAsync();
+        (await completedTask.IsVisibleAsync()).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task NoSuggestionsStateProvidesAUsefulEmptyMessage()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/?state=no-suggestions");
+
+        var message = page.GetByText(
+            "No suggestions today",
+            new PageGetByTextOptions { Exact = true });
+        await message.WaitForAsync();
+        (await message.IsVisibleAsync()).ShouldBeTrue();
+        (await page.Locator(".suggestion-row fluent-button").CountAsync()).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task QuickAddAndCompletedDisclosureExposeAccessibleState()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/?state=fresh");
+        var completedToggle = page.Locator(".completed-toggle");
+        (await completedToggle.CountAsync()).ShouldBe(0);
+
+        var suggestion = page.Locator(".suggestion-row")
+            .Filter(new LocatorFilterOptions { HasText = "Review homepage concepts" });
+        await suggestion.Locator("fluent-button").ClickAsync();
+        await page.Locator(".task-row fluent-checkbox").ClickAsync();
+
+        completedToggle = page.Locator(".completed-toggle");
+        (await completedToggle.GetAttributeAsync("aria-expanded")).ShouldBe("false");
+        (await completedToggle.GetAttributeAsync("aria-controls")).ShouldBe("completed-tasks");
+        await completedToggle.ClickAsync();
+        await page.Locator("#completed-tasks:not([hidden])").WaitForAsync();
+        (await completedToggle.GetAttributeAsync("aria-expanded")).ShouldBe("true");
+        (await page.Locator("#completed-tasks").GetAttributeAsync("hidden")).ShouldBeNull();
+
+        await page.Locator(".today-plan-card .add-task").ClickAsync();
+        await page.Locator(".quick-add-form fluent-button[type=submit]").ClickAsync();
+        await page.Locator("#quick-add-title-error:visible").WaitForAsync();
+
+        var input = page.Locator("#quick-add-title");
+        (await input.GetAttributeAsync("aria-invalid")).ShouldBe("true");
+        (await input.GetAttributeAsync("aria-describedby"))
+            .ShouldNotBeNull()
+            .ShouldContain("quick-add-title-error");
+        var error = page.Locator("#quick-add-title-error");
+        (await error.GetAttributeAsync("role")).ShouldBe("alert");
+        await error.GetByText(
+            "Task title is required.",
+            new LocatorGetByTextOptions { Exact = true }).WaitForAsync();
+
+        await input.Locator("input").FillAsync("A valid task");
+        await input.Locator("input").PressAsync("Tab");
+        await error.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden });
+        (await input.GetAttributeAsync("aria-invalid")).ShouldBeNull();
+        (await input.GetAttributeAsync("aria-describedby")).ShouldBeNull();
+        (await error.IsVisibleAsync()).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task BrowserTimeZoneDoesNotChangePrerenderedMyDayDate()
+    {
+        await using var browser = await OpenBrowserAsync("Pacific/Kiritimati");
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/");
+        await page.ReloadAsync(new PageReloadOptions { WaitUntil = WaitUntilState.NetworkIdle });
+        var browserMyDay = page.Locator(
+            ".my-day[data-render-host='browser'][data-date-source='restored']");
+        await browserMyDay.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
+
+        var expectedDate = DateOnly.FromDateTime(DateTime.Today)
+            .ToString("dddd, MMMM d", CultureInfo.CurrentCulture);
+        var dateLabel = browserMyDay.GetByText(
+            expectedDate,
+            new LocatorGetByTextOptions { Exact = true });
+        await dateLabel.WaitForAsync();
+        (await dateLabel.IsVisibleAsync()).ShouldBeTrue();
+    }
+
+    private async Task<BrowserSession> OpenBrowserAsync(string? timeZoneId = null)
+    {
+        using var discoveryClient = fixture.CreateHttpClient();
+        var baseUri = discoveryClient.BaseAddress.ShouldNotBeNull();
+        var playwright = await Playwright.CreateAsync();
+        var browser = await playwright.Chromium.LaunchAsync(
+            new BrowserTypeLaunchOptions { Headless = true });
+        var context = await browser.NewContextAsync(
+            new BrowserNewContextOptions
+            {
+                BaseURL = baseUri.AbsoluteUri,
+                IgnoreHTTPSErrors = true,
+                TimezoneId = timeZoneId,
+                ViewportSize = new ViewportSize { Width = 1440, Height = 900 },
+            });
+
+        return new BrowserSession(playwright, browser, context);
+    }
+
+    private static Task<IResponse?> NavigateToAsync(IPage page, string url) =>
+        page.GotoAsync(url, new PageGotoOptions { WaitUntil = WaitUntilState.NetworkIdle });
+
+    private sealed class BrowserSession(
+        IPlaywright playwright,
+        IBrowser browser,
+        IBrowserContext context) : IAsyncDisposable
+    {
+        public IBrowserContext Context { get; } = context;
+
+        public async ValueTask DisposeAsync()
+        {
+            await Context.DisposeAsync();
+            await browser.DisposeAsync();
+            playwright.Dispose();
+        }
+    }
+}

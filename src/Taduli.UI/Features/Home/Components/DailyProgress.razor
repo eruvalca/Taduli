@@ -1,0 +1,18 @@
+<FluentCard Class="progress-card" Appearance="CardAppearance.Outline" Padding="0" aria-label="Daily progress">
+    <div class="progress-card-content">
+        <div class="progress-copy">
+            <strong>Daily progress</strong>
+            <span>@CompletedCount of @TotalCount complete</span>
+        </div>
+        <FluentProgressBar Class="progress-track"
+                           Min="0"
+                           Max="100"
+                           Value="@Percentage"
+                           Shape="ProgressShape.Rounded"
+                           Thickness="ProgressThickness.Medium"
+                           Color="#6341ae"
+                           BackgroundColor="#ece5f5"
+                           Width="100%" />
+        <strong class="progress-value">@Percentage%</strong>
+    </div>
+</FluentCard>

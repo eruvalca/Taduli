@@ -1,0 +1,16 @@
+<div class="task-list">
+    @if (Items.Count == 0 && !string.IsNullOrEmpty(EmptyText))
+    {
+        <p class="task-list-empty">@EmptyText</p>
+    }
+    else
+    {
+        @foreach (var item in Items)
+        {
+            <TaskRow @key="item.Id"
+                     Item="@item"
+                     OnToggleCompleted="@OnToggleCompleted"
+                     OnToggleImportant="@OnToggleImportant" />
+        }
+    }
+</div>
