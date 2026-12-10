@@ -113,7 +113,8 @@
 
             <TaskList Items="@OpenTasks"
                       OnToggleCompleted="ToggleTaskCompletionAsync"
-                      OnToggleImportant="ToggleTaskImportanceAsync" />
+                      OnToggleImportant="ToggleTaskImportanceAsync"
+                      EmptyText="@OpenTasksEmptyText" />
 
             @if (_isAddingTask)
             {

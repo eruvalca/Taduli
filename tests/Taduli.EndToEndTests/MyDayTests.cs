@@ -29,6 +29,41 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
     }
 
     [Fact]
+    public async Task CompletedDayDistinguishesFinishedTasksFromAnEmptyDay()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/");
+        foreach (var title in new[]
+                 {
+                     "Review homepage concepts",
+                     "Send notes to the team",
+                     "Pick up groceries",
+                     "Read 15 pages",
+                 })
+        {
+            var task = page.Locator(".task-section > .task-list .task-row")
+                .Filter(new LocatorFilterOptions { HasText = title });
+            await task.Locator("fluent-checkbox").ClickAsync();
+            await task.WaitForAsync(
+                new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
+        }
+
+        await page.GetByText(
+            "6 of 6 complete",
+            new PageGetByTextOptions { Exact = true }).WaitForAsync();
+        var completedMessage = page.GetByText(
+            "All tasks complete.",
+            new PageGetByTextOptions { Exact = true });
+        await completedMessage.WaitForAsync();
+        (await completedMessage.IsVisibleAsync()).ShouldBeTrue();
+        (await page.GetByText(
+            "No tasks yet.",
+            new PageGetByTextOptions { Exact = true }).CountAsync()).ShouldBe(0);
+    }
+
+    [Fact]
     public async Task FreshPlanCanAddAndUndoSuggestion()
     {
         await using var browser = await OpenBrowserAsync();

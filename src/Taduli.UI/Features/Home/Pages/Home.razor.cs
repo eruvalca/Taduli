@@ -59,6 +59,9 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
     private List<TaskListItem> CompletedTasks =>
         _tasks.Where(static task => task.IsCompleted).ToList();
 
+    private string OpenTasksEmptyText =>
+        _tasks.Count is 0 ? "No tasks yet." : "All tasks complete.";
+
     private Icon CompletedDisclosureIcon =>
         _showCompleted
             ? new Icons.Regular.Size16.ChevronDown()
