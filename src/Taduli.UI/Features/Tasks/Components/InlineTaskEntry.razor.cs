@@ -123,10 +123,12 @@ public sealed partial class InlineTaskEntry(IJSRuntime jsRuntime) : IAsyncDispos
     }
 
     [JSInvokable]
-    public Task NotifyPointerOutsideAsync()
-    {
-        return InvokeAsync(SaveAsync);
-    }
+    public Task NotifyPointerOutsideAsync() =>
+        InvokeAsync(async () =>
+        {
+            await SaveAsync();
+            StateHasChanged();
+        });
 
     private Task RetryAsync() => SaveAsync();
 

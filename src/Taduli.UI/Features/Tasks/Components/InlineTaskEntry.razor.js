@@ -2,24 +2,35 @@ const ON_POINTER_OUTSIDE = "NotifyPointerOutsideAsync";
 const listeners = new WeakMap();
 
 export function sync(element, dotNetReference, isEditing, focusRetry) {
-    let listener = listeners.get(element);
+    let entry = listeners.get(element);
 
-    if (!listener && isEditing) {
-        listener = async event => {
+    if (!entry && isEditing) {
+        const notifyOutside = async () => {
+            try {
+                await dotNetReference.invokeMethodAsync(ON_POINTER_OUTSIDE);
+            } catch {
+                // The Blazor circuit may have disconnected after this event.
+            }
+        };
+        const pointerListener = async event => {
             const eventPath = event.composedPath();
             if (!eventPath.includes(element)) {
-                try {
-                    await dotNetReference.invokeMethodAsync(ON_POINTER_OUTSIDE);
-                } catch {
-                    // The Blazor circuit may have disconnected after this event.
-                }
+                await notifyOutside();
+            }
+        };
+        const focusoutListener = async event => {
+            if (!element.contains(event.relatedTarget)) {
+                await notifyOutside();
             }
         };
 
-        document.addEventListener("pointerdown", listener, true);
-        listeners.set(element, listener);
-    } else if (listener && !isEditing) {
-        document.removeEventListener("pointerdown", listener, true);
+        document.addEventListener("pointerdown", pointerListener, true);
+        element.addEventListener("focusout", focusoutListener);
+        entry = { pointerListener, focusoutListener };
+        listeners.set(element, entry);
+    } else if (entry && !isEditing) {
+        document.removeEventListener("pointerdown", entry.pointerListener, true);
+        element.removeEventListener("focusout", entry.focusoutListener);
         listeners.delete(element);
     }
 
@@ -29,9 +40,10 @@ export function sync(element, dotNetReference, isEditing, focusRetry) {
 }
 
 export function dispose(element) {
-    const listener = listeners.get(element);
-    if (listener) {
-        document.removeEventListener("pointerdown", listener, true);
+    const entry = listeners.get(element);
+    if (entry) {
+        document.removeEventListener("pointerdown", entry.pointerListener, true);
+        element.removeEventListener("focusout", entry.focusoutListener);
         listeners.delete(element);
     }
 }

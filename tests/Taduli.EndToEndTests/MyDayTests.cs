@@ -279,6 +279,25 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
     }
 
     [Fact]
+    public async Task InlineTaskEntryShowsValidationAfterClickingOutsideEmptyDraft()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/?state=fresh");
+        await page.Locator(".add-task").ClickAsync();
+        await page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Today's plan" })
+            .ClickAsync();
+
+        var validation = page.Locator("#quick-add-title-message");
+        await validation.GetByText(
+            "Task title is required.",
+            new LocatorGetByTextOptions { Exact = true }).WaitForAsync();
+        (await page.Locator("#quick-add-title").GetAttributeAsync("aria-invalid"))
+            .ShouldBe("true");
+    }
+
+    [Fact]
     public async Task InlineTaskEntryPreservesMobileDraftForRetry()
     {
         await using var browser = await OpenBrowserAsync();
@@ -303,7 +322,7 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
     }
 
     [Fact]
-    public async Task InlineTaskEntrySupportsKeyboardRetryWithoutSavingOnFocusChange()
+    public async Task InlineTaskEntryPreservesDraftForKeyboardRetry()
     {
         await using var browser = await OpenBrowserAsync();
         var page = await browser.Context.NewPageAsync();
@@ -322,8 +341,6 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
         (await retryButton.EvaluateAsync<bool>(
             "button => button === document.activeElement")).ShouldBeTrue();
 
-        await retryButton.PressAsync("Tab");
-        await page.WaitForTimeoutAsync(150);
         (await page.Locator(".inline-task-entry__saving").CountAsync()).ShouldBe(0);
         (await retryButton.IsVisibleAsync()).ShouldBeTrue();
 
@@ -331,6 +348,26 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
         await retryButton.PressAsync("Enter");
         await page.Locator(".today-plan-card .task-row")
             .Filter(new LocatorFilterOptions { HasText = "Retry by keyboard" })
+            .WaitForAsync();
+    }
+
+    [Fact]
+    public async Task InlineTaskEntrySavesWhenKeyboardFocusLeavesEditor()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/?state=fresh");
+        await page.Locator(".add-task").ClickAsync();
+        var input = page.Locator("#quick-add-title input");
+        await input.FillAsync("Save after keyboard exit");
+        await input.PressAsync("Tab");
+        await page.Locator(
+            ".inline-task-entry__row fluent-button[aria-label='Cancel task entry']")
+            .PressAsync("Tab");
+
+        await page.Locator(".today-plan-card .task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Save after keyboard exit" })
             .WaitForAsync();
     }
 
