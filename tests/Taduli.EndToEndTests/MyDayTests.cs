@@ -536,6 +536,49 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
     }
 
     [Fact]
+    public async Task InlineTaskEntryDoesNotSaveAfterLongTouchInsideEditor()
+    {
+        await using var browser = await OpenTouchBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/?state=fresh");
+        await page.Locator(".add-task").TapAsync();
+        var input = page.Locator("#quick-add-title input");
+        await input.FillAsync("Keep after long touch");
+        var guidance = page.Locator(".inline-task-entry__guidance");
+        var box = await guidance.BoundingBoxAsync();
+        box.ShouldNotBeNull();
+        var touchPoint = new
+        {
+            x = box.X + (box.Width / 2),
+            y = box.Y + (box.Height / 2),
+        };
+        var cdp = await page.Context.NewCDPSessionAsync(page);
+        await cdp.SendAsync(
+            "Input.dispatchTouchEvent",
+            new Dictionary<string, object>(StringComparer.Ordinal)
+            {
+                ["type"] = "touchStart",
+                ["touchPoints"] = new[] { touchPoint },
+            });
+        await page.WaitForTimeoutAsync(650);
+        await cdp.SendAsync(
+            "Input.dispatchTouchEvent",
+            new Dictionary<string, object>(StringComparer.Ordinal)
+            {
+                ["type"] = "touchEnd",
+                ["touchPoints"] = Array.Empty<object>(),
+            });
+
+        await page.WaitForTimeoutAsync(250);
+        (await input.InputValueAsync()).ShouldBe("Keep after long touch");
+        (await page.Locator(".inline-task-entry__saving").CountAsync()).ShouldBe(0);
+        (await page.Locator(".today-plan-card .task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Keep after long touch" })
+            .CountAsync()).ShouldBe(0);
+    }
+
+    [Fact]
     public async Task InlineTaskEntryCanEscapeFromCancelButton()
     {
         await using var browser = await OpenBrowserAsync();
@@ -621,6 +664,26 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
                 IgnoreHTTPSErrors = true,
                 TimezoneId = timeZoneId,
                 ViewportSize = new ViewportSize { Width = 1440, Height = 900 },
+            });
+
+        return new BrowserSession(playwright, browser, context);
+    }
+
+    private async Task<BrowserSession> OpenTouchBrowserAsync()
+    {
+        using var discoveryClient = fixture.CreateHttpClient();
+        var baseUri = discoveryClient.BaseAddress.ShouldNotBeNull();
+        var playwright = await Playwright.CreateAsync();
+        var browser = await playwright.Chromium.LaunchAsync(
+            new BrowserTypeLaunchOptions { Headless = true });
+        var context = await browser.NewContextAsync(
+            new BrowserNewContextOptions
+            {
+                BaseURL = baseUri.AbsoluteUri,
+                IgnoreHTTPSErrors = true,
+                HasTouch = true,
+                IsMobile = true,
+                ViewportSize = new ViewportSize { Width = 390, Height = 844 },
             });
 
         return new BrowserSession(playwright, browser, context);

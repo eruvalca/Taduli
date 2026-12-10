@@ -6,6 +6,7 @@ export function sync(element, dotNetReference, isEditing, focusRetry) {
 
     if (!entry && isEditing) {
         let isInternalPointerActive = false;
+        let clearInternalPointerTimer;
         const notifyOutside = async () => {
             try {
                 await dotNetReference.invokeMethodAsync(ON_POINTER_OUTSIDE);
@@ -20,9 +21,12 @@ export function sync(element, dotNetReference, isEditing, focusRetry) {
             if (!isInsideEditor) {
                 await notifyOutside();
             }
-            setTimeout(() => {
+        };
+        const pointerEndListener = () => {
+            clearTimeout(clearInternalPointerTimer);
+            clearInternalPointerTimer = setTimeout(() => {
                 isInternalPointerActive = false;
-            });
+            }, 500);
         };
         const focusoutListener = async event => {
             if (isInternalPointerActive) {
@@ -35,11 +39,15 @@ export function sync(element, dotNetReference, isEditing, focusRetry) {
         };
 
         document.addEventListener("pointerdown", pointerListener, true);
+        document.addEventListener("pointerup", pointerEndListener, true);
+        document.addEventListener("pointercancel", pointerEndListener, true);
         element.addEventListener("focusout", focusoutListener);
-        entry = { pointerListener, focusoutListener };
+        entry = { pointerListener, pointerEndListener, focusoutListener };
         listeners.set(element, entry);
     } else if (entry && !isEditing) {
         document.removeEventListener("pointerdown", entry.pointerListener, true);
+        document.removeEventListener("pointerup", entry.pointerEndListener, true);
+        document.removeEventListener("pointercancel", entry.pointerEndListener, true);
         element.removeEventListener("focusout", entry.focusoutListener);
         listeners.delete(element);
     }
@@ -53,6 +61,8 @@ export function dispose(element) {
     const entry = listeners.get(element);
     if (entry) {
         document.removeEventListener("pointerdown", entry.pointerListener, true);
+        document.removeEventListener("pointerup", entry.pointerEndListener, true);
+        document.removeEventListener("pointercancel", entry.pointerEndListener, true);
         element.removeEventListener("focusout", entry.focusoutListener);
         listeners.delete(element);
     }
