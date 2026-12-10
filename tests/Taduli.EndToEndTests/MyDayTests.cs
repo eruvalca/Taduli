@@ -303,6 +303,55 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
     }
 
     [Fact]
+    public async Task InlineTaskEntryCanCancelOnMobile()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+        await page.SetViewportSizeAsync(390, 844);
+
+        await NavigateToAsync(page, "/?state=fresh");
+        await page.Locator(".add-task").ClickAsync();
+        await page.Locator("#quick-add-title input").FillAsync("Discard this task");
+        await page.Locator(".inline-task-entry__row fluent-button[aria-label='Cancel task entry']")
+            .ClickAsync();
+
+        await page.Locator(".add-task").WaitForAsync();
+        (await page.GetByText(
+            "Discard this task",
+            new PageGetByTextOptions { Exact = true }).CountAsync()).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task InlineTaskEntryShowsValidationAfterClearingFailedDraft()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/?state=save-error");
+        await page.Locator(".add-task").ClickAsync();
+        var input = page.Locator("#quick-add-title input");
+        await input.FillAsync("Retry this task");
+        await input.PressAsync("Enter");
+        await page.GetByText(
+            "Couldn't save task",
+            new PageGetByTextOptions { Exact = true }).WaitForAsync();
+
+        await input.FillAsync(string.Empty);
+        await input.PressAsync("Enter");
+
+        var validation = page.Locator("#quick-add-title-message");
+        await validation.GetByText(
+            "Task title is required.",
+            new LocatorGetByTextOptions { Exact = true }).WaitForAsync();
+        (await page.Locator("#quick-add-title").GetAttributeAsync("aria-describedby"))
+            .ShouldNotBeNull()
+            .ShouldContain("quick-add-title-message");
+        (await page.GetByText(
+            "Couldn't save task",
+            new PageGetByTextOptions { Exact = true }).CountAsync()).ShouldBe(0);
+    }
+
+    [Fact]
     public async Task BrowserTimeZoneDoesNotChangePrerenderedMyDayDate()
     {
         await using var browser = await OpenBrowserAsync("Pacific/Kiritimati");

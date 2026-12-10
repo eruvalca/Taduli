@@ -47,11 +47,6 @@ public sealed partial class InlineTaskEntry
             ? "inline-task-entry__row is-error"
             : "inline-task-entry__row";
 
-    private string GuidanceClass =>
-        HasValidationError
-            ? "inline-task-entry__guidance is-error"
-            : "inline-task-entry__guidance";
-
     private static string SaveGuidance =>
         OperatingSystem.IsBrowser()
             ? "Tap Return or outside to save."
@@ -70,6 +65,13 @@ public sealed partial class InlineTaskEntry
     }
 
     private Task StartAsync() => OnStart.InvokeAsync();
+
+    private async Task CancelAsync()
+    {
+        IsClosing = true;
+        WasEditing = false;
+        await OnCancel.InvokeAsync();
+    }
 
     private async Task HandleKeyDownAsync(KeyboardEventArgs args)
     {

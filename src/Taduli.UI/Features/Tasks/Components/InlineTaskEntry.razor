@@ -16,6 +16,14 @@
                              aria-invalid="@AriaInvalid"
                              aria-describedby="@DescriptionId"
                              @onkeydown="HandleKeyDownAsync" />
+            <FluentButton Appearance="ButtonAppearance.Transparent"
+                          IconOnly="true"
+                          IconStart="@(new Icons.Regular.Size20.Dismiss())"
+                          aria-label="Cancel task entry"
+                          Disabled="@IsSaving"
+                          OnClick="CancelAsync"
+                          @onpointerdown:preventDefault="true"
+                          @onmousedown:preventDefault="true" />
         </div>
 
         @if (IsSaving)
@@ -24,6 +32,15 @@
                 <FluentSpinner Size="SpinnerSize.Tiny" />
                 <strong>Saving task…</strong>
                 <span>This task will appear in Tasks and My Day after it saves.</span>
+            </div>
+        }
+        else if (HasValidationError)
+        {
+            <div id="quick-add-title-message"
+                 class="inline-task-entry__guidance is-error"
+                 role="alert">
+                <strong>Task title is required.</strong>
+                <span>Nothing is added if the title is empty.</span>
             </div>
         }
         else if (SaveError is not null)
@@ -44,18 +61,9 @@
         else
         {
             <div id="quick-add-title-message"
-                 class="@GuidanceClass"
-                 role="@(HasValidationError ? "alert" : null)">
-                @if (HasValidationError)
-                {
-                    <strong>Task title is required.</strong>
-                    <span>Nothing is added if the title is empty.</span>
-                }
-                else
-                {
-                    <strong>@SaveGuidance</strong>
-                    <span>Saves to Tasks and adds to My Day.</span>
-                }
+                 class="inline-task-entry__guidance">
+                <strong>@SaveGuidance</strong>
+                <span>Saves to Tasks and adds to My Day.</span>
             </div>
         }
     }
