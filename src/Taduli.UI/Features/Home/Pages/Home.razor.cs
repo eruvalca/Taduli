@@ -17,7 +17,6 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
     private int? _lastAddedSuggestionId;
     private TaskSortOrder _sortOrder;
     private bool _isAddingTask;
-    private bool _quickAddValidationAttempted;
     private bool _showCompleted;
     [Parameter]
     [SupplyParameterFromQuery]
@@ -25,14 +24,19 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
 
     private string DateLabel { get; set; } = string.Empty;
 
+    private bool QuickAddValidationAttempted { get; set; }
+
+    private bool ShowQuickAddError =>
+        QuickAddValidationAttempted && string.IsNullOrWhiteSpace(_newTask.Title);
+
     private string? QuickAddAriaInvalid =>
-        _quickAddValidationAttempted ? "true" : null;
+        ShowQuickAddError ? "true" : null;
 
     private string? QuickAddErrorDescription =>
-        _quickAddValidationAttempted ? "quick-add-title-error" : null;
+        ShowQuickAddError ? "quick-add-title-error" : null;
 
     private string? QuickAddError =>
-        _quickAddValidationAttempted ? "Task title is required." : null;
+        ShowQuickAddError ? "Task title is required." : null;
 
     private string CompletedAriaExpanded => _showCompleted ? "true" : "false";
 
@@ -184,13 +188,13 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
     private void StartAddTask()
     {
         _newTask = new NewTaskModel();
-        _quickAddValidationAttempted = false;
+        QuickAddValidationAttempted = false;
         _isAddingTask = true;
     }
 
     private void CancelAddTask()
     {
-        _quickAddValidationAttempted = false;
+        QuickAddValidationAttempted = false;
         _isAddingTask = false;
     }
 
@@ -202,14 +206,14 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
             .DefaultIfEmpty()
             .Max() + 1;
         _tasks.Add(new TaskListItem(nextId, title, "Tasks", "Today"));
-        _quickAddValidationAttempted = false;
+        QuickAddValidationAttempted = false;
         _isAddingTask = false;
         return Task.CompletedTask;
     }
 
     private void OnInvalidTask()
     {
-        _quickAddValidationAttempted = true;
+        QuickAddValidationAttempted = true;
     }
 
     private Task AddSuggestionAsync(int suggestionId)

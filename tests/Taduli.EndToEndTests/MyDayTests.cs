@@ -1,5 +1,5 @@
-using Microsoft.Playwright;
 using System.Globalization;
+using Microsoft.Playwright;
 using Taduli.Testing;
 
 namespace Taduli.EndToEndTests;
@@ -160,6 +160,13 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
         await error.GetByText(
             "Task title is required.",
             new LocatorGetByTextOptions { Exact = true }).WaitForAsync();
+
+        await input.Locator("input").FillAsync("A valid task");
+        await input.Locator("input").PressAsync("Tab");
+        await error.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden });
+        (await input.GetAttributeAsync("aria-invalid")).ShouldBeNull();
+        (await input.GetAttributeAsync("aria-describedby")).ShouldBeNull();
+        (await error.IsVisibleAsync()).ShouldBeFalse();
     }
 
     [Fact]
