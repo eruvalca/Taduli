@@ -11,6 +11,8 @@ public sealed partial class InlineTaskEntry
 
     private bool IsClosing { get; set; }
 
+    private bool IgnoreNextFocusOut { get; set; }
+
     [Parameter]
     public bool IsEditing { get; set; }
 
@@ -59,6 +61,7 @@ public sealed partial class InlineTaskEntry
             Title = string.Empty;
             HasValidated = false;
             IsClosing = false;
+            IgnoreNextFocusOut = false;
         }
 
         WasEditing = IsEditing;
@@ -80,7 +83,11 @@ public sealed partial class InlineTaskEntry
             return;
         }
 
-        if (string.Equals(args.Key, "Escape", StringComparison.Ordinal))
+        if (string.Equals(args.Key, "Tab", StringComparison.Ordinal) && !args.ShiftKey)
+        {
+            IgnoreNextFocusOut = true;
+        }
+        else if (string.Equals(args.Key, "Escape", StringComparison.Ordinal))
         {
             IsClosing = true;
             WasEditing = false;
@@ -92,7 +99,16 @@ public sealed partial class InlineTaskEntry
         }
     }
 
-    private Task HandleBlurAsync() => SaveAsync();
+    private Task HandleBlurAsync()
+    {
+        if (IgnoreNextFocusOut)
+        {
+            IgnoreNextFocusOut = false;
+            return Task.CompletedTask;
+        }
+
+        return SaveAsync();
+    }
 
     private Task RetryAsync() => SaveAsync();
 

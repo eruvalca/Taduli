@@ -322,6 +322,32 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
     }
 
     [Fact]
+    public async Task InlineTaskEntryCanTabToCancelWithoutSaving()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/?state=fresh");
+        await page.Locator(".add-task").ClickAsync();
+        var input = page.Locator("#quick-add-title input");
+        await input.FillAsync("Discard by keyboard");
+        await input.PressAsync("Tab");
+
+        var cancelButton = page.Locator(
+            ".inline-task-entry__row fluent-button[aria-label='Cancel task entry']");
+        await cancelButton.WaitForAsync();
+        (await cancelButton.EvaluateAsync<bool>("button => button === document.activeElement"))
+            .ShouldBeTrue();
+        (await page.Locator(".inline-task-entry__saving").CountAsync()).ShouldBe(0);
+
+        await cancelButton.PressAsync("Enter");
+        await page.Locator(".add-task").WaitForAsync();
+        (await page.GetByText(
+            "Discard by keyboard",
+            new PageGetByTextOptions { Exact = true }).CountAsync()).ShouldBe(0);
+    }
+
+    [Fact]
     public async Task InlineTaskEntryShowsValidationAfterClearingFailedDraft()
     {
         await using var browser = await OpenBrowserAsync();
