@@ -1,17 +1,22 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.FluentUI.AspNetCore.Components;
+using Microsoft.JSInterop;
 using Icons = Microsoft.FluentUI.AspNetCore.Components.Icons;
 
 namespace Taduli.UI.Features.Tasks.Components;
 
-public sealed partial class TaskDetailsDrawer
+public sealed partial class TaskDetailsDrawer(IJSRuntime jsRuntime) : IAsyncDisposable
 {
     private static readonly string[] _listNames =
         ["Tasks", "Work", "Personal", "Shopping"];
 
+    private readonly TaskDetailsDrawerInterop _interop = new(jsRuntime);
+    private readonly Dictionary<int, string> _stepTitles = [];
+    private ElementReference _drawerElement;
     private bool _isAddingStep;
     private string _newStepTitle = string.Empty;
+    private string _taskTitle = string.Empty;
 
     [Parameter]
     [EditorRequired]
@@ -47,6 +52,24 @@ public sealed partial class TaskDetailsDrawer
             ? new Icons.Filled.Size20.Star()
             : new Icons.Regular.Size20.Star();
 
+    protected override void OnParametersSet()
+    {
+        _taskTitle = Item.Title;
+        _stepTitles.Clear();
+        foreach (var step in Item.TaskSteps)
+        {
+            _stepTitles[step.Id] = step.Title;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await _interop.InitializeAsync(_drawerElement);
+        }
+    }
+
     private Task CloseAsync() => OnClose.InvokeAsync();
 
     private Task DeleteAsync() => OnDelete.InvokeAsync(Item.Id);
@@ -57,8 +80,18 @@ public sealed partial class TaskDetailsDrawer
     private Task ToggleCompletionAsync() =>
         OnTaskChanged.InvokeAsync(Item with { IsCompleted = !Item.IsCompleted });
 
-    private Task UpdateTitleAsync(string title) =>
-        OnTaskChanged.InvokeAsync(Item with { Title = title });
+    private Task UpdateTitleAsync(string title)
+    {
+        var trimmedTitle = title.Trim();
+        if (trimmedTitle.Length is 0)
+        {
+            _taskTitle = Item.Title;
+            return Task.CompletedTask;
+        }
+
+        _taskTitle = trimmedTitle;
+        return OnTaskChanged.InvokeAsync(Item with { Title = trimmedTitle });
+    }
 
     private Task UpdateListAsync(string listName) =>
         OnTaskChanged.InvokeAsync(Item with { ListName = listName });
@@ -75,11 +108,29 @@ public sealed partial class TaskDetailsDrawer
                 stepId,
                 step => step with { IsCompleted = isCompleted }));
 
-    private Task UpdateStepTitleAsync(int stepId, string title) =>
-        OnTaskChanged.InvokeAsync(
+    private Task UpdateStepTitleAsync(int stepId, string title)
+    {
+        var trimmedTitle = title.Trim();
+        if (trimmedTitle.Length is 0)
+        {
+            _stepTitles[stepId] = Item.TaskSteps.First(step => step.Id == stepId).Title;
+            return Task.CompletedTask;
+        }
+
+        _stepTitles[stepId] = trimmedTitle;
+        return OnTaskChanged.InvokeAsync(
             Item.UpdateStep(
                 stepId,
-                step => step with { Title = title }));
+                step => step with { Title = trimmedTitle }));
+    }
+
+    private static string GetStepCompletionAriaLabel(TaskStepItem step) =>
+        step.IsCompleted
+            ? $"Mark {step.Title} incomplete"
+            : $"Mark {step.Title} complete";
+
+    private string GetStepTitle(TaskStepItem step) =>
+        _stepTitles.GetValueOrDefault(step.Id, step.Title);
 
     private void StartAddStep()
     {
@@ -129,4 +180,6 @@ public sealed partial class TaskDetailsDrawer
             await CloseAsync();
         }
     }
+
+    public ValueTask DisposeAsync() => _interop.DisposeAsync();
 }

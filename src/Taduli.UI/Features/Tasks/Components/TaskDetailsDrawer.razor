@@ -1,7 +1,7 @@
 <div class="task-details-layer" role="presentation">
-    <aside class="task-details-drawer"
+    <aside @ref="_drawerElement"
+           class="task-details-drawer"
            role="dialog"
-           aria-modal="true"
            aria-labelledby="task-details-heading"
            tabindex="-1"
            @onkeydown="HandleKeyDownAsync">
@@ -18,7 +18,6 @@
                           IconOnly="true"
                           IconStart="@(new Icons.Regular.Size20.Dismiss())"
                           aria-label="Close task details"
-                          AutoFocus="true"
                           OnClick="CloseAsync" />
         </header>
 
@@ -33,7 +32,7 @@
                         <label for="task-details-title">Task title</label>
                         <FluentTextInput Id="task-details-title"
                                          Class="task-title-input"
-                                         Value="@Item.Title"
+                                         Value="@_taskTitle"
                                          ValueChanged="UpdateTitleAsync"
                                          Immediate="true"
                                          ImmediateDelay="0"
@@ -89,11 +88,11 @@
                         <div class="task-step-row" @key="step.Id">
                             <FluentCheckbox Value="@step.IsCompleted"
                                             ValueChanged="@(value => UpdateStepCompletionAsync(step.Id, value))"
-                                            AriaLabel="@($"Mark {step.Title} complete")"
+                                            AriaLabel="@GetStepCompletionAriaLabel(step)"
                                             Margin="0" />
                             <FluentTextInput Class="task-step-input"
                                              Appearance="TextInputAppearance.Underline"
-                                             Value="@step.Title"
+                                             Value="@GetStepTitle(step)"
                                              ValueChanged="@(value => UpdateStepTitleAsync(step.Id, value))"
                                              Immediate="true"
                                              ImmediateDelay="0"
@@ -104,7 +103,7 @@
                 </div>
                 @if (_isAddingStep)
                 {
-                    <div class="task-new-step">
+                    <div class="task-new-step" @onkeydown:stopPropagation="true">
                         <FluentTextInput @bind-Value="_newStepTitle"
                                          Placeholder="Name this step"
                                          AriaLabel="New step"

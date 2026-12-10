@@ -115,7 +115,8 @@
 
     @if (SelectedTask is not null)
     {
-        <TaskDetailsDrawer Item="@SelectedTask"
+        <TaskDetailsDrawer @key="SelectedTask.Id"
+                           Item="@SelectedTask"
                            OnTaskChanged="UpdateTask"
                            OnClose="CloseTask"
                            OnDelete="DeleteTask" />
