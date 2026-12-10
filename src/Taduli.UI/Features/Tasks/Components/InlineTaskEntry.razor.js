@@ -29,7 +29,7 @@ export function sync(element, dotNetReference, isEditing, focusRetry) {
             }, 500);
         };
         const focusoutListener = async event => {
-            if (isInternalPointerActive) {
+            if (isInternalPointerActive && event.relatedTarget === null) {
                 return;
             }
 

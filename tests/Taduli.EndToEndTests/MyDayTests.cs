@@ -516,6 +516,26 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
     }
 
     [Fact]
+    public async Task InlineTaskEntrySavesAfterReturningByPointerThenTabbingOutside()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/?state=fresh");
+        await page.Locator(".add-task").ClickAsync();
+        var input = page.Locator("#quick-add-title input");
+        await input.FillAsync("Save after mixed focus exit");
+        await input.PressAsync("Tab");
+
+        await input.ClickAsync();
+        await input.PressAsync("Shift+Tab");
+
+        await page.Locator(".today-plan-card .task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Save after mixed focus exit" })
+            .WaitForAsync();
+    }
+
+    [Fact]
     public async Task InlineTaskEntryDoesNotSaveWhenClickingInsideEditor()
     {
         await using var browser = await OpenBrowserAsync();
