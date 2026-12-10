@@ -1,0 +1,91 @@
+<div class="inline-task-entry"
+     @ref="_rootElement"
+     @onkeydown="HandleEditorKeyDownAsync">
+    @if (IsEditing)
+    {
+        <div class="@EditorRowClass">
+            <FluentIcon Value="@(new Icons.Regular.Size20.Add())" />
+            <FluentTextInput Id="quick-add-title"
+                             @bind-Value="Title"
+                             @bind-Value:after="ClearValidation"
+                             Placeholder="Type a task title…"
+                             AriaLabel="Task title"
+                             Autofocus="true"
+                             Immediate="true"
+                             ImmediateDelay="0"
+                             Required="true"
+                             Disabled="@IsSaving"
+                             aria-required="true"
+                             aria-invalid="@AriaInvalid"
+                             aria-describedby="@DescriptionId"
+                             @onkeydown="HandleKeyDownAsync" />
+            <FluentButton Appearance="ButtonAppearance.Transparent"
+                          IconOnly="true"
+                          IconStart="@(new Icons.Regular.Size20.Dismiss())"
+                          aria-label="Cancel task entry"
+                          Disabled="@IsSaving"
+                          OnClick="CancelAsync"
+                          @onpointerdown:preventDefault="true"
+                          @onmousedown:preventDefault="true" />
+        </div>
+
+        @if (IsSaving)
+        {
+            <div class="inline-task-entry__saving" role="status">
+                <FluentSpinner Size="SpinnerSize.Tiny" />
+                <strong>Saving task…</strong>
+                <span>This task will appear in Tasks and My Day after it saves.</span>
+            </div>
+        }
+        else if (HasValidationError)
+        {
+            <div id="quick-add-title-message"
+                 class="inline-task-entry__guidance is-error"
+                 role="alert">
+                <strong>Task title is required.</strong>
+                <span>Nothing is added if the title is empty.</span>
+            </div>
+        }
+        else if (SaveError is not null)
+        {
+            <div class="inline-task-entry__retry" role="alert">
+                <span class="inline-task-entry__error-symbol" aria-hidden="true">!</span>
+                <span class="inline-task-entry__retry-copy">
+                    <strong>Couldn't save task</strong>
+                    <span>Your draft is still here.</span>
+                </span>
+                <FluentButton Appearance="ButtonAppearance.Transparent"
+                              data-inline-task-retry
+                              OnClick="RetryAsync"
+                              @onmousedown:preventDefault="true">
+                    Retry
+                </FluentButton>
+            </div>
+        }
+        else
+        {
+            <div id="quick-add-title-message"
+                 class="inline-task-entry__guidance">
+                <strong>@SaveGuidance</strong>
+                <span>Saves to Tasks and adds to My Day.</span>
+            </div>
+        }
+    }
+    else
+    {
+        <FluentButton Class="add-task"
+                      Appearance="ButtonAppearance.Outline"
+                      IconStart="@(new Icons.Regular.Size20.Add())"
+                      OnClick="StartAsync">
+            Add a task
+        </FluentButton>
+
+        @if (ShowSuccess)
+        {
+            <div class="inline-task-entry__success" role="status">
+                <FluentIcon Value="@(new Icons.Regular.Size16.Checkmark())" />
+                <span>Added to Tasks and My Day.</span>
+            </div>
+        }
+    }
+</div>

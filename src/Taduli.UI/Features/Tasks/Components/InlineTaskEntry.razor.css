@@ -1,0 +1,126 @@
+.inline-task-entry {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    min-width: 0;
+}
+
+.inline-task-entry__row {
+    min-height: 3.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0 0.6875rem;
+    border: 2px solid #6341ae;
+    border-radius: 0.625rem;
+    color: #6341ae;
+    background: #fff;
+}
+
+.inline-task-entry__row.is-error {
+    border-color: #b23e50;
+    color: #842f3b;
+}
+
+.inline-task-entry__row ::deep fluent-text-input {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.inline-task-entry__guidance {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    padding-left: 0.25rem;
+    color: #655b73;
+    font-size: 0.6875rem;
+    line-height: 1.0625rem;
+}
+
+.inline-task-entry__guidance strong {
+    color: #51318e;
+    font-size: 0.75rem;
+}
+
+.inline-task-entry__guidance.is-error strong {
+    color: #842f3b;
+}
+
+.inline-task-entry__saving {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding-left: 0.25rem;
+    color: #655b73;
+    font-size: 0.75rem;
+}
+
+.inline-task-entry__saving strong {
+    flex: 0 0 auto;
+    color: #51318e;
+}
+
+.inline-task-entry__retry {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.6875rem 0.75rem;
+    border: 1px solid #f1cdce;
+    border-radius: 0.625rem;
+    background: #fff3f2;
+}
+
+.inline-task-entry__error-symbol {
+    width: 1.75rem;
+    height: 1.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    color: #9f3040;
+    background: #f9dfdf;
+    font-weight: 700;
+}
+
+.inline-task-entry__retry-copy {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 0.1875rem;
+    min-width: 0;
+    color: #655b73;
+    font-size: 0.75rem;
+}
+
+.inline-task-entry__retry-copy strong {
+    color: #842f3b;
+    font-size: 0.8125rem;
+}
+
+.inline-task-entry__success {
+    display: flex;
+    align-items: center;
+    gap: 0.4375rem;
+    padding: 0 0.25rem;
+    color: #51318e;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+@media (max-width: 40rem) {
+    .inline-task-entry__row {
+        min-height: 3.125rem;
+        padding: 0 0.625rem;
+    }
+
+    .inline-task-entry__saving {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .inline-task-entry__saving span {
+        flex: 0 0 100%;
+        padding-left: 1.75rem;
+    }
+}

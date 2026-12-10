@@ -21,45 +21,13 @@
                               OnToggleCompleted="ToggleTaskCompletionAsync"
                               OnToggleImportant="ToggleTaskImportanceAsync"
                               EmptyText="@string.Empty" />
-                    @if (_isAddingTask)
-                    {
-                        <EditForm Model="_newTask"
-                                  OnValidSubmit="AddTaskAsync"
-                                  OnInvalidSubmit="OnInvalidTask"
-                                  class="quick-add-form">
-                            <DataAnnotationsValidator />
-                            <FluentTextInput Id="quick-add-title"
-                                             @bind-Value="_newTask.Title"
-                                             Placeholder="Task title"
-                                             AriaLabel="Task title"
-                                             Autofocus="true"
-                                             Immediate="true"
-                                             ValidationFieldFor="@(() => _newTask.Title)"
-                                             aria-required="true"
-                                             aria-invalid="@QuickAddAriaInvalid"
-                                             aria-describedby="@QuickAddErrorDescription" />
-                            <span id="quick-add-title-error"
-                                  class="quick-add-error"
-                                  role="alert">@QuickAddError</span>
-                            <FluentButton Type="ButtonType.Submit" Appearance="ButtonAppearance.Primary">
-                                Add
-                            </FluentButton>
-                            <FluentButton Type="ButtonType.Button"
-                                          Appearance="ButtonAppearance.Transparent"
-                                          OnClick="CancelAddTask">
-                                Cancel
-                            </FluentButton>
-                        </EditForm>
-                    }
-                    else
-                    {
-                        <FluentButton Class="add-task"
-                                      Appearance="ButtonAppearance.Outline"
-                                      IconStart="@(new Icons.Regular.Size20.Add())"
-                                      OnClick="StartAddTask">
-                            Add a task
-                        </FluentButton>
-                    }
+                    <InlineTaskEntry IsEditing="@_isAddingTask"
+                                     IsSaving="@_isSavingTask"
+                                     SaveError="@_taskSaveError"
+                                     ShowSuccess="@_showTaskAddedFeedback"
+                                     OnStart="StartAddTask"
+                                     OnSave="AddTaskAsync"
+                                     OnCancel="CancelAddTask" />
 
                     @if (CompletedCount > 0)
                     {
@@ -116,45 +84,13 @@
                       OnToggleImportant="ToggleTaskImportanceAsync"
                       EmptyText="@OpenTasksEmptyText" />
 
-            @if (_isAddingTask)
-            {
-                <EditForm Model="_newTask"
-                          OnValidSubmit="AddTaskAsync"
-                          OnInvalidSubmit="OnInvalidTask"
-                          class="quick-add-form">
-                    <DataAnnotationsValidator />
-                    <FluentTextInput Id="quick-add-title"
-                                     @bind-Value="_newTask.Title"
-                                     Placeholder="Task title"
-                                     AriaLabel="Task title"
-                                     Autofocus="true"
-                                     Immediate="true"
-                                     ValidationFieldFor="@(() => _newTask.Title)"
-                                     aria-required="true"
-                                     aria-invalid="@QuickAddAriaInvalid"
-                                     aria-describedby="@QuickAddErrorDescription" />
-                    <span id="quick-add-title-error"
-                          class="quick-add-error"
-                          role="alert">@QuickAddError</span>
-                    <FluentButton Type="ButtonType.Submit" Appearance="ButtonAppearance.Primary">
-                        Add
-                    </FluentButton>
-                    <FluentButton Type="ButtonType.Button"
-                                  Appearance="ButtonAppearance.Transparent"
-                                  OnClick="CancelAddTask">
-                        Cancel
-                    </FluentButton>
-                </EditForm>
-            }
-            else
-            {
-                <FluentButton Class="add-task"
-                              Appearance="ButtonAppearance.Outline"
-                              IconStart="@(new Icons.Regular.Size20.Add())"
-                              OnClick="StartAddTask">
-                    Add a task
-                </FluentButton>
-            }
+            <InlineTaskEntry IsEditing="@_isAddingTask"
+                             IsSaving="@_isSavingTask"
+                             SaveError="@_taskSaveError"
+                             ShowSuccess="@_showTaskAddedFeedback"
+                             OnStart="StartAddTask"
+                             OnSave="AddTaskAsync"
+                             OnCancel="CancelAddTask" />
 
             <FluentButton Class="completed-toggle"
                           Appearance="ButtonAppearance.Outline"
