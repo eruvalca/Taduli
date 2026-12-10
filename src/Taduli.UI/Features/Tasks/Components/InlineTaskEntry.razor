@@ -1,10 +1,10 @@
-<div class="inline-task-entry">
+<div class="inline-task-entry"
+     @onfocusin="HandleFocusIn"
+     @onfocusout="HandleBlurAsync"
+     @onkeydown="HandleEditorKeyDownAsync">
     @if (IsEditing)
     {
-        <div class="@EditorRowClass"
-             @onfocusin="HandleFocusIn"
-             @onfocusout="HandleBlurAsync"
-             @onkeydown="HandleEditorKeyDownAsync">
+        <div class="@EditorRowClass">
             <FluentIcon Value="@(new Icons.Regular.Size20.Add())" />
             <FluentTextInput Id="quick-add-title"
                              @bind-Value="Title"

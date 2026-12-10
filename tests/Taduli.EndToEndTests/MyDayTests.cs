@@ -303,6 +303,87 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
     }
 
     [Fact]
+    public async Task InlineTaskEntrySupportsKeyboardRetryWithoutSavingOnFocusChange()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/?state=save-error");
+        await page.Locator(".add-task").ClickAsync();
+        var input = page.Locator("#quick-add-title input");
+        await input.FillAsync("Retry by keyboard");
+        await input.PressAsync("Enter");
+        await page.GetByText(
+            "Couldn't save task",
+            new PageGetByTextOptions { Exact = true }).WaitForAsync();
+
+        await input.PressAsync("Tab");
+        await page.Locator(
+            ".inline-task-entry__row fluent-button[aria-label='Cancel task entry']")
+            .PressAsync("Tab");
+        var retryButton = page.Locator(".inline-task-entry__retry fluent-button");
+        await retryButton.WaitForAsync();
+        (await page.Locator(".inline-task-entry__saving").CountAsync()).ShouldBe(0);
+
+        await retryButton.PressAsync("Enter");
+        await page.Locator(".today-plan-card .task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Retry by keyboard" })
+            .WaitForAsync();
+    }
+
+    [Fact]
+    public async Task InlineTaskEntryCanCancelFromRetryWithEscape()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/?state=save-error");
+        await page.Locator(".add-task").ClickAsync();
+        var input = page.Locator("#quick-add-title input");
+        await input.FillAsync("Cancel failed retry");
+        await input.PressAsync("Enter");
+        await page.GetByText(
+            "Couldn't save task",
+            new PageGetByTextOptions { Exact = true }).WaitForAsync();
+
+        var retryButton = page.Locator(".inline-task-entry__retry fluent-button");
+        await retryButton.FocusAsync();
+        await retryButton.PressAsync("Escape");
+
+        await page.Locator(".add-task").WaitForAsync();
+        (await page.GetByText(
+            "Cancel failed retry",
+            new PageGetByTextOptions { Exact = true }).CountAsync()).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task InlineTaskEntryIgnoresSaveAndCancelDuringImeComposition()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/?state=fresh");
+        await page.Locator(".add-task").ClickAsync();
+        var input = page.Locator("#quick-add-title input");
+        await input.FillAsync("日本語のタスク");
+
+        await input.EvaluateAsync(
+            "element => element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true }))");
+        await input.EvaluateAsync(
+            "element => element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', isComposing: true, bubbles: true }))");
+        await page.WaitForTimeoutAsync(200);
+
+        (await input.InputValueAsync()).ShouldBe("日本語のタスク");
+        (await page.Locator(".inline-task-entry__saving").CountAsync()).ShouldBe(0);
+        (await page.Locator(".today-plan-card .task-row")
+            .Filter(new LocatorFilterOptions { HasText = "日本語のタスク" })
+            .CountAsync()).ShouldBe(0);
+
+        await input.PressAsync("Escape");
+        await page.Locator(".add-task").WaitForAsync();
+    }
+
+    [Fact]
     public async Task InlineTaskEntryCanCancelOnMobile()
     {
         await using var browser = await OpenBrowserAsync();

@@ -78,7 +78,7 @@ public sealed partial class InlineTaskEntry
 
     private async Task HandleKeyDownAsync(KeyboardEventArgs args)
     {
-        if (IsSaving)
+        if (IsSaving || args.IsComposing)
         {
             return;
         }
@@ -92,6 +92,7 @@ public sealed partial class InlineTaskEntry
     private async Task HandleEditorKeyDownAsync(KeyboardEventArgs args)
     {
         if (IsSaving
+            || args.IsComposing
             || !string.Equals(args.Key, "Escape", StringComparison.Ordinal))
         {
             return;
