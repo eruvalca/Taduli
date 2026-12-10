@@ -5,15 +5,20 @@
                         AriaLabel="@CompletionAriaLabel"
                         Shape="CheckboxShape.Circular"
                         Margin="0" />
-        <div class="task-details">
-            <strong>@Item.Title</strong>
-            <span>
-                @Item.ListName
-                <b aria-hidden="true">&middot;</b>
-                <FluentIcon Value="@(new Icons.Regular.Size12.Calendar())" />
-                @Item.DueLabel
+        <FluentButton Class="task-details task-open-button"
+                      Appearance="ButtonAppearance.Transparent"
+                      aria-label="@OpenAriaLabel"
+                      OnClick="NotifyOpenAsync">
+            <span class="task-open-copy">
+                <strong>@Item.Title</strong>
+                <span class="task-open-meta">
+                    @Item.ListName
+                    <b aria-hidden="true">&middot;</b>
+                    <FluentIcon Value="@(new Icons.Regular.Size12.Calendar())" />
+                    @Item.DueLabel
+                </span>
             </span>
-        </div>
+        </FluentButton>
         <FluentButton Appearance="ButtonAppearance.Transparent"
                       IconOnly="true"
                       IconStart="@ImportanceIcon"

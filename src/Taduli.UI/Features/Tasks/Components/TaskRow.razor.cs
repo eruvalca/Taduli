@@ -16,7 +16,12 @@ public sealed partial class TaskRow
     [Parameter]
     public EventCallback<int> OnToggleImportant { get; set; }
 
+    [Parameter]
+    public EventCallback<int> OnOpen { get; set; }
+
     private string TaskRowClass => Item.IsCompleted ? "task-row is-completed" : "task-row";
+
+    private string OpenAriaLabel => $"Open details for {Item.Title}";
 
     private string CompletionAriaLabel =>
         Item.IsCompleted
@@ -39,4 +44,6 @@ public sealed partial class TaskRow
     private Task NotifyCompletionAsync() => OnToggleCompleted.InvokeAsync(Item.Id);
 
     private Task NotifyImportanceAsync() => OnToggleImportant.InvokeAsync(Item.Id);
+
+    private Task NotifyOpenAsync() => OnOpen.InvokeAsync(Item.Id);
 }

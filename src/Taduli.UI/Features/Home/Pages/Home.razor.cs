@@ -13,6 +13,7 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
     private readonly List<TaskListItem> _suggestions = [];
     private PersistingComponentStateSubscription? _persistingSubscription;
     private int? _lastAddedSuggestionId;
+    private int? _selectedTaskId;
     private TaskSortOrder _sortOrder;
     private bool _isAddingTask;
     private bool _isSavingTask;
@@ -46,6 +47,9 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
 
     private List<TaskListItem> CompletedTasks =>
         _tasks.Where(static task => task.IsCompleted).ToList();
+
+    private TaskListItem? SelectedTask =>
+        _tasks.FirstOrDefault(task => task.Id == _selectedTaskId);
 
     private string OpenTasksEmptyText =>
         _tasks.Count is 0 ? "No tasks yet." : "All tasks complete.";
@@ -91,7 +95,18 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
         {
             _tasks.AddRange(
             [
-                new TaskListItem(1, "Review homepage concepts", "Work", "10:30 AM", IsImportant: true),
+                new TaskListItem(
+                    1,
+                    "Review homepage concepts",
+                    "Work",
+                    "Today, 10:30 AM",
+                    IsImportant: true,
+                    Steps:
+                    [
+                        new TaskStepItem(1, "Gather homepage drafts", IsCompleted: true),
+                        new TaskStepItem(2, "Leave feedback on the shortlist"),
+                    ],
+                    Notes: "Focus on hierarchy and the first-run experience."),
                 new TaskListItem(2, "Send notes to the team", "Work", "1:00 PM"),
                 new TaskListItem(3, "Pick up groceries", "Personal", "Today"),
                 new TaskListItem(4, "Read 15 pages", "Personal", "Today"),
@@ -157,6 +172,27 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
             taskId,
             static task => task with { IsImportant = !task.IsImportant });
         return Task.CompletedTask;
+    }
+
+    private void OpenTask(int taskId)
+    {
+        _selectedTaskId = taskId;
+    }
+
+    private void CloseTask()
+    {
+        _selectedTaskId = null;
+    }
+
+    private void UpdateTask(TaskListItem updatedTask)
+    {
+        ReplaceTask(updatedTask.Id, _ => updatedTask);
+    }
+
+    private void DeleteTask(int taskId)
+    {
+        _tasks.RemoveAll(task => task.Id == taskId);
+        _selectedTaskId = null;
     }
 
     private void ReplaceTask(int taskId, Func<TaskListItem, TaskListItem> replacement)

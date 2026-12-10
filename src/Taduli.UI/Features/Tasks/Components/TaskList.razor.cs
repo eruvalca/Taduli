@@ -16,4 +16,7 @@ public sealed partial class TaskList
 
     [Parameter]
     public EventCallback<int> OnToggleImportant { get; set; }
+
+    [Parameter]
+    public EventCallback<int> OnOpen { get; set; }
 }
