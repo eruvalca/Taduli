@@ -3,7 +3,9 @@
 
 <PageTitle>My Day</PageTitle>
 
-<main class="my-day">
+<main class="my-day"
+      data-render-host="@RenderHost"
+      data-date-source="@DateSource">
     <MyDayHero DateLabel="@DateLabel" />
 
     @if (UsesPlanningLayout)

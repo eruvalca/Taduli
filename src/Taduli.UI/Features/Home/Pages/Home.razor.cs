@@ -24,6 +24,10 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
 
     private string DateLabel { get; set; } = string.Empty;
 
+    private string DateSource { get; set; } = "generated";
+
+    private static string RenderHost => OperatingSystem.IsBrowser() ? "browser" : "server";
+
     private bool QuickAddValidationAttempted { get; set; }
 
     private bool ShowQuickAddError =>
@@ -69,12 +73,14 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
         {
             DateLabel = DateOnly.FromDateTime(DateTime.Today)
                 .ToString("dddd, MMMM d", System.Globalization.CultureInfo.CurrentCulture);
-            _persistingSubscription = componentState.RegisterOnPersisting(PersistDateLabelAsync);
         }
         else
         {
             DateLabel = persistedDateLabel;
+            DateSource = "restored";
         }
+
+        _persistingSubscription = componentState.RegisterOnPersisting(PersistDateLabelAsync);
 
         var scenario = State?.Trim().ToUpperInvariant();
         UsesPlanningLayout = scenario is not null and not "POPULATED";

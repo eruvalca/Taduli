@@ -176,12 +176,16 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
         var page = await browser.Context.NewPageAsync();
 
         await NavigateToAsync(page, "/");
+        await page.ReloadAsync(new PageReloadOptions { WaitUntil = WaitUntilState.NetworkIdle });
+        var browserMyDay = page.Locator(
+            ".my-day[data-render-host='browser'][data-date-source='restored']");
+        await browserMyDay.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
 
         var expectedDate = DateOnly.FromDateTime(DateTime.Today)
             .ToString("dddd, MMMM d", CultureInfo.CurrentCulture);
-        var dateLabel = page.GetByText(
+        var dateLabel = browserMyDay.GetByText(
             expectedDate,
-            new PageGetByTextOptions { Exact = true });
+            new LocatorGetByTextOptions { Exact = true });
         await dateLabel.WaitForAsync();
         (await dateLabel.IsVisibleAsync()).ShouldBeTrue();
     }
