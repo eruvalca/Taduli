@@ -1,0 +1,169 @@
+<div class="task-details-layer" role="presentation">
+    <aside @ref="_drawerElement"
+           class="task-details-drawer"
+           role="dialog"
+           aria-labelledby="task-details-heading"
+           tabindex="-1"
+           @onkeydown="HandleKeyDownAsync">
+        <header class="task-details-header">
+            <FluentButton Class="task-details-back"
+                          Appearance="ButtonAppearance.Transparent"
+                          IconOnly="true"
+                          IconStart="@(new Icons.Regular.Size20.ArrowLeft())"
+                          aria-label="Back to tasks"
+                          OnClick="CloseAsync" />
+            <h2 id="task-details-heading">Task details</h2>
+            <FluentButton Class="task-details-close"
+                          Appearance="ButtonAppearance.Transparent"
+                          IconOnly="true"
+                          IconStart="@(new Icons.Regular.Size20.Dismiss())"
+                          aria-label="Close task details"
+                          OnClick="CloseAsync" />
+        </header>
+
+        <div class="task-details-content">
+            <section class="task-details-summary" aria-label="Selected task">
+                <div class="task-status-labels">
+                    <span class="task-status-label is-my-day">My Day</span>
+                    <span class="task-status-label">@StatusLabel</span>
+                </div>
+                <div class="task-title-row">
+                    <div class="task-field task-title-field">
+                        <label for="task-details-title">Task title</label>
+                        <FluentTextInput Id="task-details-title"
+                                         Class="task-title-input"
+                                         Value="@_taskTitle"
+                                         ValueChanged="UpdateTitleAsync"
+                                         Immediate="true"
+                                         ImmediateDelay="0"
+                                         MaxLength="200"
+                                         AriaLabel="Task title" />
+                    </div>
+                    <FluentButton Class="@ImportanceButtonClass"
+                                  Appearance="ButtonAppearance.Transparent"
+                                  Size="ButtonSize.Large"
+                                  IconOnly="true"
+                                  IconStart="@ImportanceIcon"
+                                  aria-label="@ImportanceAriaLabel"
+                                  OnClick="ToggleImportanceAsync" />
+                </div>
+            </section>
+
+            <section class="task-details-scheduling" aria-label="Task scheduling">
+                <div class="task-field">
+                    <label for="task-details-list">Move to list</label>
+                    <FluentSelect Id="task-details-list"
+                                  TOption="string"
+                                  TValue="string"
+                                  Class="task-list-select"
+                                  Items="@_listNames"
+                                  Value="@Item.ListName"
+                                  ValueChanged="UpdateListAsync"
+                                  AriaLabel="Move to list"
+                                  Width="100%" />
+                </div>
+                <div class="task-field">
+                    <label for="task-details-due">Due date</label>
+                    <FluentTextInput Id="task-details-due"
+                                     Class="task-due-input"
+                                     Value="@Item.DueLabel"
+                                     ValueChanged="UpdateDueDateAsync"
+                                     Immediate="true"
+                                     ImmediateDelay="0"
+                                     AriaLabel="Due date">
+                        <StartTemplate>
+                            <FluentIcon Value="@(new Icons.Regular.Size16.Calendar())" />
+                        </StartTemplate>
+                    </FluentTextInput>
+                </div>
+            </section>
+
+            <section class="task-steps-section" aria-labelledby="task-steps-heading">
+                <div class="task-steps-heading">
+                    <h3 id="task-steps-heading">Steps</h3>
+                    <span>@Item.CompletedStepCount of @Item.TaskSteps.Count complete</span>
+                </div>
+                <div class="task-steps-list">
+                    @foreach (var step in Item.TaskSteps)
+                    {
+                        <div class="task-step-row" @key="step.Id">
+                            <FluentCheckbox Value="@step.IsCompleted"
+                                            ValueChanged="@(value => UpdateStepCompletionAsync(step.Id, value))"
+                                            AriaLabel="@GetStepCompletionAriaLabel(step)"
+                                            Margin="0" />
+                            <FluentTextInput Class="task-step-input"
+                                             Appearance="TextInputAppearance.Underline"
+                                             Value="@GetStepTitle(step)"
+                                             ValueChanged="@(value => UpdateStepTitleAsync(step.Id, value))"
+                                             Immediate="true"
+                                             ImmediateDelay="0"
+                                             AriaLabel="@($"Step title: {step.Title}")"
+                                             MaxLength="200" />
+                        </div>
+                    }
+                </div>
+                @if (_isAddingStep)
+                {
+                    <div class="task-new-step" @onkeydown:stopPropagation="true">
+                        <FluentTextInput @bind-Value="_newStepTitle"
+                                         Placeholder="Name this step"
+                                         AriaLabel="New step"
+                                         Autofocus="true"
+                                         Immediate="true"
+                                         ImmediateDelay="0"
+                                         MaxLength="200"
+                                         @onkeydown="HandleNewStepKeyDownAsync" />
+                        <FluentButton Appearance="ButtonAppearance.Transparent"
+                                      IconOnly="true"
+                                      IconStart="@(new Icons.Regular.Size16.Checkmark())"
+                                      aria-label="Save step"
+                                      OnClick="AddStepAsync" />
+                        <FluentButton Appearance="ButtonAppearance.Transparent"
+                                      IconOnly="true"
+                                      IconStart="@(new Icons.Regular.Size16.Dismiss())"
+                                      aria-label="Cancel adding step"
+                                      OnClick="CancelAddStep" />
+                    </div>
+                }
+                else
+                {
+                    <FluentButton Class="add-step-button"
+                                  Appearance="ButtonAppearance.Transparent"
+                                  IconStart="@(new Icons.Regular.Size16.Add())"
+                                  OnClick="StartAddStep">
+                        Add a step
+                    </FluentButton>
+                }
+            </section>
+
+            <div class="task-field task-notes-field">
+                <label for="task-details-notes">Notes</label>
+                <FluentTextArea Id="task-details-notes"
+                                Class="task-notes"
+                                Value="@Item.Notes"
+                                ValueChanged="UpdateNotesAsync"
+                                Immediate="true"
+                                ImmediateDelay="0"
+                                Height="3.375rem"
+                                Width="100%"
+                                Resize="TextAreaResize.Vertical"
+                                AriaLabel="Notes" />
+            </div>
+        </div>
+
+        <footer class="task-details-actions">
+            <FluentButton Class="task-delete-button"
+                          Appearance="ButtonAppearance.Transparent"
+                          Size="ButtonSize.Large"
+                          IconOnly="true"
+                          IconStart="@(new Icons.Regular.Size20.Delete())"
+                          aria-label="Delete task"
+                          OnClick="DeleteAsync" />
+            <FluentButton Class="task-complete-button"
+                          Appearance="ButtonAppearance.Primary"
+                          OnClick="ToggleCompletionAsync">
+                @CompletionButtonLabel
+            </FluentButton>
+        </footer>
+    </aside>
+</div>
