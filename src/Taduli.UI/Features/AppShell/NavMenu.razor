@@ -1,4 +1,6 @@
-﻿<FluentNav Id="main-menu" Width="14.75rem">
+﻿@rendermode InteractiveAuto
+
+<FluentNav Id="main-menu" Width="14.75rem">
     <div class="nav-section">
         <div class="nav-label workspace-label">Workspace</div>
         <FluentNavItem Href="/" Match="NavLinkMatch.All" IconRest="@(new Icons.Regular.Size20.WeatherSunny())" IconActive="@(new Icons.Filled.Size20.WeatherSunny())">
@@ -19,18 +21,21 @@
 
     <div class="nav-section">
         <div class="nav-label lists-label">My lists</div>
-        <FluentNavItem Href="/lists/tasks" IconRest="@(new Icons.Regular.Size20.TaskListLtr())" IconActive="@(new Icons.Filled.Size20.TaskListLtr())">
-            <span class="nav-label-text">Tasks</span>
-        </FluentNavItem>
-        <FluentNavItem Href="/lists/work" IconRest="@(new Icons.Regular.Size20.Briefcase())" IconActive="@(new Icons.Filled.Size20.Briefcase())">
-            <span class="nav-label-text">Work</span>
-        </FluentNavItem>
-        <FluentNavItem Href="/lists/personal" IconRest="@(new Icons.Regular.Size20.Person())" IconActive="@(new Icons.Filled.Size20.Person())">
-            <span class="nav-label-text">Personal</span>
-        </FluentNavItem>
-        <FluentNavItem Href="/lists/new" IconRest="@(new Icons.Regular.Size20.Add())" IconActive="@(new Icons.Filled.Size20.Add())">
+        @foreach (var list in listCatalog.Lists)
+        {
+            <FluentNavItem @key="list.Id"
+                           Href="@list.Href"
+                           IconRest="@GetListIcon(list.Name, active: false)"
+                           IconActive="@GetListIcon(list.Name, active: true)">
+                <span class="nav-label-text">@list.Name</span>
+            </FluentNavItem>
+        }
+        <FluentButton Class="new-list-nav-button"
+                      Appearance="ButtonAppearance.Outline"
+                      IconStart="@(new Icons.Regular.Size20.Add())"
+                      OnClick="OpenCreateDialog">
             <span class="nav-label-text">New list</span>
-        </FluentNavItem>
+        </FluentButton>
     </div>
 
     <AuthorizeView>
@@ -66,3 +71,10 @@
         </NotAuthorized>
     </AuthorizeView>
 </FluentNav>
+
+@if (_showCreateDialog)
+{
+    <ListNameDialog Mode="ListNameDialogMode.Create"
+                    OnCompleted="CompleteCreateAsync"
+                    OnCancel="CancelCreate" />
+}

@@ -107,6 +107,298 @@
   justify-content: flex-start;
 }
 
+.new-list-nav-button {
+  width: 100%;
+  min-height: 2.5rem;
+  justify-content: flex-start;
+}
+
+.list-management-page {
+  gap: 1.25rem;
+}
+
+.list-detail-hero,
+.list-overview-hero {
+  min-height: 7.5rem;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  overflow: hidden;
+  padding: 1.75rem 1.875rem;
+  border: 1px solid #e4d9f4;
+  border-radius: 1rem;
+  background: linear-gradient(128deg, #f7f2ff 0%, #e9d9f8 100%);
+}
+
+.list-hero-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  border-radius: 0.75rem;
+  color: #563495;
+  background: rgb(255 255 255 / 72%);
+}
+
+.list-hero-copy {
+  min-width: 0;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.list-hero-copy > span {
+  color: #4c3482;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.1rem;
+  text-transform: uppercase;
+}
+
+.list-hero-copy h1 {
+  margin: 0.25rem 0 0.125rem;
+  color: #251a35;
+  font-size: 2rem;
+  line-height: 2.375rem;
+  letter-spacing: -0.05rem;
+}
+
+.list-hero-copy p {
+  margin: 0;
+  color: #655b73;
+  font-size: 0.8125rem;
+}
+
+.list-overview-art {
+  width: 12rem;
+  height: 6.25rem;
+  object-fit: cover;
+  opacity: 0.8;
+}
+
+.list-options {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+}
+
+.list-options-desktop {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.list-options-mobile {
+  display: none;
+}
+
+.list-task-section {
+  gap: 0.4375rem;
+}
+
+.list-empty-state {
+  min-height: 16rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 2rem;
+  text-align: center;
+}
+
+.list-empty-state h1,
+.list-empty-state p {
+  margin: 0;
+}
+
+.list-empty-state h1 {
+  color: #251a35;
+  font-size: 1.5rem;
+}
+
+.list-empty-state p {
+  color: #655b73;
+}
+
+.desktop-list-picker {
+  display: block;
+}
+
+.list-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.list-picker-items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.list-picker-item {
+  width: 100%;
+  min-height: 4rem;
+  justify-content: flex-start;
+  padding: 0.625rem 0.875rem;
+  text-decoration: none;
+}
+
+.list-picker-item::part(control) {
+  width: 100%;
+}
+
+.list-picker-item-icon {
+  width: 2rem;
+  height: 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  border-radius: 0.625rem;
+  color: #563495;
+  background: #f1ebfb;
+}
+
+.list-picker-item-copy {
+  min-width: 0;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.125rem;
+  margin: 0 0.75rem;
+}
+
+.list-picker-item-copy strong {
+  color: #251a35;
+  font-size: 0.875rem;
+}
+
+.list-picker-item-copy span {
+  color: #655b73;
+  font-size: 0.6875rem;
+}
+
+.new-list-button {
+  width: 100%;
+  min-height: 2.75rem;
+  border-color: #6941c6 !important;
+  color: #fff !important;
+  background: #6941c6 !important;
+}
+
+.list-options-sheet-layer {
+  position: fixed;
+  z-index: 210;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+}
+
+.list-options-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  background: rgb(20 16 28 / 45%);
+}
+
+.list-options-sheet {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.25rem 1rem 1rem;
+  border-radius: 1.125rem 1.125rem 0 0;
+  background: #fff;
+  box-shadow: 0 -0.25rem 1.5rem rgb(37 26 53 / 20%);
+}
+
+.list-options-sheet-heading {
+  margin-bottom: 0.25rem;
+}
+
+.list-options-sheet-heading h2 {
+  margin: 0;
+  color: #251a35;
+  font-size: 1.25rem;
+}
+
+.list-options-sheet-heading p {
+  margin: 0.25rem 0 0;
+  color: #655b73;
+  font-size: 0.75rem;
+}
+
+.mobile-list-sheet-action {
+  width: 100%;
+  min-height: 2.5rem;
+  justify-content: center;
+}
+
+.mobile-list-sheet-action.delete-list-action {
+  color: #b10e1c !important;
+}
+
+.list-management-dialog {
+  max-width: min(25rem, calc(100vw - 2rem));
+}
+
+.list-management-dialog-heading h2 {
+  margin: 0;
+  color: #251a35;
+  font-size: 1.5rem;
+  line-height: 1.875rem;
+}
+
+.list-management-dialog-heading p {
+  margin: 0.25rem 0 0;
+  color: #655b73;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.list-management-dialog-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 0.25rem;
+}
+
+.list-management-dialog-error {
+  margin: 0;
+  color: #b10e1c;
+  font-size: 0.75rem;
+}
+
+.list-management-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.list-management-dialog-scope {
+  display: contents;
+}
+
+.list-delete-button {
+  border-color: #c4314f !important;
+  background: #c4314f !important;
+  color: #fff !important;
+}
+
+.list-dialog-primary-action {
+  border-color: #6941c6 !important;
+  background: #6941c6 !important;
+  color: #fff !important;
+}
+
 .my-day {
   width: 100%;
   max-width: 62.5rem;
@@ -645,6 +937,74 @@
     display: block;
   }
 
+  .desktop-list-picker {
+    display: none;
+  }
+
+  .list-management-page {
+    gap: 1rem;
+  }
+
+  .list-detail-hero,
+  .list-overview-hero {
+    min-height: 7.5rem;
+    gap: 0.75rem;
+    padding: 1rem;
+    border-radius: 1.125rem;
+  }
+
+  .list-hero-icon {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .list-hero-copy h1 {
+    margin-top: 0.1875rem;
+    font-size: 1.5rem;
+    line-height: 1.875rem;
+  }
+
+  .list-hero-copy p {
+    font-size: 0.75rem;
+  }
+
+  .list-options-desktop {
+    display: none;
+  }
+
+  .list-options {
+    position: static;
+    z-index: auto;
+  }
+
+  .list-options-mobile {
+    display: block;
+  }
+
+  .list-overview-art {
+    position: absolute;
+    right: -3rem;
+    width: 9rem;
+    opacity: 0.25;
+  }
+
+  .list-picker-items {
+    grid-template-columns: 1fr;
+  }
+
+  .list-picker-item {
+    min-height: 3.875rem;
+  }
+
+  .list-picker-item-copy {
+    margin-right: 0.5rem;
+  }
+
+  .list-management-dialog {
+    width: calc(100vw - 2rem);
+    max-width: none;
+  }
+
   .mobile-nav {
     position: fixed;
     z-index: 100;
@@ -668,6 +1028,10 @@
   #mobile-menu fluent-nav-item {
     width: 100%;
     height: 4.25rem;
+  }
+
+  #mobile-menu .mobile-nav-link span {
+    white-space: nowrap;
   }
 
   .my-day {

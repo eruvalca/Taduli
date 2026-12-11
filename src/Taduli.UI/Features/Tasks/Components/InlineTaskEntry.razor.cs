@@ -30,6 +30,12 @@ public sealed partial class InlineTaskEntry(IJSRuntime jsRuntime) : IAsyncDispos
     public bool ShowSuccess { get; set; }
 
     [Parameter]
+    public string DestinationListName { get; set; } = "Tasks";
+
+    [Parameter]
+    public bool AddsToMyDay { get; set; }
+
+    [Parameter]
     public EventCallback OnStart { get; set; }
 
     [Parameter]
@@ -57,6 +63,21 @@ public sealed partial class InlineTaskEntry(IJSRuntime jsRuntime) : IAsyncDispos
         OperatingSystem.IsBrowser()
             ? "Tap Return or outside to save."
             : "Press Enter or click outside to save. Press Esc to cancel.";
+
+    private string SavingDescription =>
+        AddsToMyDay
+            ? $"This task will appear in {DestinationListName} and My Day after it saves."
+            : $"This task will appear in {DestinationListName} after it saves.";
+
+    private string DestinationDescription =>
+        AddsToMyDay
+            ? $"Saves to {DestinationListName} and adds to My Day."
+            : $"Saves to {DestinationListName}.";
+
+    private string SuccessDescription =>
+        AddsToMyDay
+            ? $"Added to {DestinationListName} and My Day."
+            : $"Added to {DestinationListName}.";
 
     protected override void OnParametersSet()
     {

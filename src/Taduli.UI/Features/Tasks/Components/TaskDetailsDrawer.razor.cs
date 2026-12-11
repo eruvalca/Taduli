@@ -8,9 +8,6 @@ namespace Taduli.UI.Features.Tasks.Components;
 
 public sealed partial class TaskDetailsDrawer(IJSRuntime jsRuntime) : IAsyncDisposable
 {
-    private static readonly string[] _listNames =
-        ["Tasks", "Work", "Personal", "Shopping"];
-
     private readonly TaskDetailsDrawerInterop _interop = new(jsRuntime);
     private readonly Dictionary<int, string> _stepTitles = [];
     private ElementReference _drawerElement;
@@ -29,6 +26,10 @@ public sealed partial class TaskDetailsDrawer(IJSRuntime jsRuntime) : IAsyncDisp
 
     [Parameter]
     public EventCallback OnClose { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<string> ListNames { get; set; } =
+        ["Tasks", "Work", "Personal", "Shopping"];
 
     [Parameter]
     public EventCallback<int> OnDelete { get; set; }

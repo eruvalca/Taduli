@@ -1,14 +1,251 @@
 using Microsoft.AspNetCore.Components;
+using Taduli.UI.Features.Lists.Components;
+using Taduli.UI.Features.Tasks;
 
 namespace Taduli.UI.Features.Lists.Pages;
 
-public sealed partial class Lists
+public sealed partial class Lists(
+    ListCatalog listCatalog,
+    NavigationManager navigationManager) : IDisposable
 {
+    private bool _createOpenedFromRoute;
+    private bool _isAddingTask;
+    private bool _isSavingTask;
+    private int? _selectedTaskId;
+    private bool _showCompleted;
+    private bool _showCreateDialog;
+    private bool _showDeleteDialog;
+    private bool _showRenameDialog;
+    private bool _showTaskAddedFeedback;
+    private bool _restoreListOptionsFocus;
+    private bool _restoreTaskHeadingFocus;
+    private string? _taskSaveError;
+    private ElementReference _taskHeadingElement;
+    private ListOptionsMenu? _listOptionsMenu;
+
     [Parameter]
     public string? ListName { get; set; }
 
+    private ListSummary? SelectedList =>
+        IsCreateRoute ? null : listCatalog.FindByRouteName(ListName);
+
+    private bool IsCreateRoute =>
+        ListName?.Equals("new", StringComparison.OrdinalIgnoreCase) is true;
+
+    private bool HasUnknownListRoute =>
+        !string.IsNullOrWhiteSpace(ListName) && !IsCreateRoute && SelectedList is null;
+
+    private IReadOnlyList<string> AvailableListNames =>
+        listCatalog.Lists.Select(static list => list.Name).ToArray();
+
+    private List<TaskListItem> CurrentTasks =>
+        SelectedList is null ? [] : listCatalog.GetTasks(SelectedList.Id).ToList();
+
+    private List<TaskListItem> OpenTasks =>
+        CurrentTasks.Where(static task => !task.IsCompleted).ToList();
+
+    private List<TaskListItem> CompletedTasks =>
+        CurrentTasks.Where(static task => task.IsCompleted).ToList();
+
+    private TaskListItem? SelectedTask =>
+        CurrentTasks.FirstOrDefault(task => task.Id == _selectedTaskId);
+
+    private string OpenTasksEmptyText =>
+        CurrentTasks.Count is 0
+            ? "No tasks yet. Add the first task to this list."
+            : "All tasks complete.";
+
     private string PageTitleText =>
-        string.IsNullOrWhiteSpace(ListName)
-            ? "Lists"
-            : char.ToUpperInvariant(ListName[0]) + ListName[1..];
+        SelectedList?.Name ?? (IsCreateRoute ? "Create list" : "Lists");
+
+    private string ListDescription =>
+        SelectedList?.RouteName switch
+        {
+            "tasks" => "Everyday tasks in one place.",
+            "work" => "Keep work moving forward.",
+            "personal" => "Make room for the things that matter.",
+            "shopping" => "Groceries and things to pick up.",
+            _ => "Organize related tasks in one focused list.",
+        };
+
+    protected override void OnInitialized()
+    {
+        listCatalog.Changed += HandleListsChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_restoreListOptionsFocus
+            && !_showRenameDialog
+            && !_showDeleteDialog)
+        {
+            _restoreListOptionsFocus = false;
+            if (_listOptionsMenu is not null)
+            {
+                await _listOptionsMenu.FocusTriggerAsync();
+            }
+        }
+
+        if (_restoreTaskHeadingFocus)
+        {
+            _restoreTaskHeadingFocus = false;
+            await _taskHeadingElement.FocusAsync();
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (IsCreateRoute)
+        {
+            _createOpenedFromRoute = true;
+            _showCreateDialog = true;
+        }
+    }
+
+    private void OpenCreateDialog()
+    {
+        _createOpenedFromRoute = false;
+        _showCreateDialog = true;
+    }
+
+    private Task CompleteCreateAsync(ListSummary list)
+    {
+        _showCreateDialog = false;
+        _createOpenedFromRoute = false;
+        navigationManager.NavigateTo(list.Href);
+        return Task.CompletedTask;
+    }
+
+    private async Task CancelCreateAsync()
+    {
+        _showCreateDialog = false;
+        if (_createOpenedFromRoute)
+        {
+            navigationManager.NavigateTo("/lists");
+        }
+
+        _createOpenedFromRoute = false;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void OpenRenameDialog(bool restoreListOptionsFocus)
+    {
+        _restoreListOptionsFocus = restoreListOptionsFocus;
+        _showRenameDialog = true;
+    }
+
+    private Task CompleteRenameAsync(ListSummary list)
+    {
+        _restoreListOptionsFocus = false;
+        _showRenameDialog = false;
+        navigationManager.NavigateTo(list.Href);
+        return Task.CompletedTask;
+    }
+
+    private async Task CancelRenameAsync()
+    {
+        _showRenameDialog = false;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void OpenDeleteDialog(bool restoreListOptionsFocus)
+    {
+        _restoreListOptionsFocus = restoreListOptionsFocus;
+        _showDeleteDialog = true;
+    }
+
+    private Task CompleteDeleteAsync(ListSummary list)
+    {
+        _restoreListOptionsFocus = false;
+        _showDeleteDialog = false;
+        navigationManager.NavigateTo("/lists");
+        return Task.CompletedTask;
+    }
+
+    private async Task CancelDeleteAsync()
+    {
+        _showDeleteDialog = false;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private Task ToggleTaskCompletionAsync(int taskId)
+    {
+        if (SelectedTask is null)
+        {
+            _restoreTaskHeadingFocus = true;
+        }
+
+        listCatalog.ToggleTaskCompletion(taskId);
+        return Task.CompletedTask;
+    }
+
+    private Task ToggleTaskImportanceAsync(int taskId)
+    {
+        listCatalog.ToggleTaskImportance(taskId);
+        return Task.CompletedTask;
+    }
+
+    private void OpenTask(int taskId) => _selectedTaskId = taskId;
+
+    private void CloseTask() => _selectedTaskId = null;
+
+    private void UpdateTask(TaskListItem task) => listCatalog.UpdateTask(task);
+
+    private void DeleteTask()
+    {
+        if (_selectedTaskId is not null)
+        {
+            listCatalog.DeleteTask(_selectedTaskId.Value);
+            _selectedTaskId = null;
+        }
+    }
+
+    private void ToggleCompleted() => _showCompleted = !_showCompleted;
+
+    private void StartAddTask()
+    {
+        _taskSaveError = null;
+        _showTaskAddedFeedback = false;
+        _isAddingTask = true;
+    }
+
+    private void CancelAddTask()
+    {
+        if (_isSavingTask)
+        {
+            return;
+        }
+
+        _taskSaveError = null;
+        _isAddingTask = false;
+    }
+
+    private async Task AddTaskAsync(string title)
+    {
+        if (_isSavingTask || SelectedList is null)
+        {
+            return;
+        }
+
+        _isSavingTask = true;
+        _taskSaveError = null;
+        await Task.Yield();
+
+        var task = listCatalog.AddTask(SelectedList.Id, title);
+        _isSavingTask = false;
+        _showTaskAddedFeedback = task is not null;
+        _isAddingTask = task is null;
+        if (task is null)
+        {
+            _taskSaveError = "The task could not be added.";
+        }
+    }
+
+    private void HandleListsChanged(object? sender, EventArgs eventArgs) =>
+        StateHasChanged();
+
+    public void Dispose()
+    {
+        listCatalog.Changed -= HandleListsChanged;
+    }
 }

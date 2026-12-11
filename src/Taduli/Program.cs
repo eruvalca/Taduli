@@ -8,6 +8,7 @@ using Taduli.Data;
 using Taduli.Features.Account;
 using Taduli.Features.DemoData;
 using Taduli.SharedKernel.DemoData;
+using Taduli.UI.Features.Lists;
 
 var builder = WebApplication.CreateBuilder(args);
 var isAutomatedTesting = string.Equals(
@@ -38,6 +39,7 @@ builder.Services.AddFluentUIComponents();
 
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddScoped<IDemoDataService, ServerDemoDataService>();
+builder.Services.AddScoped<ListCatalog>();
 builder.Services.AddScoped<IdentityRedirectManager>();
 builder.Services.AddScoped<AuthenticationStateProvider, IdentityRevalidatingAuthenticationStateProvider>();
 builder.Services.AddScoped<IAccountProvisioningService, AccountProvisioningService>();

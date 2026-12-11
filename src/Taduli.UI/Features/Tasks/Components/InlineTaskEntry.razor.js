@@ -44,6 +44,7 @@ export function sync(element, dotNetReference, isEditing, focusRetry) {
         element.addEventListener("focusout", focusoutListener);
         entry = { pointerListener, pointerEndListener, focusoutListener };
         listeners.set(element, entry);
+        focusInput(element);
     } else if (entry && !isEditing) {
         document.removeEventListener("pointerdown", entry.pointerListener, true);
         document.removeEventListener("pointerup", entry.pointerEndListener, true);
@@ -55,6 +56,12 @@ export function sync(element, dotNetReference, isEditing, focusRetry) {
     if (focusRetry) {
         element.querySelector("[data-inline-task-retry]")?.focus();
     }
+}
+
+function focusInput(element) {
+    const input = element.querySelector("#quick-add-title");
+    const target = input?.shadowRoot?.querySelector("input") ?? input;
+    target?.focus();
 }
 
 export function dispose(element) {

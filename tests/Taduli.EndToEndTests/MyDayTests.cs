@@ -71,10 +71,20 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
         var page = await browser.Context.NewPageAsync();
 
         await NavigateToAsync(page, "/");
+        await WaitForWebAssemblyCacheAsync(page);
+        await page.ReloadAsync(
+            new PageReloadOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
+        await page.Locator(".my-day[data-render-host='browser']")
+            .WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
         await page.Locator(".completed-toggle").ClickAsync();
         var completedTask = page.Locator(".task-row.is-completed")
             .Filter(new LocatorFilterOptions { HasText = "Plan the week" });
         var reopenButton = completedTask.Locator(".task-reopen-button");
+        await page.WaitForFunctionAsync(
+            "() => [...document.querySelectorAll('.task-row.is-completed')]" +
+            ".find(task => task.textContent.includes('Plan the week'))" +
+            "?.querySelector('.task-reopen-button')" +
+            "?.getAttributeNames().some(name => name.startsWith('_bl_')) ?? false");
         await reopenButton.FocusAsync();
         await reopenButton.PressAsync("Enter");
 
@@ -784,7 +794,9 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
         var page = await browser.Context.NewPageAsync();
 
         await NavigateToAsync(page, "/");
-        await page.ReloadAsync(new PageReloadOptions { WaitUntil = WaitUntilState.NetworkIdle });
+        await WaitForWebAssemblyCacheAsync(page);
+        await page.ReloadAsync(
+            new PageReloadOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
         var browserMyDay = page.Locator(
             ".my-day[data-render-host='browser'][data-date-source='restored']");
         await browserMyDay.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
@@ -842,8 +854,24 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
         return new BrowserSession(playwright, browser, context);
     }
 
-    private static Task<IResponse?> NavigateToAsync(IPage page, string url) =>
-        page.GotoAsync(url, new PageGotoOptions { WaitUntil = WaitUntilState.NetworkIdle });
+    private static async Task<IResponse?> NavigateToAsync(IPage page, string url)
+    {
+        var response = await page.GotoAsync(
+            url,
+            new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
+        await page.WaitForFunctionAsync(
+            "() => [...(document.querySelector('.my-day')?.querySelectorAll('*') ?? [])].some(element => " +
+            "element.getAttributeNames().some(name => name.startsWith('_bl_')))");
+        return response;
+    }
+
+    private static async Task WaitForWebAssemblyCacheAsync(IPage page)
+    {
+        await page.WaitForFunctionAsync(
+            "() => performance.getEntriesByType('resource').some(entry => " +
+            "entry.name.includes('/Taduli.Client.') && entry.name.endsWith('.wasm'))");
+        await page.WaitForTimeoutAsync(1_000);
+    }
 
     private sealed class BrowserSession(
         IPlaywright playwright,
