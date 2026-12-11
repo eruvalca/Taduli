@@ -1,15 +1,19 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 using Taduli.UI.Features.Tasks;
 
 namespace Taduli.UI.Features.Home.Pages;
 
-public sealed partial class Home(PersistentComponentState componentState) : IAsyncDisposable
+public sealed partial class Home(
+    PersistentComponentState componentState,
+    IJSRuntime jsRuntime) : IAsyncDisposable
 {
     private const string DateLabelPersistenceKey = "Taduli.MyDay.DateLabel";
 
     private readonly List<TaskListItem> _tasks = [];
     private readonly List<TaskListItem> _suggestions = [];
     private readonly TaskUndoState _taskUndoState = new();
+    private readonly HomeInterop _interop = new(jsRuntime);
     private PersistingComponentStateSubscription? _persistingSubscription;
     private ElementReference _taskHeadingElement;
     private int? _lastAddedSuggestionId;
@@ -58,7 +62,7 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
         if (_restoreFocusToTaskHeading)
         {
             _restoreFocusToTaskHeading = false;
-            await _taskHeadingElement.FocusAsync();
+            await _interop.FocusAfterRenderAsync(_taskHeadingElement);
         }
     }
 
@@ -364,7 +368,7 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
     public ValueTask DisposeAsync()
     {
         _persistingSubscription?.Dispose();
-        return ValueTask.CompletedTask;
+        return _interop.DisposeAsync();
     }
 
     private enum TaskSortOrder
