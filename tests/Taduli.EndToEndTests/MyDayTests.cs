@@ -65,6 +65,25 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
     }
 
     [Fact]
+    public async Task ReopeningTaskMovesFocusToTaskHeading()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/");
+        await page.Locator(".completed-toggle").ClickAsync();
+        var completedTask = page.Locator(".task-row.is-completed")
+            .Filter(new LocatorFilterOptions { HasText = "Plan the week" });
+        var reopenButton = completedTask.Locator(".task-reopen-button");
+        await reopenButton.FocusAsync();
+        await reopenButton.PressAsync("Enter");
+
+        var headingHasFocus = await page.Locator("[data-task-details-focus-fallback]")
+            .EvaluateAsync<bool>("element => element === document.activeElement");
+        headingHasFocus.ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task TaskDetailsCompletionAndDeletionCanBeUndone()
     {
         await using var browser = await OpenBrowserAsync();

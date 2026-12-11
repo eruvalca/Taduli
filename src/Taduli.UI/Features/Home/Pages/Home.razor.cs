@@ -151,7 +151,7 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
         _lastAddedSuggestionId = suggestion.Id;
     }
 
-    private Task ToggleTaskCompletionAsync(int taskId)
+    private async Task ToggleTaskCompletionAsync(int taskId)
     {
         var task = _tasks.FirstOrDefault(item => item.Id == taskId);
         if (task is not null)
@@ -159,9 +159,11 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
             var isCompleted = !task.IsCompleted;
             _taskUndoState.RecordCompletion(task, isCompleted);
             ReplaceTask(taskId, item => item with { IsCompleted = isCompleted });
+            if (SelectedTask is null)
+            {
+                await _taskHeadingElement.FocusAsync();
+            }
         }
-
-        return Task.CompletedTask;
     }
 
     private Task ToggleTaskImportanceAsync(int taskId)
