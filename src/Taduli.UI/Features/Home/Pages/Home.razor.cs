@@ -327,7 +327,7 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
 
     private async Task UndoTaskActionAsync()
     {
-        if (_taskUndoState.Undo(_tasks))
+        if (_taskUndoState.Undo(_tasks) && SelectedTask is null)
         {
             await _taskHeadingElement.FocusAsync();
         }

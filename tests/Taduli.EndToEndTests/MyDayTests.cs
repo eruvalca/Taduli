@@ -96,6 +96,30 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
     }
 
     [Fact]
+    public async Task MobileDrawerKeepsFocusAfterUndo()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+        await page.SetViewportSizeAsync(390, 844);
+
+        await NavigateToAsync(page, "/");
+        await page.Locator(".task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Review homepage concepts" })
+            .Locator(".task-open-button")
+            .ClickAsync();
+        await page.Locator(".task-details-drawer .task-complete-button").ClickAsync();
+        await page.Locator(".task-details-drawer .undo-feedback fluent-button").ClickAsync();
+        await page.Locator(".task-details-drawer .task-complete-button")
+            .GetByText("Mark complete", new LocatorGetByTextOptions { Exact = true })
+            .WaitForAsync();
+
+        var focusRemainsInDrawer = await page.EvaluateAsync<bool>(
+            "() => document.querySelector('.task-details-drawer')" +
+            "?.contains(document.activeElement) ?? false");
+        focusRemainsInDrawer.ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task CompletedDayDistinguishesFinishedTasksFromAnEmptyDay()
     {
         await using var browser = await OpenBrowserAsync();

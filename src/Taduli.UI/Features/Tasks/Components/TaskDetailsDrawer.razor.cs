@@ -15,6 +15,7 @@ public sealed partial class TaskDetailsDrawer(IJSRuntime jsRuntime) : IAsyncDisp
     private readonly Dictionary<int, string> _stepTitles = [];
     private ElementReference _drawerElement;
     private bool _isAddingStep;
+    private bool _restoreFocusAfterUndo;
     private string _newStepTitle = string.Empty;
     private string _taskTitle = string.Empty;
 
@@ -80,11 +81,22 @@ public sealed partial class TaskDetailsDrawer(IJSRuntime jsRuntime) : IAsyncDisp
         {
             await _interop.InitializeAsync(_drawerElement);
         }
+        else if (_restoreFocusAfterUndo)
+        {
+            _restoreFocusAfterUndo = false;
+            await _interop.FocusCompletionAsync(_drawerElement);
+        }
     }
 
     private Task CloseAsync() => OnClose.InvokeAsync();
 
     private Task DeleteAsync() => OnDelete.InvokeAsync(Item.Id);
+
+    private async Task UndoAsync()
+    {
+        _restoreFocusAfterUndo = true;
+        await OnUndo.InvokeAsync();
+    }
 
     private Task ToggleImportanceAsync() =>
         OnTaskChanged.InvokeAsync(Item with { IsImportant = !Item.IsImportant });
