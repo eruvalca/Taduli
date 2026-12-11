@@ -1,7 +1,5 @@
 using Microsoft.AspNetCore.Components;
-using Microsoft.FluentUI.AspNetCore.Components;
 using Taduli.UI.Features.Tasks;
-using Icons = Microsoft.FluentUI.AspNetCore.Components.Icons;
 
 namespace Taduli.UI.Features.Home.Pages;
 
@@ -11,6 +9,7 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
 
     private readonly List<TaskListItem> _tasks = [];
     private readonly List<TaskListItem> _suggestions = [];
+    private readonly TaskUndoState _taskUndoState = new();
     private PersistingComponentStateSubscription? _persistingSubscription;
     private ElementReference _taskHeadingElement;
     private int? _lastAddedSuggestionId;
@@ -32,8 +31,6 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
 
     private static string RenderHost => OperatingSystem.IsBrowser() ? "browser" : "server";
 
-    private string CompletedAriaExpanded => _showCompleted ? "true" : "false";
-
     private int CompletedCount => _tasks.Count(static task => task.IsCompleted);
 
     private bool UsesPlanningLayout { get; set; }
@@ -54,11 +51,6 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
 
     private string OpenTasksEmptyText =>
         _tasks.Count is 0 ? "No tasks yet." : "All tasks complete.";
-
-    private Icon CompletedDisclosureIcon =>
-        _showCompleted
-            ? new Icons.Regular.Size16.ChevronDown()
-            : new Icons.Regular.Size16.ChevronRight();
 
     protected override void OnInitialized()
     {
@@ -161,9 +153,14 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
 
     private Task ToggleTaskCompletionAsync(int taskId)
     {
-        ReplaceTask(
-            taskId,
-            static task => task with { IsCompleted = !task.IsCompleted });
+        var task = _tasks.FirstOrDefault(item => item.Id == taskId);
+        if (task is not null)
+        {
+            var isCompleted = !task.IsCompleted;
+            _taskUndoState.RecordCompletion(task, isCompleted);
+            ReplaceTask(taskId, item => item with { IsCompleted = isCompleted });
+        }
+
         return Task.CompletedTask;
     }
 
@@ -187,13 +184,27 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
 
     private void UpdateTask(TaskListItem updatedTask)
     {
+        var currentTask = _tasks.FirstOrDefault(task => task.Id == updatedTask.Id);
+        if (currentTask is not null
+            && currentTask.IsCompleted != updatedTask.IsCompleted)
+        {
+            _taskUndoState.RecordCompletion(currentTask, updatedTask.IsCompleted);
+        }
+
         ReplaceTask(updatedTask.Id, _ => updatedTask);
     }
 
     private void DeleteTask(int taskId)
     {
         ClearSuggestionUndo(taskId);
-        _tasks.RemoveAll(task => task.Id == taskId);
+        var position = _tasks.FindIndex(task => task.Id == taskId);
+        if (position < 0)
+        {
+            return;
+        }
+
+        _taskUndoState.RecordDeletion(_tasks[position], position);
+        _tasks.RemoveAt(position);
         _selectedTaskId = null;
     }
 
@@ -266,6 +277,7 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
             .Concat(_suggestions.Select(static task => task.Id))
             .DefaultIfEmpty()
             .Max() + 1;
+        _taskUndoState.Clear();
         _tasks.Add(new TaskListItem(nextId, title.Trim(), "Tasks", "Today"));
         _isSavingTask = false;
         _isAddingTask = false;
@@ -281,6 +293,7 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
         }
 
         _suggestions.Remove(suggestion);
+        _taskUndoState.Clear();
         _tasks.Add(suggestion);
         _lastAddedSuggestionId = suggestion.Id;
         return Task.CompletedTask;
@@ -308,6 +321,14 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
             _suggestions.Add(task);
             _suggestions.Sort(static (left, right) => left.Id.CompareTo(right.Id));
             _lastAddedSuggestionId = null;
+            await _taskHeadingElement.FocusAsync();
+        }
+    }
+
+    private async Task UndoTaskActionAsync()
+    {
+        if (_taskUndoState.Undo(_tasks))
+        {
             await _taskHeadingElement.FocusAsync();
         }
     }

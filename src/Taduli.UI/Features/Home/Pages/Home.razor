@@ -34,24 +34,15 @@
 
                     @if (CompletedCount > 0)
                     {
-                        <FluentButton Class="completed-toggle"
-                                      Appearance="ButtonAppearance.Outline"
-                                      IconStart="@CompletedDisclosureIcon"
-                                      aria-expanded="@CompletedAriaExpanded"
-                                      aria-controls="completed-tasks"
-                                      OnClick="ToggleCompleted">
-                            Completed (@CompletedCount)
-                        </FluentButton>
-
-                        <div id="completed-tasks" hidden="@(!_showCompleted)">
-                            <TaskList Items="@CompletedTasks"
-                                      OnToggleCompleted="ToggleTaskCompletionAsync"
-                                      OnToggleImportant="ToggleTaskImportanceAsync"
-                                      OnOpen="OpenTask" />
-                        </div>
+                        <CompletedTaskList Items="@CompletedTasks"
+                                           IsExpanded="@_showCompleted"
+                                           OnToggle="ToggleCompleted"
+                                           OnToggleCompleted="ToggleTaskCompletionAsync"
+                                           OnToggleImportant="ToggleTaskImportanceAsync"
+                                           OnOpen="OpenTask" />
                     }
                 </div>
-                @if (_lastAddedSuggestionId is not null)
+                @if (_lastAddedSuggestionId is not null && !_taskUndoState.CanUndo)
                 {
                     <div class="suggestion-feedback" role="status">
                         <span>Added to My Day</span>
@@ -100,21 +91,12 @@
                              OnSave="AddTaskAsync"
                              OnCancel="CancelAddTask" />
 
-            <FluentButton Class="completed-toggle"
-                          Appearance="ButtonAppearance.Outline"
-                          IconStart="@CompletedDisclosureIcon"
-                          aria-expanded="@CompletedAriaExpanded"
-                          aria-controls="completed-tasks"
-                          OnClick="ToggleCompleted">
-                Completed (@CompletedCount)
-            </FluentButton>
-
-            <div id="completed-tasks" hidden="@(!_showCompleted)">
-                <TaskList Items="@CompletedTasks"
-                          OnToggleCompleted="ToggleTaskCompletionAsync"
-                          OnToggleImportant="ToggleTaskImportanceAsync"
-                          OnOpen="OpenTask" />
-            </div>
+            <CompletedTaskList Items="@CompletedTasks"
+                               IsExpanded="@_showCompleted"
+                               OnToggle="ToggleCompleted"
+                               OnToggleCompleted="ToggleTaskCompletionAsync"
+                               OnToggleImportant="ToggleTaskImportanceAsync"
+                               OnOpen="OpenTask" />
         </section>
     }
 
@@ -125,5 +107,12 @@
                            OnTaskChanged="UpdateTask"
                            OnClose="CloseTask"
                            OnDelete="DeleteTask" />
+    }
+
+    @if (_taskUndoState.CanUndo)
+    {
+        <UndoFeedback Title="@_taskUndoState.FeedbackTitle"
+                      TaskTitle="@_taskUndoState.TaskTitle"
+                      OnUndo="UndoTaskActionAsync" />
     }
 </main>

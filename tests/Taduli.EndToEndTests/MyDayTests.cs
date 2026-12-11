@@ -29,6 +29,73 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
     }
 
     [Fact]
+    public async Task TaskRowCompletionAndReopenCanBeUndone()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/");
+        var openTask = page.Locator(".task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Review homepage concepts" });
+        await openTask.Locator("fluent-checkbox").ClickAsync();
+        await page.GetByText(
+            "Task completed",
+            new PageGetByTextOptions { Exact = true }).WaitForAsync();
+        await page.Locator(".undo-feedback fluent-button").ClickAsync();
+
+        await page.GetByText(
+            "2 of 6 complete",
+            new PageGetByTextOptions { Exact = true }).WaitForAsync();
+        await openTask.WaitForAsync();
+
+        await openTask.Locator("fluent-checkbox").ClickAsync();
+        await page.Locator(".completed-toggle").ClickAsync();
+        var completedTask = page.Locator(".task-row.is-completed")
+            .Filter(new LocatorFilterOptions { HasText = "Review homepage concepts" });
+        await completedTask.Locator(".task-reopen-button").ClickAsync();
+        await page.GetByText(
+            "Task reopened",
+            new PageGetByTextOptions { Exact = true }).WaitForAsync();
+        await openTask.WaitForAsync();
+
+        await page.Locator(".undo-feedback fluent-button").ClickAsync();
+        await page.GetByText(
+            "3 of 6 complete",
+            new PageGetByTextOptions { Exact = true }).WaitForAsync();
+    }
+
+    [Fact]
+    public async Task TaskDetailsCompletionAndDeletionCanBeUndone()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/");
+        var task = page.Locator(".task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Review homepage concepts" });
+        await task.Locator(".task-open-button").ClickAsync();
+        await page.Locator(".task-details-drawer .task-complete-button").ClickAsync();
+        await page.GetByText(
+            "Task completed",
+            new PageGetByTextOptions { Exact = true }).WaitForAsync();
+        await page.Locator(".undo-feedback fluent-button").ClickAsync();
+        await page.Locator(".task-details-drawer .task-complete-button")
+            .GetByText("Mark complete", new LocatorGetByTextOptions { Exact = true })
+            .WaitForAsync();
+
+        await page.Locator(".task-details-drawer .task-delete-button").ClickAsync();
+        await page.GetByText(
+            "Task deleted",
+            new PageGetByTextOptions { Exact = true }).WaitForAsync();
+        await task.WaitForAsync(
+            new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
+        await page.Locator(".undo-feedback fluent-button").ClickAsync();
+
+        await task.WaitForAsync();
+        await task.Locator(".importance-button.is-important").WaitForAsync();
+    }
+
+    [Fact]
     public async Task CompletedDayDistinguishesFinishedTasksFromAnEmptyDay()
     {
         await using var browser = await OpenBrowserAsync();

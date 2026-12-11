@@ -1,0 +1,13 @@
+<div class="undo-feedback" role="status" aria-live="polite">
+    <span class="undo-feedback-icon" aria-hidden="true">
+        <FluentIcon Value="@(new Icons.Regular.Size16.Checkmark())" />
+    </span>
+    <span class="undo-feedback-copy">
+        <strong>@Title</strong>
+        <span>@TaskTitle</span>
+    </span>
+    <FluentButton Appearance="ButtonAppearance.Transparent"
+                  OnClick="NotifyUndoAsync">
+        Undo
+    </FluentButton>
+</div>

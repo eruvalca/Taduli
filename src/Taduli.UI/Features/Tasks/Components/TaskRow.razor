@@ -19,6 +19,14 @@
                 </span>
             </span>
         </FluentButton>
+        @if (Item.IsCompleted)
+        {
+            <FluentButton Class="task-reopen-button"
+                          Appearance="ButtonAppearance.Transparent"
+                          OnClick="NotifyCompletionAsync">
+                Reopen
+            </FluentButton>
+        }
         <FluentButton Appearance="ButtonAppearance.Transparent"
                       IconOnly="true"
                       IconStart="@ImportanceIcon"
