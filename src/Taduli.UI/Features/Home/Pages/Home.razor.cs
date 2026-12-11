@@ -1,12 +1,14 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
+using Taduli.UI.Features.Lists;
 using Taduli.UI.Features.Tasks;
 
 namespace Taduli.UI.Features.Home.Pages;
 
 public sealed partial class Home(
     PersistentComponentState componentState,
-    IJSRuntime jsRuntime) : IAsyncDisposable
+    IJSRuntime jsRuntime,
+    ListCatalog listCatalog) : IAsyncDisposable
 {
     private const string DateLabelPersistenceKey = "Taduli.MyDay.DateLabel";
 
@@ -54,6 +56,9 @@ public sealed partial class Home(
     private TaskListItem? SelectedTask =>
         _tasks.FirstOrDefault(task => task.Id == _selectedTaskId);
 
+    private IReadOnlyList<string> AvailableListNames =>
+        listCatalog.Lists.Select(static list => list.Name).ToArray();
+
     private string OpenTasksEmptyText =>
         _tasks.Count is 0 ? "No tasks yet." : "All tasks complete.";
 
@@ -68,6 +73,8 @@ public sealed partial class Home(
 
     protected override void OnInitialized()
     {
+        listCatalog.Changed += HandleListsChanged;
+
         if (!componentState.TryTakeFromJson<string>(
                 DateLabelPersistenceKey,
                 out var persistedDateLabel)
@@ -365,8 +372,12 @@ public sealed partial class Home(
         return Task.CompletedTask;
     }
 
+    private void HandleListsChanged(object? sender, EventArgs eventArgs) =>
+        StateHasChanged();
+
     public ValueTask DisposeAsync()
     {
+        listCatalog.Changed -= HandleListsChanged;
         _persistingSubscription?.Dispose();
         return _interop.DisposeAsync();
     }

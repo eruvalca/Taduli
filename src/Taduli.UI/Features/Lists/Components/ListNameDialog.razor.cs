@@ -94,6 +94,11 @@ public sealed partial class ListNameDialog(ListCatalog listCatalog)
 
     private async Task HandleKeyDownAsync(KeyboardEventArgs args)
     {
+        if (args.IsComposing)
+        {
+            return;
+        }
+
         if (args.Key.Equals("Enter", StringComparison.OrdinalIgnoreCase))
         {
             await SaveAsync();

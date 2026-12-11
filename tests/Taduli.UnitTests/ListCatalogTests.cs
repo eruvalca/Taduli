@@ -45,6 +45,19 @@ public sealed class ListCatalogTests
     }
 
     [Fact]
+    public void CreateReservesTheCreateDialogRoute()
+    {
+        var catalog = new ListCatalog();
+
+        var result = catalog.Create("New");
+
+        result.Succeeded.ShouldBeTrue();
+        result.List.ShouldNotBeNull();
+        result.List.RouteName.ShouldBe("new-2");
+        catalog.FindByRouteName("new-2")?.Id.ShouldBe(result.List.Id);
+    }
+
+    [Fact]
     public void RenameUpdatesRouteAndExistingTaskListName()
     {
         var catalog = new ListCatalog();

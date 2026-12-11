@@ -279,9 +279,12 @@ public sealed class ListCatalog
         var baseRouteName = CreateRouteName(name);
         var routeName = baseRouteName;
         var suffix = 2;
-        while (_lists.Exists(list =>
-                   list.Id != excludedListId &&
-                   list.RouteName.Equals(routeName, StringComparison.OrdinalIgnoreCase)))
+        while (routeName.Equals("new", StringComparison.OrdinalIgnoreCase)
+               || _lists.Exists(list =>
+                   list.Id != excludedListId
+                   && list.RouteName.Equals(
+                       routeName,
+                       StringComparison.OrdinalIgnoreCase)))
         {
             routeName = $"{baseRouteName}-{suffix.ToString(CultureInfo.InvariantCulture)}";
             suffix++;

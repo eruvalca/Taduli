@@ -88,8 +88,25 @@ public sealed class ListManagementTests(AspireTestHostFixture fixture)
         await page.GotoAsync("/lists/shopping");
         await page.Locator(".mobile-list-options-trigger").ClickAsync();
         await page.Locator(".list-options-sheet").WaitForAsync();
-        await page.Locator(".list-options-sheet .mobile-list-sheet-action")
-            .Last.ClickAsync();
+        await page.WaitForFunctionAsync(
+            "() => document.activeElement === document.querySelector('.rename-list-action')");
+
+        await page.Keyboard.PressAsync("Shift+Tab");
+        var cancelFocused = await page.Locator(".mobile-list-sheet-action")
+            .Last.EvaluateAsync<bool>(
+                "element => element === document.activeElement");
+        cancelFocused.ShouldBeTrue();
+
+        await page.Keyboard.PressAsync("Escape");
+        await page.Locator(".list-options-sheet").WaitForAsync(
+            new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
+        await page.WaitForFunctionAsync(
+            "() => document.activeElement === document.querySelector('.mobile-list-options-trigger')");
+        var triggerFocused = await page.Locator(".mobile-list-options-trigger")
+            .EvaluateAsync<bool>(
+                "element => element === document.activeElement");
+        triggerFocused.ShouldBeTrue();
+
         await page.Locator(".mobile-list-options-trigger").ClickAsync();
         await page.Locator(".rename-list-action").ClickAsync();
 

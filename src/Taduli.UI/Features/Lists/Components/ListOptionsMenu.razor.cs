@@ -1,11 +1,16 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
 
 namespace Taduli.UI.Features.Lists.Components;
 
-public sealed partial class ListOptionsMenu
+public sealed partial class ListOptionsMenu(IJSRuntime jsRuntime) : IAsyncDisposable
 {
+    private readonly ListOptionsMenuInterop _interop = new(jsRuntime);
+    private ElementReference _rootElement;
     private bool _isSheetOpen;
+    private bool _wasSheetOpen;
+    private bool _restoreFocusAfterClose = true;
 
     [Parameter]
     [EditorRequired]
@@ -25,22 +30,46 @@ public sealed partial class ListOptionsMenu
 
     private string OptionsLabel => $"List options for {List.Name}";
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_isSheetOpen == _wasSheetOpen)
+        {
+            return;
+        }
+
+        _wasSheetOpen = _isSheetOpen;
+        await _interop.SyncAsync(
+            _rootElement,
+            _isSheetOpen,
+            _restoreFocusAfterClose);
+    }
+
     private Task NotifyRenameAsync() => OnRename.InvokeAsync();
 
     private Task NotifyDeleteAsync() => OnDelete.InvokeAsync();
 
-    private void OpenSheet() => _isSheetOpen = true;
+    private void OpenSheet()
+    {
+        _restoreFocusAfterClose = true;
+        _isSheetOpen = true;
+    }
 
-    private void CloseSheet() => _isSheetOpen = false;
+    private void CloseSheet()
+    {
+        _restoreFocusAfterClose = true;
+        _isSheetOpen = false;
+    }
 
     private async Task HandleRenameAsync()
     {
+        _restoreFocusAfterClose = false;
         _isSheetOpen = false;
         await NotifyRenameAsync();
     }
 
     private async Task HandleDeleteAsync()
     {
+        _restoreFocusAfterClose = false;
         _isSheetOpen = false;
         await NotifyDeleteAsync();
     }
@@ -54,4 +83,6 @@ public sealed partial class ListOptionsMenu
 
         return Task.CompletedTask;
     }
+
+    public ValueTask DisposeAsync() => _interop.DisposeAsync();
 }
