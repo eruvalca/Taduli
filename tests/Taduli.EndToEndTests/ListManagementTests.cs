@@ -37,7 +37,7 @@ public sealed class ListManagementTests(AspireTestHostFixture fixture)
             .FocusAsync();
         await page.Keyboard.PressAsync("Escape");
         await page.Locator("fluent-dialog.list-management-dialog")
-            .WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden });
+            .WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
 
         await page.Locator(".desktop-list-picker")
             .Locator(".new-list-button")
@@ -70,7 +70,7 @@ public sealed class ListManagementTests(AspireTestHostFixture fixture)
             .FocusAsync();
         await page.Keyboard.PressAsync("Escape");
         await page.Locator("fluent-dialog.list-management-dialog")
-            .WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden });
+            .WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
 
         await page.Locator(".list-options-desktop fluent-button")
             .Last.ClickAsync();
@@ -217,5 +217,50 @@ public sealed class ListManagementTests(AspireTestHostFixture fixture)
         await movedTask.WaitForAsync();
         var movedTaskVisible = await movedTask.IsVisibleAsync();
         movedTaskVisible.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task RenamedListRemainsValidForMyDaySuggestion()
+    {
+        using var discoveryClient = fixture.CreateHttpClient();
+        var baseUri = discoveryClient.BaseAddress.ShouldNotBeNull();
+
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(
+            new BrowserTypeLaunchOptions { Headless = true });
+        await using var context = await browser.NewContextAsync(
+            new BrowserNewContextOptions
+            {
+                BaseURL = baseUri.AbsoluteUri,
+                IgnoreHTTPSErrors = true,
+                ViewportSize = new ViewportSize { Width = 1440, Height = 900 },
+            });
+        var page = await context.NewPageAsync();
+
+        await page.GotoAsync("/lists/work");
+        await page.Locator(".list-options-desktop fluent-button")
+            .First.ClickAsync();
+        await page.Locator("#list-name input").FillAsync("Projects");
+        await page.Locator(".list-dialog-primary-action").ClickAsync();
+        await page.WaitForURLAsync("**/lists/projects");
+
+        await page.EvaluateAsync(
+            "() => { const link = document.createElement('a'); link.href = '/?state=fresh'; document.body.appendChild(link); link.click(); link.remove(); }");
+        await page.WaitForURLAsync("**/?state=fresh");
+        var suggestion = page.Locator(".suggestion-row")
+            .Filter(new LocatorFilterOptions { HasText = "Review homepage concepts" });
+        await suggestion.Locator("fluent-button").ClickAsync();
+
+        await page.GetByRole(
+                AriaRole.Link,
+                new PageGetByRoleOptions { Name = "Projects", Exact = true })
+            .ClickAsync();
+        await page.WaitForURLAsync("**/lists/projects");
+        await page.Locator(".list-task-section .task-row")
+            .Filter(new LocatorFilterOptions
+            {
+                HasText = "Review homepage concepts Projects · Overdue",
+            })
+            .WaitForAsync();
     }
 }

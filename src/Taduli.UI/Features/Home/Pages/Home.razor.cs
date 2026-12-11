@@ -136,26 +136,21 @@ public sealed partial class Home(
 
         _suggestions.AddRange(
         [
-            new TaskListItem(11, "Review homepage concepts", "Work", "Overdue"),
-            new TaskListItem(12, "Send revised scope", "Work", "Due today"),
-            new TaskListItem(13, "Outline Friday's project update", "Tasks", "From yesterday"),
-            new TaskListItem(14, "Book annual checkup", "Personal", "Important", IsImportant: true),
-            new TaskListItem(15, "Buy lemons", "Shopping", "Due soon"),
+            CreateSuggestion("Review homepage concepts", "Work", "Overdue"),
+            CreateSuggestion("Send revised scope", "Work", "Due today"),
+            CreateSuggestion("Outline Friday's project update", "Tasks", "From yesterday"),
+            CreateSuggestion(
+                "Book annual checkup",
+                "Personal",
+                "Important",
+                isImportant: true),
+            CreateSuggestion("Buy lemons", "Shopping", "Due soon"),
         ]);
     }
 
     private void AddSuggestionFromSeed(int index)
     {
-        if (_suggestions.Count <= index)
-        {
-            return;
-        }
-
-        var suggestion = _suggestions[index];
-        _suggestions.RemoveAt(index);
-        _tasks.Add(suggestion);
-        listCatalog.UpsertTask(suggestion);
-        _lastAddedSuggestionId = suggestion.Id;
+        AddSuggestionAt(index);
     }
 
     private Task ToggleTaskCompletionAsync(int taskId)
@@ -165,11 +160,12 @@ public sealed partial class Home(
         {
             var isCompleted = !task.IsCompleted;
             _taskUndoState.RecordCompletion(task, isCompleted);
-            listCatalog.UpdateTask(task with { IsCompleted = isCompleted });
             if (SelectedTask is null)
             {
                 _restoreFocusToTaskHeading = true;
             }
+
+            listCatalog.UpdateTask(task with { IsCompleted = isCompleted });
         }
 
         return Task.CompletedTask;
@@ -278,14 +274,28 @@ public sealed partial class Home(
             return;
         }
 
-        var nextId = listCatalog.GetTasks().Select(static task => task.Id)
-            .Concat(_suggestions.Select(static task => task.Id))
-            .DefaultIfEmpty()
-            .Max() + 1;
+        var defaultList = listCatalog.GetDefaultList();
+        if (defaultList is null)
+        {
+            _taskSaveError = "No list is available for this task.";
+            _isSavingTask = false;
+            return;
+        }
+
+        var task = new TaskListItem(
+            listCatalog.AllocateTaskId(),
+            title.Trim(),
+            defaultList.Name,
+            "Today");
+        if (!listCatalog.AddTask(task))
+        {
+            _taskSaveError = "The task could not be added.";
+            _isSavingTask = false;
+            return;
+        }
+
         _taskUndoState.Clear();
-        var task = new TaskListItem(nextId, title.Trim(), "Tasks", "Today");
         _tasks.Add(task);
-        listCatalog.UpsertTask(task);
         _isSavingTask = false;
         _isAddingTask = false;
         _showTaskAddedFeedback = true;
@@ -293,17 +303,17 @@ public sealed partial class Home(
 
     private Task AddSuggestionAsync(int suggestionId)
     {
-        var suggestion = _suggestions.FirstOrDefault(task => task.Id == suggestionId);
-        if (suggestion is null)
+        var suggestionIndex = _suggestions.FindIndex(task => task.Id == suggestionId);
+        if (suggestionIndex < 0)
         {
             return Task.CompletedTask;
         }
 
-        _suggestions.Remove(suggestion);
-        _taskUndoState.Clear();
-        _tasks.Add(suggestion);
-        listCatalog.UpsertTask(suggestion);
-        _lastAddedSuggestionId = suggestion.Id;
+        if (AddSuggestionAt(suggestionIndex))
+        {
+            _taskUndoState.Clear();
+        }
+
         return Task.CompletedTask;
     }
 
@@ -339,11 +349,19 @@ public sealed partial class Home(
         var tasksBeforeUndo = _tasks.ToDictionary(static task => task.Id);
         if (_taskUndoState.Undo(_tasks))
         {
-            foreach (var task in _tasks.Where(task =>
-                         !tasksBeforeUndo.TryGetValue(task.Id, out var previous)
-                         || previous != task))
+            var changedTasks = _tasks.Where(task =>
+                !tasksBeforeUndo.TryGetValue(task.Id, out var previous)
+                || previous != task).ToArray();
+            foreach (var task in changedTasks)
             {
-                listCatalog.UpsertTask(task);
+                if (listCatalog.FindTask(task.Id) is null)
+                {
+                    listCatalog.AddTask(task);
+                }
+                else
+                {
+                    listCatalog.UpdateTask(task);
+                }
             }
 
             if (SelectedTask is null)
@@ -383,6 +401,40 @@ public sealed partial class Home(
         }
 
         StateHasChanged();
+    }
+
+    private TaskListItem CreateSuggestion(
+        string title,
+        string preferredListName,
+        string dueLabel,
+        bool isImportant = false) =>
+        new(
+            listCatalog.AllocateTaskId(),
+            title,
+            listCatalog.ResolveListName(preferredListName),
+            dueLabel,
+            IsImportant: isImportant);
+
+    private bool AddSuggestionAt(int index)
+    {
+        if (index < 0 || index >= _suggestions.Count)
+        {
+            return false;
+        }
+
+        var suggestion = _suggestions[index] with
+        {
+            ListName = listCatalog.ResolveListName(_suggestions[index].ListName),
+        };
+        if (!listCatalog.AddTask(suggestion))
+        {
+            return false;
+        }
+
+        _suggestions.RemoveAt(index);
+        _tasks.Add(suggestion);
+        _lastAddedSuggestionId = suggestion.Id;
+        return true;
     }
 
     public ValueTask DisposeAsync()

@@ -1,4 +1,6 @@
+using System.Globalization;
 using Taduli.UI.Features.Lists;
+using Taduli.UI.Features.Tasks;
 
 namespace Taduli.UnitTests;
 
@@ -87,6 +89,59 @@ public sealed class ListCatalogTests
             movedTask => movedTask.Id == task.Id
                          && movedTask.ListName == "Reading");
         catalog.FindTask(task.Id)?.ListName.ShouldBe("Reading");
+    }
+
+    [Fact]
+    public void AllocatedTaskIdsStayDistinctFromInsertedTasks()
+    {
+        var catalog = new ListCatalog();
+        var list = catalog.GetDefaultList().ShouldNotBeNull();
+        var insertedIds = Enumerable.Range(0, 5)
+            .Select(_ => catalog.AllocateTaskId())
+            .ToArray();
+
+        foreach (var taskId in insertedIds)
+        {
+            catalog.AddTask(new TaskListItem(
+                taskId,
+                $"Suggestion {taskId.ToString(CultureInfo.InvariantCulture)}",
+                list.Name,
+                "Today")).ShouldBeTrue();
+        }
+
+        var next = catalog.AddTask(list.Id, "New task").ShouldNotBeNull();
+
+        next.Id.ShouldBeGreaterThan(insertedIds.Max());
+        catalog.GetTasks().Select(static task => task.Id).Distinct().Count()
+            .ShouldBe(catalog.GetTasks().Count);
+    }
+
+    [Fact]
+    public void AddTaskRejectsDuplicateIdWithoutOverwritingExistingTask()
+    {
+        var catalog = new ListCatalog();
+        var original = catalog.FindTask(1).ShouldNotBeNull();
+
+        catalog.AddTask(original with { Title = "Replacement" }).ShouldBeFalse();
+
+        catalog.FindTask(1)?.Title.ShouldBe(original.Title);
+    }
+
+    [Fact]
+    public void ResolveListNameTracksRenamesAndDeletedDefaultList()
+    {
+        var catalog = new ListCatalog();
+        var tasks = catalog.FindByRouteName("tasks").ShouldNotBeNull();
+
+        catalog.Rename(tasks.Id, "Inbox").Succeeded.ShouldBeTrue();
+
+        catalog.ResolveListName("Tasks").ShouldBe("Inbox");
+        catalog.GetDefaultList()?.Name.ShouldBe("Inbox");
+
+        catalog.Delete(tasks.Id).ShouldBeTrue();
+
+        catalog.ResolveListName("Tasks").ShouldBe("Work");
+        catalog.GetDefaultList()?.Name.ShouldBe("Work");
     }
 
     [Fact]

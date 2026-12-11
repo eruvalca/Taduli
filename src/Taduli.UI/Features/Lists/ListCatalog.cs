@@ -76,6 +76,17 @@ public sealed class ListCatalog
         new(9, "Coffee beans", "Shopping", "Today"),
     ];
 
+    private readonly Dictionary<string, Guid> _listIdsByAlias = new(
+        StringComparer.OrdinalIgnoreCase)
+    {
+        ["Tasks"] = _tasksListId,
+        ["Work"] = _workListId,
+        ["Personal"] = _personalListId,
+        ["Shopping"] = _shoppingListId,
+    };
+
+    private int _nextTaskId = 10;
+
     public event EventHandler? Changed;
 
     public IReadOnlyList<ListSummary> Lists =>
@@ -98,6 +109,7 @@ public sealed class ListCatalog
             OpenTaskCount: 0);
 
         _lists.Add(list);
+        _listIdsByAlias[trimmedName] = list.Id;
         NotifyChanged();
         return ListMutationResult.Success(GetSummary(list));
     }
@@ -124,6 +136,7 @@ public sealed class ListCatalog
         };
 
         _lists[index] = renamed;
+        _listIdsByAlias[trimmedName] = listId;
         for (var taskIndex = 0; taskIndex < _tasks.Count; taskIndex++)
         {
             if (_tasks[taskIndex].ListName.Equals(current.Name, StringComparison.OrdinalIgnoreCase))
@@ -145,6 +158,13 @@ public sealed class ListCatalog
         }
 
         var destination = _lists.First(candidate => candidate.Id != listId);
+        if (list.IsDefault)
+        {
+            var destinationIndex = _lists.IndexOf(destination);
+            destination = destination with { IsDefault = true };
+            _lists[destinationIndex] = destination;
+        }
+
         for (var taskIndex = 0; taskIndex < _tasks.Count; taskIndex++)
         {
             if (_tasks[taskIndex].ListName.Equals(list.Name, StringComparison.OrdinalIgnoreCase))
@@ -197,6 +217,39 @@ public sealed class ListCatalog
     public TaskListItem? FindTask(int taskId) =>
         _tasks.SingleOrDefault(task => task.Id == taskId);
 
+    public ListSummary? GetDefaultList()
+    {
+        var list = _lists.FirstOrDefault(static candidate => candidate.IsDefault)
+                   ?? _lists.FirstOrDefault();
+        return list is null ? null : GetSummary(list);
+    }
+
+    public string ResolveListName(string? preferredName)
+    {
+        if (!string.IsNullOrWhiteSpace(preferredName))
+        {
+            var directMatch = _lists.FirstOrDefault(
+                list => list.Name.Equals(preferredName, StringComparison.OrdinalIgnoreCase));
+            if (directMatch is not null)
+            {
+                return directMatch.Name;
+            }
+
+            if (_listIdsByAlias.TryGetValue(preferredName, out var listId))
+            {
+                var aliasedList = _lists.FirstOrDefault(list => list.Id == listId);
+                if (aliasedList is not null)
+                {
+                    return aliasedList.Name;
+                }
+            }
+        }
+
+        return GetDefaultList()?.Name ?? string.Empty;
+    }
+
+    public int AllocateTaskId() => _nextTaskId++;
+
     public TaskListItem? AddTask(Guid listId, string? title)
     {
         var list = _lists.SingleOrDefault(candidate => candidate.Id == listId);
@@ -206,11 +259,12 @@ public sealed class ListCatalog
             return null;
         }
 
-        var nextId = _tasks.Select(static task => task.Id).DefaultIfEmpty().Max() + 1;
-        var task = new TaskListItem(nextId, trimmedTitle, list.Name, "Today");
-        _tasks.Add(task);
-        NotifyChanged();
-        return task;
+        var task = new TaskListItem(
+            AllocateTaskId(),
+            trimmedTitle,
+            list.Name,
+            "Today");
+        return AddTask(task) ? task : null;
     }
 
     public bool ToggleTaskCompletion(int taskId)
@@ -227,42 +281,28 @@ public sealed class ListCatalog
             static task => task with { IsImportant = !task.IsImportant });
     }
 
-    public bool UpdateTask(TaskListItem updatedTask)
-    {
-        return UpsertTask(updatedTask, requireExisting: true);
-    }
-
-    public bool UpsertTask(TaskListItem task)
-    {
-        return UpsertTask(task, requireExisting: false);
-    }
-
-    private bool UpsertTask(TaskListItem task, bool requireExisting)
+    public bool AddTask(TaskListItem task)
     {
         ArgumentNullException.ThrowIfNull(task);
 
-        if (!_lists.Exists(
-                list => list.Name.Equals(task.ListName, StringComparison.OrdinalIgnoreCase)))
+        if (!IsExistingListName(task.ListName)
+            || _tasks.Exists(existing => existing.Id == task.Id))
         {
             return false;
         }
 
-        var index = _tasks.FindIndex(candidate => candidate.Id == task.Id);
-        if (index < 0)
-        {
-            if (requireExisting)
-            {
-                return false;
-            }
-
-            _tasks.Add(task);
-            NotifyChanged();
-            return true;
-        }
-
-        _tasks[index] = task;
+        _tasks.Add(task);
+        _nextTaskId = Math.Max(_nextTaskId, task.Id + 1);
         NotifyChanged();
         return true;
+    }
+
+    public bool UpdateTask(TaskListItem updatedTask)
+    {
+        ArgumentNullException.ThrowIfNull(updatedTask);
+
+        return IsExistingListName(updatedTask.ListName)
+               && ReplaceTask(updatedTask.Id, _ => updatedTask);
     }
 
     public bool DeleteTask(int taskId)
@@ -374,4 +414,8 @@ public sealed class ListCatalog
     }
 
     private void NotifyChanged() => Changed?.Invoke(this, EventArgs.Empty);
+
+    private bool IsExistingListName(string listName) =>
+        _lists.Exists(
+            list => list.Name.Equals(listName, StringComparison.OrdinalIgnoreCase));
 }
