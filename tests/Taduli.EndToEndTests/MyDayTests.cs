@@ -78,9 +78,9 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
         await reopenButton.FocusAsync();
         await reopenButton.PressAsync("Enter");
 
-        var headingHasFocus = await page.Locator("[data-task-details-focus-fallback]")
-            .EvaluateAsync<bool>("element => element === document.activeElement");
-        headingHasFocus.ShouldBeTrue();
+        await page.WaitForFunctionAsync(
+            "() => document.querySelector('[data-task-details-focus-fallback]')" +
+            " === document.activeElement");
     }
 
     [Fact]
