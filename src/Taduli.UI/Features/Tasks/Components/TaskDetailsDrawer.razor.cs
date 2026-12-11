@@ -15,7 +15,7 @@ public sealed partial class TaskDetailsDrawer(IJSRuntime jsRuntime) : IAsyncDisp
     private readonly Dictionary<int, string> _stepTitles = [];
     private ElementReference _drawerElement;
     private bool _isAddingStep;
-    private bool _restoreFocusAfterUndo;
+    private bool _restoreFocusToCompletion;
     private string _newStepTitle = string.Empty;
     private string _taskTitle = string.Empty;
 
@@ -81,9 +81,9 @@ public sealed partial class TaskDetailsDrawer(IJSRuntime jsRuntime) : IAsyncDisp
         {
             await _interop.InitializeAsync(_drawerElement);
         }
-        else if (_restoreFocusAfterUndo)
+        else if (_restoreFocusToCompletion)
         {
-            _restoreFocusAfterUndo = false;
+            _restoreFocusToCompletion = false;
             await _interop.FocusCompletionAsync(_drawerElement);
         }
     }
@@ -94,15 +94,19 @@ public sealed partial class TaskDetailsDrawer(IJSRuntime jsRuntime) : IAsyncDisp
 
     private async Task UndoAsync()
     {
-        _restoreFocusAfterUndo = true;
+        _restoreFocusToCompletion = true;
         await OnUndo.InvokeAsync();
     }
 
     private Task ToggleImportanceAsync() =>
         OnTaskChanged.InvokeAsync(Item with { IsImportant = !Item.IsImportant });
 
-    private Task ToggleCompletionAsync() =>
-        OnTaskChanged.InvokeAsync(Item with { IsCompleted = !Item.IsCompleted });
+    private async Task ToggleCompletionAsync()
+    {
+        _restoreFocusToCompletion = true;
+        await OnTaskChanged.InvokeAsync(
+            Item with { IsCompleted = !Item.IsCompleted });
+    }
 
     private Task UpdateTitleAsync(string title)
     {

@@ -97,10 +97,23 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
         await page.GetByText(
             "Task completed",
             new PageGetByTextOptions { Exact = true }).WaitForAsync();
+        await WaitForDrawerFocusAsync(page);
+
+        await page.Locator(".task-details-drawer .task-complete-button").ClickAsync();
+        await page.Locator(".task-details-drawer .task-complete-button")
+            .GetByText("Mark complete", new LocatorGetByTextOptions { Exact = true })
+            .WaitForAsync();
+        await WaitForDrawerFocusAsync(page);
+
+        await page.Locator(".task-details-drawer .task-complete-button").ClickAsync();
+        await page.GetByText(
+            "Task completed",
+            new PageGetByTextOptions { Exact = true }).WaitForAsync();
         await page.Locator(".undo-feedback fluent-button").ClickAsync();
         await page.Locator(".task-details-drawer .task-complete-button")
             .GetByText("Mark complete", new LocatorGetByTextOptions { Exact = true })
             .WaitForAsync();
+        await WaitForDrawerFocusAsync(page);
 
         await page.Locator(".task-details-drawer .task-delete-button").ClickAsync();
         await page.GetByText(
@@ -803,6 +816,11 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
 
         return new BrowserSession(playwright, browser, context);
     }
+
+    private static Task<IJSHandle> WaitForDrawerFocusAsync(IPage page) =>
+        page.WaitForFunctionAsync(
+            "() => document.querySelector('.task-details-drawer')" +
+            "?.contains(document.activeElement) ?? false");
 
     private async Task<BrowserSession> OpenTouchBrowserAsync()
     {

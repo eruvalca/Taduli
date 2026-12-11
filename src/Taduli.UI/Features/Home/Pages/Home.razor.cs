@@ -19,6 +19,7 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
     private bool _isSavingTask;
     private bool _showTaskAddedFeedback;
     private bool _showCompleted;
+    private bool _restoreFocusToTaskHeading;
     private bool _failNextSave;
     private string? _taskSaveError;
     [Parameter]
@@ -51,6 +52,15 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
 
     private string OpenTasksEmptyText =>
         _tasks.Count is 0 ? "No tasks yet." : "All tasks complete.";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_restoreFocusToTaskHeading)
+        {
+            _restoreFocusToTaskHeading = false;
+            await _taskHeadingElement.FocusAsync();
+        }
+    }
 
     protected override void OnInitialized()
     {
@@ -151,7 +161,7 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
         _lastAddedSuggestionId = suggestion.Id;
     }
 
-    private async Task ToggleTaskCompletionAsync(int taskId)
+    private Task ToggleTaskCompletionAsync(int taskId)
     {
         var task = _tasks.FirstOrDefault(item => item.Id == taskId);
         if (task is not null)
@@ -161,9 +171,11 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
             ReplaceTask(taskId, item => item with { IsCompleted = isCompleted });
             if (SelectedTask is null)
             {
-                await _taskHeadingElement.FocusAsync();
+                _restoreFocusToTaskHeading = true;
             }
         }
+
+        return Task.CompletedTask;
     }
 
     private Task ToggleTaskImportanceAsync(int taskId)
