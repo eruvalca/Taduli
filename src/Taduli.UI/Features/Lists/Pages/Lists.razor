@@ -16,7 +16,8 @@
                 <h1 id="list-title">@SelectedList.Name</h1>
                 <p>@ListDescription</p>
             </div>
-            <ListOptionsMenu List="@SelectedList"
+            <ListOptionsMenu @ref="_listOptionsMenu"
+                             List="@SelectedList"
                              OnRename="OpenRenameDialog"
                              OnDelete="OpenDeleteDialog" />
         </section>
@@ -26,7 +27,8 @@
                 <div class="task-heading-title">
                     <h2 id="list-tasks-title"
                         tabindex="-1"
-                        data-task-details-focus-fallback>Tasks</h2>
+                        data-task-details-focus-fallback
+                        @ref="_taskHeadingElement">Tasks</h2>
                     <span>@OpenTasks.Count</span>
                 </div>
             </div>

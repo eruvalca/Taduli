@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Taduli.UI.Features.Lists.Components;
 using Taduli.UI.Features.Tasks;
 
 namespace Taduli.UI.Features.Lists.Pages;
@@ -16,7 +17,11 @@ public sealed partial class Lists(
     private bool _showDeleteDialog;
     private bool _showRenameDialog;
     private bool _showTaskAddedFeedback;
+    private bool _restoreListOptionsFocus;
+    private bool _restoreTaskHeadingFocus;
     private string? _taskSaveError;
+    private ElementReference _taskHeadingElement;
+    private ListOptionsMenu? _listOptionsMenu;
 
     [Parameter]
     public string? ListName { get; set; }
@@ -68,6 +73,26 @@ public sealed partial class Lists(
         listCatalog.Changed += HandleListsChanged;
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_restoreListOptionsFocus
+            && !_showRenameDialog
+            && !_showDeleteDialog)
+        {
+            _restoreListOptionsFocus = false;
+            if (_listOptionsMenu is not null)
+            {
+                await _listOptionsMenu.FocusTriggerAsync();
+            }
+        }
+
+        if (_restoreTaskHeadingFocus)
+        {
+            _restoreTaskHeadingFocus = false;
+            await _taskHeadingElement.FocusAsync();
+        }
+    }
+
     protected override void OnParametersSet()
     {
         if (IsCreateRoute)
@@ -103,10 +128,15 @@ public sealed partial class Lists(
         await InvokeAsync(StateHasChanged);
     }
 
-    private void OpenRenameDialog() => _showRenameDialog = true;
+    private void OpenRenameDialog(bool restoreListOptionsFocus)
+    {
+        _restoreListOptionsFocus = restoreListOptionsFocus;
+        _showRenameDialog = true;
+    }
 
     private Task CompleteRenameAsync(ListSummary list)
     {
+        _restoreListOptionsFocus = false;
         _showRenameDialog = false;
         navigationManager.NavigateTo(list.Href);
         return Task.CompletedTask;
@@ -118,10 +148,15 @@ public sealed partial class Lists(
         await InvokeAsync(StateHasChanged);
     }
 
-    private void OpenDeleteDialog() => _showDeleteDialog = true;
+    private void OpenDeleteDialog(bool restoreListOptionsFocus)
+    {
+        _restoreListOptionsFocus = restoreListOptionsFocus;
+        _showDeleteDialog = true;
+    }
 
     private Task CompleteDeleteAsync(ListSummary list)
     {
+        _restoreListOptionsFocus = false;
         _showDeleteDialog = false;
         navigationManager.NavigateTo("/lists");
         return Task.CompletedTask;
@@ -135,6 +170,11 @@ public sealed partial class Lists(
 
     private Task ToggleTaskCompletionAsync(int taskId)
     {
+        if (SelectedTask is null)
+        {
+            _restoreTaskHeadingFocus = true;
+        }
+
         listCatalog.ToggleTaskCompletion(taskId);
         return Task.CompletedTask;
     }

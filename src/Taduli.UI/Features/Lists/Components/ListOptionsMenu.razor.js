@@ -123,6 +123,13 @@ export function sync(root, isOpen, restoreFocus) {
     }
 }
 
+export function focusTrigger(root) {
+    const trigger = root?.querySelector(".mobile-list-options-trigger");
+    if (trigger && isVisible(trigger)) {
+        focusElement(trigger);
+    }
+}
+
 export function dispose(root) {
     deactivate(root, false);
 }

@@ -44,6 +44,31 @@ internal sealed class ListOptionsMenuInterop(IJSRuntime jsRuntime) : IAsyncDispo
         }
     }
 
+    public async Task FocusTriggerAsync(ElementReference rootElement)
+    {
+        await _lifecycleLock.WaitAsync(CancellationToken.None);
+        try
+        {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            var module = await GetModuleAsync();
+            await module.InvokeVoidAsync(
+                "focusTrigger",
+                CancellationToken.None,
+                rootElement);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        finally
+        {
+            _lifecycleLock.Release();
+        }
+    }
+
     public async ValueTask DisposeAsync()
     {
         await _lifecycleLock.WaitAsync(CancellationToken.None);

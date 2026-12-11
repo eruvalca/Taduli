@@ -154,6 +154,13 @@ public sealed class ListManagementTests(AspireTestHostFixture fixture)
 
         await page.Locator(".mobile-list-options-trigger").ClickAsync();
         await page.Locator(".rename-list-action").ClickAsync();
+        await WaitForVisibleBlazorEventAsync(page, ".list-dialog-cancel-action");
+        await page.Locator(".list-dialog-cancel-action:visible").ClickAsync();
+        await page.WaitForFunctionAsync(
+            "() => document.activeElement === document.querySelector('.mobile-list-options-trigger')");
+
+        await page.Locator(".mobile-list-options-trigger").ClickAsync();
+        await page.Locator(".rename-list-action").ClickAsync();
 
         await WaitForVisibleBlazorEventAsync(page, ".list-dialog-primary-action");
         await FillListNameAsync(page, "Groceries");
@@ -176,6 +183,51 @@ public sealed class ListManagementTests(AspireTestHostFixture fixture)
         await heading.WaitForAsync();
         var headingStillVisible = await heading.IsVisibleAsync();
         headingStillVisible.ShouldBeTrue();
+        await page.WaitForFunctionAsync(
+            "() => document.activeElement === document.querySelector('.mobile-list-options-trigger')");
+    }
+
+    [Fact]
+    public async Task ListTaskCompletionAndReopenMoveFocusToTaskHeading()
+    {
+        using var discoveryClient = fixture.CreateHttpClient();
+        var baseUri = discoveryClient.BaseAddress.ShouldNotBeNull();
+
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(
+            new BrowserTypeLaunchOptions { Headless = true });
+        await using var context = await browser.NewContextAsync(
+            new BrowserNewContextOptions
+            {
+                BaseURL = baseUri.AbsoluteUri,
+                IgnoreHTTPSErrors = true,
+                ViewportSize = new ViewportSize { Width = 1440, Height = 900 },
+            });
+        var page = await context.NewPageAsync();
+
+        await NavigateToListAsync(page, "/lists/shopping");
+        var openTask = page.Locator(".list-task-section > .task-list .task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Oat milk" });
+        var taskCheckbox = openTask.Locator("fluent-checkbox");
+        await WaitForBlazorEventAsync(
+            page,
+            ".list-task-section > .task-list .task-row fluent-checkbox");
+        await taskCheckbox.ClickAsync();
+        await openTask.WaitForAsync(
+            new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
+
+        await page.WaitForFunctionAsync(
+            "() => document.activeElement === document.querySelector('#list-tasks-title')");
+
+        await page.Locator(".completed-toggle").ClickAsync();
+        var completedTask = page.Locator("#completed-tasks .task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Oat milk" });
+        await completedTask.Locator(".task-reopen-button").ClickAsync();
+        await completedTask.WaitForAsync(
+            new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
+
+        await page.WaitForFunctionAsync(
+            "() => document.activeElement === document.querySelector('#list-tasks-title')");
     }
 
     [Fact]

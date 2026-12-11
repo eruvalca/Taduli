@@ -23,10 +23,10 @@ public sealed partial class ListOptionsMenu(IJSRuntime jsRuntime) : IAsyncDispos
         OpenTaskCount: 0);
 
     [Parameter]
-    public EventCallback OnRename { get; set; }
+    public EventCallback<bool> OnRename { get; set; }
 
     [Parameter]
-    public EventCallback OnDelete { get; set; }
+    public EventCallback<bool> OnDelete { get; set; }
 
     private string OptionsLabel => $"List options for {List.Name}";
 
@@ -44,9 +44,9 @@ public sealed partial class ListOptionsMenu(IJSRuntime jsRuntime) : IAsyncDispos
             _restoreFocusAfterClose);
     }
 
-    private Task NotifyRenameAsync() => OnRename.InvokeAsync();
+    private Task NotifyDesktopRenameAsync() => OnRename.InvokeAsync(false);
 
-    private Task NotifyDeleteAsync() => OnDelete.InvokeAsync();
+    private Task NotifyDesktopDeleteAsync() => OnDelete.InvokeAsync(false);
 
     private void OpenSheet()
     {
@@ -64,14 +64,14 @@ public sealed partial class ListOptionsMenu(IJSRuntime jsRuntime) : IAsyncDispos
     {
         _restoreFocusAfterClose = false;
         _isSheetOpen = false;
-        await NotifyRenameAsync();
+        await OnRename.InvokeAsync(true);
     }
 
     private async Task HandleDeleteAsync()
     {
         _restoreFocusAfterClose = false;
         _isSheetOpen = false;
-        await NotifyDeleteAsync();
+        await OnDelete.InvokeAsync(true);
     }
 
     private Task HandleSheetKeyDownAsync(KeyboardEventArgs args)
@@ -85,4 +85,6 @@ public sealed partial class ListOptionsMenu(IJSRuntime jsRuntime) : IAsyncDispos
     }
 
     public ValueTask DisposeAsync() => _interop.DisposeAsync();
+
+    public Task FocusTriggerAsync() => _interop.FocusTriggerAsync(_rootElement);
 }
