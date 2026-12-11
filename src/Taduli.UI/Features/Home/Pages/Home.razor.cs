@@ -1,16 +1,19 @@
 using Microsoft.AspNetCore.Components;
-using Microsoft.FluentUI.AspNetCore.Components;
+using Microsoft.JSInterop;
 using Taduli.UI.Features.Tasks;
-using Icons = Microsoft.FluentUI.AspNetCore.Components.Icons;
 
 namespace Taduli.UI.Features.Home.Pages;
 
-public sealed partial class Home(PersistentComponentState componentState) : IAsyncDisposable
+public sealed partial class Home(
+    PersistentComponentState componentState,
+    IJSRuntime jsRuntime) : IAsyncDisposable
 {
     private const string DateLabelPersistenceKey = "Taduli.MyDay.DateLabel";
 
     private readonly List<TaskListItem> _tasks = [];
     private readonly List<TaskListItem> _suggestions = [];
+    private readonly TaskUndoState _taskUndoState = new();
+    private readonly HomeInterop _interop = new(jsRuntime);
     private PersistingComponentStateSubscription? _persistingSubscription;
     private ElementReference _taskHeadingElement;
     private int? _lastAddedSuggestionId;
@@ -20,6 +23,7 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
     private bool _isSavingTask;
     private bool _showTaskAddedFeedback;
     private bool _showCompleted;
+    private bool _restoreFocusToTaskHeading;
     private bool _failNextSave;
     private string? _taskSaveError;
     [Parameter]
@@ -31,8 +35,6 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
     private string DateSource { get; set; } = "generated";
 
     private static string RenderHost => OperatingSystem.IsBrowser() ? "browser" : "server";
-
-    private string CompletedAriaExpanded => _showCompleted ? "true" : "false";
 
     private int CompletedCount => _tasks.Count(static task => task.IsCompleted);
 
@@ -55,10 +57,14 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
     private string OpenTasksEmptyText =>
         _tasks.Count is 0 ? "No tasks yet." : "All tasks complete.";
 
-    private Icon CompletedDisclosureIcon =>
-        _showCompleted
-            ? new Icons.Regular.Size16.ChevronDown()
-            : new Icons.Regular.Size16.ChevronRight();
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_restoreFocusToTaskHeading)
+        {
+            _restoreFocusToTaskHeading = false;
+            await _interop.FocusAfterRenderAsync(_taskHeadingElement);
+        }
+    }
 
     protected override void OnInitialized()
     {
@@ -161,9 +167,18 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
 
     private Task ToggleTaskCompletionAsync(int taskId)
     {
-        ReplaceTask(
-            taskId,
-            static task => task with { IsCompleted = !task.IsCompleted });
+        var task = _tasks.FirstOrDefault(item => item.Id == taskId);
+        if (task is not null)
+        {
+            var isCompleted = !task.IsCompleted;
+            _taskUndoState.RecordCompletion(task, isCompleted);
+            ReplaceTask(taskId, item => item with { IsCompleted = isCompleted });
+            if (SelectedTask is null)
+            {
+                _restoreFocusToTaskHeading = true;
+            }
+        }
+
         return Task.CompletedTask;
     }
 
@@ -187,13 +202,27 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
 
     private void UpdateTask(TaskListItem updatedTask)
     {
+        var currentTask = _tasks.FirstOrDefault(task => task.Id == updatedTask.Id);
+        if (currentTask is not null
+            && currentTask.IsCompleted != updatedTask.IsCompleted)
+        {
+            _taskUndoState.RecordCompletion(currentTask, updatedTask.IsCompleted);
+        }
+
         ReplaceTask(updatedTask.Id, _ => updatedTask);
     }
 
     private void DeleteTask(int taskId)
     {
         ClearSuggestionUndo(taskId);
-        _tasks.RemoveAll(task => task.Id == taskId);
+        var position = _tasks.FindIndex(task => task.Id == taskId);
+        if (position < 0)
+        {
+            return;
+        }
+
+        _taskUndoState.RecordDeletion(_tasks[position], position);
+        _tasks.RemoveAt(position);
         _selectedTaskId = null;
     }
 
@@ -266,6 +295,7 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
             .Concat(_suggestions.Select(static task => task.Id))
             .DefaultIfEmpty()
             .Max() + 1;
+        _taskUndoState.Clear();
         _tasks.Add(new TaskListItem(nextId, title.Trim(), "Tasks", "Today"));
         _isSavingTask = false;
         _isAddingTask = false;
@@ -281,6 +311,7 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
         }
 
         _suggestions.Remove(suggestion);
+        _taskUndoState.Clear();
         _tasks.Add(suggestion);
         _lastAddedSuggestionId = suggestion.Id;
         return Task.CompletedTask;
@@ -312,6 +343,14 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
         }
     }
 
+    private async Task UndoTaskActionAsync()
+    {
+        if (_taskUndoState.Undo(_tasks) && SelectedTask is null)
+        {
+            await _taskHeadingElement.FocusAsync();
+        }
+    }
+
     private void ClearSuggestionUndo(int taskId)
     {
         if (_lastAddedSuggestionId == taskId)
@@ -329,7 +368,7 @@ public sealed partial class Home(PersistentComponentState componentState) : IAsy
     public ValueTask DisposeAsync()
     {
         _persistingSubscription?.Dispose();
-        return ValueTask.CompletedTask;
+        return _interop.DisposeAsync();
     }
 
     private enum TaskSortOrder

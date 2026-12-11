@@ -271,6 +271,13 @@
   text-decoration: line-through;
 }
 
+.task-row .task-reopen-button {
+  min-width: auto;
+  color: #6341ae;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
 .task-details {
   min-width: 0;
   flex: 1;

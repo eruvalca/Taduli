@@ -166,6 +166,17 @@ export function dispose(element) {
     });
 }
 
+export function focusCompletion(element) {
+    if (!element.isConnected) {
+        return;
+    }
+
+    const action = element.querySelector(".task-complete-button");
+    if (action) {
+        focusElement(action);
+    }
+}
+
 function deactivate(state) {
     document.removeEventListener("keydown", state.onKeyDown, true);
     document.removeEventListener("focusin", state.onFocusIn, true);

@@ -217,6 +217,16 @@
     flex: 1 1 auto;
 }
 
+.task-details-drawer ::deep .undo-feedback.task-details-undo {
+    position: static;
+    z-index: auto;
+    right: auto;
+    bottom: auto;
+    width: auto;
+    flex: 0 0 auto;
+    margin: 0 1.5rem 1rem;
+}
+
 .task-details-content ::deep fluent-text-input,
 .task-details-content ::deep fluent-select,
 .task-details-content ::deep fluent-text-area {
@@ -259,5 +269,9 @@
 
     .task-details-actions {
         padding: 1rem 1.25rem;
+    }
+
+    .task-details-drawer ::deep .undo-feedback.task-details-undo {
+        margin: 0 1.25rem 1rem;
     }
 }

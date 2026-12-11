@@ -15,6 +15,7 @@ public sealed partial class TaskDetailsDrawer(IJSRuntime jsRuntime) : IAsyncDisp
     private readonly Dictionary<int, string> _stepTitles = [];
     private ElementReference _drawerElement;
     private bool _isAddingStep;
+    private bool _restoreFocusToCompletion;
     private string _newStepTitle = string.Empty;
     private string _taskTitle = string.Empty;
 
@@ -31,6 +32,18 @@ public sealed partial class TaskDetailsDrawer(IJSRuntime jsRuntime) : IAsyncDisp
 
     [Parameter]
     public EventCallback<int> OnDelete { get; set; }
+
+    [Parameter]
+    public bool ShowUndo { get; set; }
+
+    [Parameter]
+    public string UndoFeedbackTitle { get; set; } = string.Empty;
+
+    [Parameter]
+    public string UndoTaskTitle { get; set; } = string.Empty;
+
+    [Parameter]
+    public EventCallback OnUndo { get; set; }
 
     private string StatusLabel => Item.IsCompleted ? "Completed" : "Open";
 
@@ -68,17 +81,32 @@ public sealed partial class TaskDetailsDrawer(IJSRuntime jsRuntime) : IAsyncDisp
         {
             await _interop.InitializeAsync(_drawerElement);
         }
+        else if (_restoreFocusToCompletion)
+        {
+            _restoreFocusToCompletion = false;
+            await _interop.FocusCompletionAsync(_drawerElement);
+        }
     }
 
     private Task CloseAsync() => OnClose.InvokeAsync();
 
     private Task DeleteAsync() => OnDelete.InvokeAsync(Item.Id);
 
+    private async Task UndoAsync()
+    {
+        _restoreFocusToCompletion = true;
+        await OnUndo.InvokeAsync();
+    }
+
     private Task ToggleImportanceAsync() =>
         OnTaskChanged.InvokeAsync(Item with { IsImportant = !Item.IsImportant });
 
-    private Task ToggleCompletionAsync() =>
-        OnTaskChanged.InvokeAsync(Item with { IsCompleted = !Item.IsCompleted });
+    private async Task ToggleCompletionAsync()
+    {
+        _restoreFocusToCompletion = true;
+        await OnTaskChanged.InvokeAsync(
+            Item with { IsCompleted = !Item.IsCompleted });
+    }
 
     private Task UpdateTitleAsync(string title)
     {

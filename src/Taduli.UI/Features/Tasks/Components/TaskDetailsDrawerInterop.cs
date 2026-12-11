@@ -39,6 +39,31 @@ internal sealed class TaskDetailsDrawerInterop(IJSRuntime jsRuntime) : IAsyncDis
         }
     }
 
+    public async Task FocusCompletionAsync(ElementReference element)
+    {
+        await _lifecycleLock.WaitAsync(CancellationToken.None);
+        try
+        {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            var module = await GetModuleAsync();
+            await module.InvokeVoidAsync(
+                "focusCompletion",
+                CancellationToken.None,
+                element);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        finally
+        {
+            _lifecycleLock.Release();
+        }
+    }
+
     public async ValueTask DisposeAsync()
     {
         await _lifecycleLock.WaitAsync(CancellationToken.None);

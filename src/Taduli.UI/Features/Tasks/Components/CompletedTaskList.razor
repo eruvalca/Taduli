@@ -1,0 +1,23 @@
+<div class="completed-task-list">
+    <div class="completed-task-list-heading">
+        <FluentButton Class="completed-toggle"
+                      Appearance="ButtonAppearance.Outline"
+                      IconStart="@CompletedDisclosureIcon"
+                      aria-expanded="@AriaExpanded"
+                      aria-controls="completed-tasks"
+                      OnClick="NotifyToggleAsync">
+            Completed (@Items.Count)
+        </FluentButton>
+        @if (IsExpanded)
+        {
+            <span class="completed-reopen-hint">Uncheck to reopen a task</span>
+        }
+    </div>
+
+    <div id="completed-tasks" hidden="@(!IsExpanded)">
+        <TaskList Items="@Items"
+                  OnToggleCompleted="@OnToggleCompleted"
+                  OnToggleImportant="@OnToggleImportant"
+                  OnOpen="@OnOpen" />
+    </div>
+</div>
