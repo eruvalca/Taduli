@@ -41,7 +41,7 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
         await page.GetByText(
             "Task completed",
             new PageGetByTextOptions { Exact = true }).WaitForAsync();
-        await page.Locator(".task-details-drawer .undo-feedback fluent-button").ClickAsync();
+        await page.Locator(".my-day > .undo-feedback fluent-button").ClickAsync();
 
         await page.GetByText(
             "2 of 6 complete",
@@ -58,7 +58,7 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
             new PageGetByTextOptions { Exact = true }).WaitForAsync();
         await openTask.WaitForAsync();
 
-        await page.Locator(".undo-feedback fluent-button").ClickAsync();
+        await page.Locator(".task-details-drawer .undo-feedback fluent-button").ClickAsync();
         await page.GetByText(
             "3 of 6 complete",
             new PageGetByTextOptions { Exact = true }).WaitForAsync();
