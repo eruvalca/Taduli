@@ -106,10 +106,14 @@
                            Item="@SelectedTask"
                            OnTaskChanged="UpdateTask"
                            OnClose="CloseTask"
-                           OnDelete="DeleteTask" />
+                           OnDelete="DeleteTask"
+                           ShowUndo="@_taskUndoState.CanUndo"
+                           UndoFeedbackTitle="@_taskUndoState.FeedbackTitle"
+                           UndoTaskTitle="@_taskUndoState.TaskTitle"
+                           OnUndo="UndoTaskActionAsync" />
     }
 
-    @if (_taskUndoState.CanUndo)
+    @if (_taskUndoState.CanUndo && SelectedTask is null)
     {
         <UndoFeedback Title="@_taskUndoState.FeedbackTitle"
                       TaskTitle="@_taskUndoState.TaskTitle"

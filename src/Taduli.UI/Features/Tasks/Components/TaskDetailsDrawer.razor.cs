@@ -32,6 +32,18 @@ public sealed partial class TaskDetailsDrawer(IJSRuntime jsRuntime) : IAsyncDisp
     [Parameter]
     public EventCallback<int> OnDelete { get; set; }
 
+    [Parameter]
+    public bool ShowUndo { get; set; }
+
+    [Parameter]
+    public string UndoFeedbackTitle { get; set; } = string.Empty;
+
+    [Parameter]
+    public string UndoTaskTitle { get; set; } = string.Empty;
+
+    [Parameter]
+    public EventCallback OnUndo { get; set; }
+
     private string StatusLabel => Item.IsCompleted ? "Completed" : "Open";
 
     private string CompletionButtonLabel =>

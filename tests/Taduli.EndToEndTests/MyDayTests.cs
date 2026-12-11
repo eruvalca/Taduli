@@ -41,7 +41,7 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
         await page.GetByText(
             "Task completed",
             new PageGetByTextOptions { Exact = true }).WaitForAsync();
-        await page.Locator(".undo-feedback fluent-button").ClickAsync();
+        await page.Locator(".task-details-drawer .undo-feedback fluent-button").ClickAsync();
 
         await page.GetByText(
             "2 of 6 complete",
@@ -89,7 +89,7 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
             new PageGetByTextOptions { Exact = true }).WaitForAsync();
         await task.WaitForAsync(
             new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
-        await page.Locator(".undo-feedback fluent-button").ClickAsync();
+        await page.Locator(".my-day > .undo-feedback fluent-button").ClickAsync();
 
         await task.WaitForAsync();
         await task.Locator(".importance-button.is-important").WaitForAsync();
@@ -187,9 +187,14 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
             .Filter(new LocatorFilterOptions { HasText = "Review homepage concepts" });
         await addedTask.Locator(".importance-button").ClickAsync();
         await addedTask.Locator("fluent-checkbox").ClickAsync();
+        await page.Locator(".undo-feedback fluent-button").ClickAsync();
         await page.Locator(".suggestion-feedback fluent-button").ClickAsync();
         await reviewSuggestion.Locator("fluent-button").ClickAsync();
 
+        await page.Locator(".task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Review homepage concepts" })
+            .Locator("fluent-checkbox")
+            .ClickAsync();
         await page.Locator(".today-plan-card .completed-toggle").ClickAsync();
         var restoredTask = page.Locator(".task-row.is-completed")
             .Filter(new LocatorFilterOptions { HasText = "Review homepage concepts" });

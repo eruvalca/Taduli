@@ -151,6 +151,14 @@
             </div>
         </div>
 
+        @if (ShowUndo)
+        {
+            <UndoFeedback Class="task-details-undo"
+                          Title="@UndoFeedbackTitle"
+                          TaskTitle="@UndoTaskTitle"
+                          OnUndo="@OnUndo" />
+        }
+
         <footer class="task-details-actions">
             <FluentButton Class="task-delete-button"
                           Appearance="ButtonAppearance.Transparent"

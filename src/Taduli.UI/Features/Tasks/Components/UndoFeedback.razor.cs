@@ -15,5 +15,13 @@ public sealed partial class UndoFeedback
     [Parameter]
     public EventCallback OnUndo { get; set; }
 
+    [Parameter]
+    public string Class { get; set; } = string.Empty;
+
+    private string RootClass =>
+        string.IsNullOrWhiteSpace(Class)
+            ? "undo-feedback"
+            : $"undo-feedback {Class}";
+
     private Task NotifyUndoAsync() => OnUndo.InvokeAsync();
 }
