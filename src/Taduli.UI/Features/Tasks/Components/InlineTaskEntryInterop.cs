@@ -11,6 +11,8 @@ internal sealed class InlineTaskEntryInterop(IJSRuntime jsRuntime) : IAsyncDispo
     private const string SyncMethod = "sync";
     private const string DisposeMethod = "dispose";
 
+    private readonly SemaphoreSlim _lifecycleLock = new(1, 1);
+    private bool _isDisposed;
     private IJSObjectReference? _module;
     private ElementReference? _element;
 
@@ -20,8 +22,14 @@ internal sealed class InlineTaskEntryInterop(IJSRuntime jsRuntime) : IAsyncDispo
         bool isEditing,
         bool focusRetry)
     {
+        await _lifecycleLock.WaitAsync(CancellationToken.None);
         try
         {
+            if (_isDisposed)
+            {
+                return;
+            }
+
             _element = element;
             var module = await GetModuleAsync();
             await module.InvokeVoidAsync(
@@ -35,12 +43,18 @@ internal sealed class InlineTaskEntryInterop(IJSRuntime jsRuntime) : IAsyncDispo
         catch (JSDisconnectedException)
         {
         }
+        finally
+        {
+            _lifecycleLock.Release();
+        }
     }
 
     public async ValueTask DisposeAsync()
     {
+        await _lifecycleLock.WaitAsync(CancellationToken.None);
         try
         {
+            _isDisposed = true;
             if (_module is not null)
             {
                 if (_element is ElementReference element)
@@ -56,6 +70,11 @@ internal sealed class InlineTaskEntryInterop(IJSRuntime jsRuntime) : IAsyncDispo
         }
         catch (JSDisconnectedException)
         {
+        }
+        finally
+        {
+            _lifecycleLock.Release();
+            _lifecycleLock.Dispose();
         }
     }
 

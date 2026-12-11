@@ -11,7 +11,6 @@ public sealed partial class Home(
     ListCatalog listCatalog) : IAsyncDisposable
 {
     private const string DateLabelPersistenceKey = "Taduli.MyDay.DateLabel";
-    private static readonly int[] _defaultMyDayTaskIds = [1, 2, 3, 4, 5, 6];
 
     private readonly List<TaskListItem> _tasks = [];
     private readonly List<TaskListItem> _suggestions = [];
@@ -59,6 +58,9 @@ public sealed partial class Home(
 
     private IReadOnlyList<string> AvailableListNames =>
         listCatalog.Lists.Select(static list => list.Name).ToArray();
+
+    private string DefaultListName =>
+        listCatalog.GetDefaultList()?.Name ?? "Tasks";
 
     private string OpenTasksEmptyText =>
         _tasks.Count is 0 ? "No tasks yet." : "All tasks complete.";
@@ -108,10 +110,7 @@ public sealed partial class Home(
         }
         else
         {
-            _tasks.AddRange(
-                listCatalog.GetTasks()
-                    .Where(static task => _defaultMyDayTaskIds.Contains(task.Id))
-                    .OrderBy(static task => Array.IndexOf(_defaultMyDayTaskIds, task.Id)));
+            _tasks.AddRange(listCatalog.GetMyDayTasks());
         }
     }
 
@@ -287,7 +286,7 @@ public sealed partial class Home(
             title.Trim(),
             defaultList.Name,
             "Today");
-        if (!listCatalog.AddTask(task))
+        if (!listCatalog.AddMyDayTask(task))
         {
             _taskSaveError = "The task could not be added.";
             _isSavingTask = false;
@@ -356,7 +355,7 @@ public sealed partial class Home(
             {
                 if (listCatalog.FindTask(task.Id) is null)
                 {
-                    listCatalog.AddTask(task);
+                    listCatalog.AddMyDayTask(task);
                 }
                 else
                 {
@@ -426,7 +425,7 @@ public sealed partial class Home(
         {
             ListName = listCatalog.ResolveListName(_suggestions[index].ListName),
         };
-        if (!listCatalog.AddTask(suggestion))
+        if (!listCatalog.AddMyDayTask(suggestion))
         {
             return false;
         }

@@ -128,6 +128,24 @@ public sealed class ListCatalogTests
     }
 
     [Fact]
+    public void MyDayTasksRetainMembershipAcrossListNavigation()
+    {
+        var catalog = new ListCatalog();
+        var tasks = catalog.FindByRouteName("tasks").ShouldNotBeNull();
+        var taskId = catalog.AllocateTaskId();
+        var task = new TaskListItem(taskId, "Persisted task", tasks.Name, "Today");
+
+        catalog.AddMyDayTask(task).ShouldBeTrue();
+
+        catalog.GetMyDayTasks().ShouldContain(task);
+        catalog.GetTasks(tasks.Id).ShouldContain(task);
+
+        catalog.DeleteTask(taskId).ShouldBeTrue();
+        catalog.GetMyDayTasks().ShouldNotContain(
+            candidate => candidate.Id == taskId);
+    }
+
+    [Fact]
     public void ResolveListNameTracksRenamesAndDeletedDefaultList()
     {
         var catalog = new ListCatalog();

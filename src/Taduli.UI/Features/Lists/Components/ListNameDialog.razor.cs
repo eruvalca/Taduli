@@ -95,18 +95,10 @@ public sealed partial class ListNameDialog(
             return;
         }
 
-        await HideAsync();
         await OnCompleted.InvokeAsync(list);
     }
 
-    private async Task CancelAsync()
-    {
-        await OnCancel.InvokeAsync();
-        if (_dialog is not null)
-        {
-            await _dialog.HideAsync();
-        }
-    }
+    private Task CancelAsync() => OnCancel.InvokeAsync();
 
     private async Task HandleInputKeyDownAsync(KeyboardEventArgs args)
     {
@@ -125,14 +117,6 @@ public sealed partial class ListNameDialog(
     public Task CancelFromEscapeAsync() => CancelAsync();
 
     private void ClearError() => _error = null;
-
-    private async Task HideAsync()
-    {
-        if (_dialog is not null)
-        {
-            await _dialog.HideAsync();
-        }
-    }
 
     public async ValueTask DisposeAsync()
     {

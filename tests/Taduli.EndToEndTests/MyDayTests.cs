@@ -865,10 +865,13 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
         return response;
     }
 
-    private static Task<IJSHandle> WaitForWebAssemblyCacheAsync(IPage page) =>
-        page.WaitForFunctionAsync(
+    private static async Task WaitForWebAssemblyCacheAsync(IPage page)
+    {
+        await page.WaitForFunctionAsync(
             "() => performance.getEntriesByType('resource').some(entry => " +
             "entry.name.includes('/Taduli.Client.') && entry.name.endsWith('.wasm'))");
+        await page.WaitForTimeoutAsync(1_000);
+    }
 
     private sealed class BrowserSession(
         IPlaywright playwright,

@@ -75,29 +75,13 @@ public sealed partial class ListDeleteDialog(
             return;
         }
 
-        await HideAsync();
         await OnCompleted.InvokeAsync(List);
     }
 
-    private async Task CancelAsync()
-    {
-        await OnCancel.InvokeAsync();
-        if (_dialog is not null)
-        {
-            await _dialog.HideAsync();
-        }
-    }
+    private Task CancelAsync() => OnCancel.InvokeAsync();
 
     [JSInvokable]
     public Task CancelFromEscapeAsync() => CancelAsync();
-
-    private async Task HideAsync()
-    {
-        if (_dialog is not null)
-        {
-            await _dialog.HideAsync();
-        }
-    }
 
     public async ValueTask DisposeAsync()
     {

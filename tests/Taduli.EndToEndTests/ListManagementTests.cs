@@ -24,7 +24,10 @@ public sealed class ListManagementTests(AspireTestHostFixture fixture)
             });
         var page = await context.NewPageAsync();
 
-        await page.GotoAsync("/lists");
+        await NavigateToListAsync(page, "/lists");
+        await WaitForBlazorEventAsync(
+            page,
+            ".desktop-list-picker .new-list-button");
         await page.Locator(".desktop-list-picker")
             .Locator(".new-list-button")
             .ClickAsync();
@@ -33,20 +36,21 @@ public sealed class ListManagementTests(AspireTestHostFixture fixture)
                 AriaRole.Heading,
                 new PageGetByRoleOptions { Name = "Create a list", Exact = true })
             .WaitForAsync();
-        await page.Locator("fluent-dialog.list-management-dialog .list-dialog-cancel-action")
-            .FocusAsync();
+        await WaitForVisibleBlazorEventAsync(page, ".list-dialog-cancel-action");
+        await page.Locator(".list-dialog-cancel-action:visible").FocusAsync();
         await page.Keyboard.PressAsync("Escape");
-        await page.Locator("fluent-dialog.list-management-dialog")
-            .WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
+        await page.Locator(".list-management-dialog-scope")
+            .WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden });
 
         await page.Locator(".desktop-list-picker")
             .Locator(".new-list-button")
             .ClickAsync();
-        await page.Locator("#list-name input").FillAsync("Reading");
-        await page.Locator("fluent-dialog.list-management-dialog .list-dialog-primary-action")
-            .ClickAsync();
+        await WaitForVisibleBlazorEventAsync(page, ".list-dialog-primary-action");
+        await FillListNameAsync(page, "Reading");
+        await page.Locator(".list-dialog-primary-action:visible").ClickAsync();
 
         await page.WaitForURLAsync("**/lists/reading");
+        await WaitForListPageAsync(page);
         var createdListVisible = await page.Locator("#main-menu")
             .GetByText("Reading", new LocatorGetByTextOptions { Exact = true })
             .IsVisibleAsync();
@@ -54,30 +58,43 @@ public sealed class ListManagementTests(AspireTestHostFixture fixture)
 
         await page.Locator(".list-options-desktop fluent-button")
             .First.ClickAsync();
-        await page.Locator("#list-name input").FillAsync("Book notes");
-        await page.Locator("fluent-dialog.list-management-dialog .list-dialog-primary-action")
-            .ClickAsync();
+        await WaitForVisibleBlazorEventAsync(page, ".list-dialog-primary-action");
+        await FillListNameAsync(page, "Book notes");
+        await page.Locator(".list-dialog-primary-action:visible").ClickAsync();
 
         await page.WaitForURLAsync("**/lists/book-notes");
+        await WaitForListPageAsync(page);
         var renamedListVisible = await page.Locator("#main-menu")
             .GetByText("Book notes", new LocatorGetByTextOptions { Exact = true })
             .IsVisibleAsync();
         renamedListVisible.ShouldBeTrue();
 
-        await page.Locator(".list-options-desktop fluent-button")
-            .Last.ClickAsync();
-        await page.Locator("fluent-dialog.list-management-dialog .list-delete-button")
-            .FocusAsync();
-        await page.Keyboard.PressAsync("Escape");
-        await page.Locator("fluent-dialog.list-management-dialog")
-            .WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
-
-        await page.Locator(".list-options-desktop fluent-button")
-            .Last.ClickAsync();
-        await page.Locator("fluent-dialog.list-management-dialog .list-delete-button")
+        await page.Locator(".add-task").ClickAsync();
+        await page.GetByText(
+                "Saves to Book notes.",
+                new PageGetByTextOptions { Exact = true })
+            .WaitForAsync();
+        await page.Locator(".inline-task-entry__row fluent-button[aria-label='Cancel task entry']")
             .ClickAsync();
 
+        await WaitForBlazorEventAsync(
+            page,
+            ".list-options-desktop fluent-button");
+        await page.Locator(".list-options-desktop fluent-button")
+            .Last.ClickAsync();
+        await WaitForVisibleBlazorEventAsync(page, ".list-delete-button");
+        await page.Locator(".list-delete-button:visible").FocusAsync();
+        await page.Keyboard.PressAsync("Escape");
+        await page.Locator(".list-management-dialog-scope")
+            .WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden });
+
+        await page.Locator(".list-options-desktop fluent-button")
+            .Last.ClickAsync();
+        await WaitForVisibleBlazorEventAsync(page, ".list-delete-button");
+        await page.Locator(".list-delete-button:visible").ClickAsync();
+
         await page.WaitForURLAsync("**/lists");
+        await WaitForListPageAsync(page);
         var deletedListVisible = await page.Locator("#main-menu")
             .GetByText("Book notes", new LocatorGetByTextOptions { Exact = true })
             .IsVisibleAsync();
@@ -102,7 +119,10 @@ public sealed class ListManagementTests(AspireTestHostFixture fixture)
             });
         var page = await context.NewPageAsync();
 
-        await page.GotoAsync("/lists/shopping");
+        await NavigateToListAsync(page, "/lists/shopping");
+        await WaitForBlazorEventAsync(
+            page,
+            ".mobile-list-options-trigger");
         await page.Locator(".mobile-list-options-trigger").ClickAsync();
         await page.Locator(".list-options-sheet").WaitForAsync();
         await page.WaitForFunctionAsync(
@@ -135,11 +155,12 @@ public sealed class ListManagementTests(AspireTestHostFixture fixture)
         await page.Locator(".mobile-list-options-trigger").ClickAsync();
         await page.Locator(".rename-list-action").ClickAsync();
 
-        await page.Locator("#list-name input").FillAsync("Groceries");
-        await page.Locator("fluent-dialog.list-management-dialog .list-dialog-primary-action")
-            .ClickAsync();
+        await WaitForVisibleBlazorEventAsync(page, ".list-dialog-primary-action");
+        await FillListNameAsync(page, "Groceries");
+        await page.Locator(".list-dialog-primary-action:visible").ClickAsync();
 
         await page.WaitForURLAsync("**/lists/groceries");
+        await WaitForListPageAsync(page);
         var heading = page.GetByRole(
                 AriaRole.Heading,
                 new PageGetByRoleOptions { Name = "Groceries", Exact = true });
@@ -149,8 +170,8 @@ public sealed class ListManagementTests(AspireTestHostFixture fixture)
 
         await page.Locator(".mobile-list-options-trigger").ClickAsync();
         await page.Locator(".delete-list-action").ClickAsync();
-        await page.Locator("fluent-dialog.list-management-dialog .list-dialog-cancel-action")
-            .ClickAsync();
+        await WaitForVisibleBlazorEventAsync(page, ".list-dialog-cancel-action");
+        await page.Locator(".list-dialog-cancel-action:visible").ClickAsync();
 
         await heading.WaitForAsync();
         var headingStillVisible = await heading.IsVisibleAsync();
@@ -175,11 +196,16 @@ public sealed class ListManagementTests(AspireTestHostFixture fixture)
             });
         var page = await context.NewPageAsync();
 
-        await page.GotoAsync("/lists");
+        await NavigateToListAsync(page, "/lists");
+        await WaitForBlazorEventAsync(
+            page,
+            ".desktop-list-picker .new-list-button");
         await page.Locator(".desktop-list-picker .new-list-button").ClickAsync();
-        await page.Locator("#list-name input").FillAsync("Reading");
-        await page.Locator(".list-dialog-primary-action").ClickAsync();
+        await WaitForVisibleBlazorEventAsync(page, ".list-dialog-primary-action");
+        await FillListNameAsync(page, "Reading");
+        await page.Locator(".list-dialog-primary-action:visible").ClickAsync();
         await page.WaitForURLAsync("**/lists/reading");
+        await WaitForListPageAsync(page);
 
         await page.GetByRole(
                 AriaRole.Link,
@@ -237,12 +263,17 @@ public sealed class ListManagementTests(AspireTestHostFixture fixture)
             });
         var page = await context.NewPageAsync();
 
-        await page.GotoAsync("/lists/work");
+        await NavigateToListAsync(page, "/lists/work");
+        await WaitForBlazorEventAsync(
+            page,
+            ".list-options-desktop fluent-button");
         await page.Locator(".list-options-desktop fluent-button")
             .First.ClickAsync();
-        await page.Locator("#list-name input").FillAsync("Projects");
-        await page.Locator(".list-dialog-primary-action").ClickAsync();
+        await WaitForVisibleBlazorEventAsync(page, ".list-dialog-primary-action");
+        await FillListNameAsync(page, "Projects");
+        await page.Locator(".list-dialog-primary-action:visible").ClickAsync();
         await page.WaitForURLAsync("**/lists/projects");
+        await WaitForListPageAsync(page);
 
         await page.EvaluateAsync(
             "() => { const link = document.createElement('a'); link.href = '/?state=fresh'; document.body.appendChild(link); link.click(); link.remove(); }");
@@ -256,6 +287,7 @@ public sealed class ListManagementTests(AspireTestHostFixture fixture)
                 new PageGetByRoleOptions { Name = "Projects", Exact = true })
             .ClickAsync();
         await page.WaitForURLAsync("**/lists/projects");
+        await WaitForListPageAsync(page);
         await page.Locator(".list-task-section .task-row")
             .Filter(new LocatorFilterOptions
             {
@@ -263,4 +295,129 @@ public sealed class ListManagementTests(AspireTestHostFixture fixture)
             })
             .WaitForAsync();
     }
+
+    [Fact]
+    public async Task MyDayTaskPersistsAfterNavigationAndUsesRenamedDefaultList()
+    {
+        using var discoveryClient = fixture.CreateHttpClient();
+        var baseUri = discoveryClient.BaseAddress.ShouldNotBeNull();
+
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(
+            new BrowserTypeLaunchOptions { Headless = true });
+        await using var context = await browser.NewContextAsync(
+            new BrowserNewContextOptions
+            {
+                BaseURL = baseUri.AbsoluteUri,
+                IgnoreHTTPSErrors = true,
+                ViewportSize = new ViewportSize { Width = 1440, Height = 900 },
+            });
+        var page = await context.NewPageAsync();
+
+        await NavigateToListAsync(page, "/lists/tasks");
+        await WaitForBlazorEventAsync(
+            page,
+            ".list-options-desktop fluent-button");
+        await page.Locator(".list-options-desktop fluent-button")
+            .First.ClickAsync();
+        await WaitForVisibleBlazorEventAsync(page, ".list-dialog-primary-action");
+        await FillListNameAsync(page, "Inbox");
+        await page.Locator(".list-dialog-primary-action:visible").ClickAsync();
+        await page.WaitForURLAsync("**/lists/inbox");
+
+        await page.GetByRole(
+                AriaRole.Link,
+                new PageGetByRoleOptions { Name = "My Day", Exact = true })
+            .ClickAsync();
+        await WaitForMyDayPageAsync(page);
+        await WaitForBlazorEventAsync(page, ".add-task");
+        await page.Locator(".add-task").ClickAsync();
+        await page.GetByText(
+                "Saves to Inbox and adds to My Day.",
+                new PageGetByTextOptions { Exact = true })
+            .WaitForAsync();
+        var input = page.Locator("#quick-add-title input");
+        await input.FillAsync("Draft release notes");
+        await input.PressAsync("Enter");
+        await page.GetByText(
+                "Added to Inbox and My Day.",
+                new PageGetByTextOptions { Exact = true })
+            .WaitForAsync();
+
+        await page.GetByRole(
+                AriaRole.Link,
+                new PageGetByRoleOptions { Name = "All tasks", Exact = true })
+            .ClickAsync();
+        await page.WaitForURLAsync("**/lists");
+        await page.GetByRole(
+                AriaRole.Link,
+                new PageGetByRoleOptions { Name = "My Day", Exact = true })
+            .ClickAsync();
+        await WaitForMyDayPageAsync(page);
+        await page.Locator(".task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Draft release notes" })
+            .WaitForAsync();
+
+        await page.GetByRole(
+                AriaRole.Link,
+                new PageGetByRoleOptions { Name = "Inbox", Exact = true })
+            .ClickAsync();
+        await page.WaitForURLAsync("**/lists/inbox");
+        await WaitForListPageAsync(page);
+        await page.Locator(".list-task-section")
+            .GetByText("Draft release notes", new LocatorGetByTextOptions { Exact = true })
+            .WaitForAsync();
+    }
+
+    private static async Task NavigateToListAsync(IPage page, string url)
+    {
+        await page.GotoAsync(
+            url,
+            new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
+        await WaitForListPageAsync(page);
+    }
+
+    private static Task<IJSHandle> WaitForListPageAsync(IPage page) =>
+        WaitForInteractiveAreaAsync(page, ".list-management-page");
+
+    private static Task<IJSHandle> WaitForMyDayPageAsync(IPage page) =>
+        WaitForInteractiveAreaAsync(page, ".my-day");
+
+    private static Task<IJSHandle> WaitForInteractiveAreaAsync(
+        IPage page,
+        string selector) =>
+        page.WaitForFunctionAsync(
+            "selector => { const root = document.querySelector(selector); " +
+            "return root && [...root.querySelectorAll('*')].some(element => " +
+            "element.getAttributeNames().some(name => name.startsWith('_bl_'))); }",
+            selector);
+
+    private static Task<IJSHandle> WaitForBlazorEventAsync(
+        IPage page,
+        string selector) =>
+        page.WaitForFunctionAsync(
+            "selector => { const element = document.querySelector(selector); " +
+            "return element && element.getAttributeNames().some(name => " +
+            "name.startsWith('_bl_')); }",
+            selector);
+
+    private static async Task FillListNameAsync(IPage page, string value)
+    {
+        await WaitForVisibleBlazorEventAsync(page, "#list-name");
+        await page.Locator("#list-name input:visible").FillAsync(value);
+        await page.WaitForFunctionAsync(
+            "expectedValue => [...document.querySelectorAll('#list-name')].some(" +
+            "element => element.getClientRects().length > 0 && " +
+            "element.getAttribute('current-value') === expectedValue)",
+            value);
+    }
+
+    private static Task<IJSHandle> WaitForVisibleBlazorEventAsync(
+        IPage page,
+        string selector) =>
+        page.WaitForFunctionAsync(
+            "selector => [...document.querySelectorAll(selector)].some(element => " +
+            "element.getClientRects().length > 0 && " +
+            "element.getAttributeNames().some(name => name.startsWith('_bl_')))",
+            selector);
 }

@@ -85,6 +85,7 @@ public sealed class ListCatalog
         ["Shopping"] = _shoppingListId,
     };
 
+    private readonly HashSet<int> _myDayTaskIds = [1, 2, 3, 4, 5, 6];
     private int _nextTaskId = 10;
 
     public event EventHandler? Changed;
@@ -214,6 +215,9 @@ public sealed class ListCatalog
 
     public IReadOnlyList<TaskListItem> GetTasks() => _tasks.ToArray();
 
+    public IReadOnlyList<TaskListItem> GetMyDayTasks() =>
+        _tasks.Where(task => _myDayTaskIds.Contains(task.Id)).ToArray();
+
     public TaskListItem? FindTask(int taskId) =>
         _tasks.SingleOrDefault(task => task.Id == taskId);
 
@@ -283,6 +287,16 @@ public sealed class ListCatalog
 
     public bool AddTask(TaskListItem task)
     {
+        return AddTask(task, addToMyDay: false);
+    }
+
+    public bool AddMyDayTask(TaskListItem task)
+    {
+        return AddTask(task, addToMyDay: true);
+    }
+
+    private bool AddTask(TaskListItem task, bool addToMyDay)
+    {
         ArgumentNullException.ThrowIfNull(task);
 
         if (!IsExistingListName(task.ListName)
@@ -292,6 +306,11 @@ public sealed class ListCatalog
         }
 
         _tasks.Add(task);
+        if (addToMyDay)
+        {
+            _myDayTaskIds.Add(task.Id);
+        }
+
         _nextTaskId = Math.Max(_nextTaskId, task.Id + 1);
         NotifyChanged();
         return true;
@@ -314,6 +333,7 @@ public sealed class ListCatalog
         }
 
         _tasks.RemoveAt(index);
+        _myDayTaskIds.Remove(taskId);
         NotifyChanged();
         return true;
     }

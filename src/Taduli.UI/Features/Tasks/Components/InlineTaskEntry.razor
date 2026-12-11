@@ -33,7 +33,7 @@
             <div class="inline-task-entry__saving" role="status">
                 <FluentSpinner Size="SpinnerSize.Tiny" />
                 <strong>Saving task…</strong>
-                <span>This task will appear in Tasks and My Day after it saves.</span>
+                <span>@SavingDescription</span>
             </div>
         }
         else if (HasValidationError)
@@ -66,7 +66,7 @@
             <div id="quick-add-title-message"
                  class="inline-task-entry__guidance">
                 <strong>@SaveGuidance</strong>
-                <span>Saves to Tasks and adds to My Day.</span>
+                <span>@DestinationDescription</span>
             </div>
         }
     }
@@ -83,7 +83,7 @@
         {
             <div class="inline-task-entry__success" role="status">
                 <FluentIcon Value="@(new Icons.Regular.Size16.Checkmark())" />
-                <span>Added to Tasks and My Day.</span>
+                <span>@SuccessDescription</span>
             </div>
         }
     }
