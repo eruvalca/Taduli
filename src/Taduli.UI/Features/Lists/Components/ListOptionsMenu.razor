@@ -1,0 +1,57 @@
+<div class="list-options">
+    <div class="list-options-desktop" role="group" aria-label="List actions">
+        <FluentButton Appearance="ButtonAppearance.Outline"
+                      OnClick="NotifyRenameAsync">
+            Rename
+        </FluentButton>
+        <FluentButton Appearance="ButtonAppearance.Outline"
+                      OnClick="NotifyDeleteAsync">
+            Delete list
+        </FluentButton>
+    </div>
+
+    <div class="list-options-mobile">
+        <FluentButton Class="mobile-list-options-trigger"
+                      Appearance="ButtonAppearance.Subtle"
+                      IconOnly="true"
+                      IconStart="@(new Icons.Regular.Size20.MoreHorizontal())"
+                      aria-label="@OptionsLabel"
+                      aria-expanded="@_isSheetOpen"
+                      OnClick="OpenSheet" />
+
+        @if (_isSheetOpen)
+        {
+            <div class="list-options-sheet-layer">
+                <button type="button"
+                        class="list-options-sheet-backdrop"
+                        aria-label="Close list options"
+                        @onclick="CloseSheet"></button>
+                <section class="list-options-sheet"
+                         role="dialog"
+                         aria-modal="true"
+                         aria-labelledby="list-options-sheet-title"
+                         @onkeydown="HandleSheetKeyDownAsync">
+                    <div class="list-options-sheet-heading">
+                        <h2 id="list-options-sheet-title">@List.Name</h2>
+                        <p>List options</p>
+                    </div>
+                    <FluentButton Class="mobile-list-sheet-action rename-list-action"
+                                  Appearance="ButtonAppearance.Outline"
+                                  OnClick="HandleRenameAsync">
+                        Rename list
+                    </FluentButton>
+                    <FluentButton Class="mobile-list-sheet-action delete-list-action"
+                                  Appearance="ButtonAppearance.Outline"
+                                  OnClick="HandleDeleteAsync">
+                        Delete list
+                    </FluentButton>
+                    <FluentButton Class="mobile-list-sheet-action"
+                                  Appearance="ButtonAppearance.Outline"
+                                  OnClick="CloseSheet">
+                        Cancel
+                    </FluentButton>
+                </section>
+            </div>
+        }
+    </div>
+</div>

@@ -1,0 +1,31 @@
+<FluentDialog @ref="_dialog"
+              Class="list-management-dialog"
+              Modal="true"
+              PreventDismissOnEscape="true">
+    <FluentDialogBody>
+        <TitleTemplate>
+            <div class="list-management-dialog-heading">
+                <h2 id="list-delete-dialog-title">Delete @List.Name?</h2>
+                <p>@ConfirmationMessage</p>
+            </div>
+        </TitleTemplate>
+        <ChildContent>
+            @if (_error is not null)
+            {
+                <p class="list-management-dialog-error" role="alert">@_error</p>
+            }
+        </ChildContent>
+        <ActionTemplate>
+            <FluentButton Class="list-dialog-cancel-action"
+                          Appearance="ButtonAppearance.Outline"
+                          OnClick="CancelAsync">
+                Cancel
+            </FluentButton>
+            <FluentButton Class="list-delete-button"
+                          Appearance="ButtonAppearance.Primary"
+                          OnClick="DeleteAsync">
+                Delete list
+            </FluentButton>
+        </ActionTemplate>
+    </FluentDialogBody>
+</FluentDialog>

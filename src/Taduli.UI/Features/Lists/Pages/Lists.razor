@@ -1,24 +1,123 @@
 @page "/lists"
 @page "/lists/{ListName}"
+@rendermode InteractiveAuto
 
 <PageTitle>@PageTitleText</PageTitle>
 
-<main class="my-day">
-    <section class="my-day-hero" aria-labelledby="lists-title">
-        <div class="hero-copy">
-            <span>My lists</span>
-            <h1 id="lists-title">@PageTitleText</h1>
-            <p>Organize tasks in a focused list.</p>
-        </div>
-        <img class="hero-art" src="images/taduli-orb.svg" alt="" width="383" height="204" />
-    </section>
+<main class="my-day list-management-page">
+    @if (SelectedList is not null)
+    {
+        <section class="list-detail-hero" aria-labelledby="list-title">
+            <span class="list-hero-icon" aria-hidden="true">
+                <FluentIcon Value="@(new Icons.Regular.Size20.TaskListLtr())" />
+            </span>
+            <div class="list-hero-copy">
+                <span>My lists</span>
+                <h1 id="list-title">@SelectedList.Name</h1>
+                <p>@ListDescription</p>
+            </div>
+            <ListOptionsMenu List="@SelectedList"
+                             OnRename="OpenRenameDialog"
+                             OnDelete="OpenDeleteDialog" />
+        </section>
 
-    <nav class="mobile-list-picker" aria-label="My lists">
-        <FluentNav>
-            <FluentNavItem Href="/lists/tasks">Tasks</FluentNavItem>
-            <FluentNavItem Href="/lists/work">Work</FluentNavItem>
-            <FluentNavItem Href="/lists/personal">Personal</FluentNavItem>
-            <FluentNavItem Href="/lists/new">New list</FluentNavItem>
-        </FluentNav>
-    </nav>
+        <section class="task-section list-task-section" aria-labelledby="list-tasks-title">
+            <div class="task-heading">
+                <div class="task-heading-title">
+                    <h2 id="list-tasks-title">Tasks</h2>
+                    <span>@OpenTasks.Count</span>
+                </div>
+            </div>
+
+            <TaskList Items="@OpenTasks"
+                      OnToggleCompleted="ToggleTaskCompletionAsync"
+                      OnToggleImportant="ToggleTaskImportanceAsync"
+                      OnOpen="OpenTask"
+                      EmptyText="@OpenTasksEmptyText" />
+
+            <InlineTaskEntry IsEditing="@_isAddingTask"
+                             IsSaving="@_isSavingTask"
+                             SaveError="@_taskSaveError"
+                             ShowSuccess="@_showTaskAddedFeedback"
+                             OnStart="StartAddTask"
+                             OnSave="AddTaskAsync"
+                             OnCancel="CancelAddTask" />
+
+            @if (CompletedTasks.Count > 0)
+            {
+                <CompletedTaskList Items="@CompletedTasks"
+                                   IsExpanded="@_showCompleted"
+                                   OnToggle="ToggleCompleted"
+                                   OnToggleCompleted="ToggleTaskCompletionAsync"
+                                   OnToggleImportant="ToggleTaskImportanceAsync"
+                                   OnOpen="OpenTask" />
+            }
+        </section>
+    }
+    else if (HasUnknownListRoute)
+    {
+        <FluentCard Class="list-empty-state" Appearance="CardAppearance.Outline">
+            <FluentIcon Value="@(new Icons.Regular.Size24.TaskListLtr())" />
+            <h1>List not found</h1>
+            <p>This list may have been renamed or deleted.</p>
+            <FluentAnchorButton Href="/lists" Appearance="ButtonAppearance.Primary">
+                View my lists
+            </FluentAnchorButton>
+        </FluentCard>
+    }
+    else
+    {
+        <section class="list-overview-hero" aria-labelledby="lists-title">
+            <span class="list-hero-icon" aria-hidden="true">
+                <FluentIcon Value="@(new Icons.Regular.Size20.TaskListLtr())" />
+            </span>
+            <div class="list-hero-copy">
+                <span>My lists</span>
+                <h1 id="lists-title">Lists</h1>
+                <p>Keep related tasks together.</p>
+            </div>
+            <img class="list-overview-art"
+                 src="images/taduli-orb.svg"
+                 alt=""
+                 width="188"
+                 height="100" />
+        </section>
+
+        <div class="desktop-list-picker">
+            <ListPicker Items="@listCatalog.Lists" OnCreate="OpenCreateDialog" />
+        </div>
+        <div class="mobile-list-picker">
+            <ListPicker Items="@listCatalog.Lists" OnCreate="OpenCreateDialog" />
+        </div>
+    }
+
+    @if (SelectedTask is not null)
+    {
+        <TaskDetailsDrawer @key="SelectedTask.Id"
+                           Item="@SelectedTask"
+                           ListNames="@AvailableListNames"
+                           OnTaskChanged="UpdateTask"
+                           OnClose="CloseTask"
+                           OnDelete="DeleteTask" />
+    }
+
+    @if (_showCreateDialog)
+    {
+        <ListNameDialog Mode="ListNameDialogMode.Create"
+                        OnCompleted="CompleteCreateAsync"
+                        OnCancel="CancelCreate" />
+    }
+    else if (_showRenameDialog && SelectedList is not null)
+    {
+        <ListNameDialog Mode="ListNameDialogMode.Rename"
+                        List="@SelectedList"
+                        OnCompleted="CompleteRenameAsync"
+                        OnCancel="CancelRename" />
+    }
+    else if (_showDeleteDialog && SelectedList is not null)
+    {
+        <ListDeleteDialog List="@SelectedList"
+                          OnCompleted="CompleteDeleteAsync"
+                          OnCancel="CancelDelete" />
+    }
 </main>

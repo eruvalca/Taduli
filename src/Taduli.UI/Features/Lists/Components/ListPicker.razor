@@ -1,0 +1,27 @@
+<section class="list-picker" aria-label="My lists">
+    <div class="list-picker-items">
+        @foreach (var item in Items)
+        {
+            <FluentAnchorButton @key="item.Id"
+                                Href="@item.Href"
+                                Appearance="ButtonAppearance.Outline"
+                                Class="list-picker-item">
+                <span class="list-picker-item-icon" aria-hidden="true">
+                    <FluentIcon Value="@(new Icons.Regular.Size20.TaskListLtr())" />
+                </span>
+                <span class="list-picker-item-copy">
+                    <strong>@item.Name</strong>
+                    <span>@TaskCountLabel(item.OpenTaskCount)</span>
+                </span>
+                <FluentIcon Value="@(new Icons.Regular.Size16.ChevronRight())" />
+            </FluentAnchorButton>
+        }
+    </div>
+
+    <FluentButton Class="new-list-button"
+                  Appearance="ButtonAppearance.Primary"
+                  IconStart="@(new Icons.Regular.Size20.Add())"
+                  OnClick="NotifyCreateAsync">
+        New list
+    </FluentButton>
+</section>

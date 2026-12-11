@@ -1,0 +1,49 @@
+<FluentDialog @ref="_dialog"
+              Class="list-management-dialog"
+              Modal="true"
+              PreventDismissOnEscape="true">
+    <FluentDialogBody>
+        <TitleTemplate>
+            <div class="list-management-dialog-heading">
+                <h2 id="list-name-dialog-title">@Title</h2>
+                <p>@Description</p>
+            </div>
+        </TitleTemplate>
+        <ChildContent>
+            <div class="list-management-dialog-content"
+                 @onkeydown="HandleKeyDownAsync">
+                <FluentTextInput Id="list-name"
+                                 Label="List name"
+                                 @bind-Value="_name"
+                                 @bind-Value:after="ClearError"
+                                 Autofocus="true"
+                                 Immediate="true"
+                                 ImmediateDelay="0"
+                                 MaxLength="80"
+                                 Required="true"
+                                 Width="100%"
+                                 aria-required="true"
+                                 aria-invalid="@HasError"
+                                 aria-describedby="@ErrorDescriptionId" />
+                @if (HasError)
+                {
+                    <p id="list-name-error"
+                       class="list-management-dialog-error"
+                       role="alert">@_error</p>
+                }
+            </div>
+        </ChildContent>
+        <ActionTemplate>
+            <FluentButton Class="list-dialog-cancel-action"
+                          Appearance="ButtonAppearance.Outline"
+                          OnClick="CancelAsync">
+                Cancel
+            </FluentButton>
+            <FluentButton Class="list-dialog-primary-action"
+                          Appearance="ButtonAppearance.Primary"
+                          OnClick="SaveAsync">
+                @PrimaryActionLabel
+            </FluentButton>
+        </ActionTemplate>
+    </FluentDialogBody>
+</FluentDialog>
