@@ -75,6 +75,21 @@ public sealed class ListCatalogTests
     }
 
     [Fact]
+    public void UpdateTaskSharesMovedTaskWithListQueries()
+    {
+        var catalog = new ListCatalog();
+        var reading = catalog.Create("Reading").List.ShouldNotBeNull();
+        var task = catalog.FindTask(1).ShouldNotBeNull();
+
+        catalog.UpdateTask(task with { ListName = reading.Name }).ShouldBeTrue();
+
+        catalog.GetTasks(reading.Id).ShouldContain(
+            movedTask => movedTask.Id == task.Id
+                         && movedTask.ListName == "Reading");
+        catalog.FindTask(task.Id)?.ListName.ShouldBe("Reading");
+    }
+
+    [Fact]
     public void DeleteMovesTasksToRemainingList()
     {
         var catalog = new ListCatalog();

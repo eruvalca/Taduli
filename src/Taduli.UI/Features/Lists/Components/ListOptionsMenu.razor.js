@@ -70,8 +70,10 @@ export function sync(root, isOpen, restoreFocus) {
         return;
     }
 
+    const mediaQuery = matchMedia("(max-width: 40rem)");
+    const isActive = () => mediaQuery.matches && isVisible(sheet);
     const onKeyDown = event => {
-        if (event.key !== "Tab") {
+        if (!isActive() || event.key !== "Tab") {
             return;
         }
 
@@ -97,7 +99,7 @@ export function sync(root, isOpen, restoreFocus) {
         }
     };
     const onFocusIn = event => {
-        if (!sheet.isConnected || sheet.contains(event.target)) {
+        if (!isActive() || !sheet.isConnected || sheet.contains(event.target)) {
             return;
         }
 

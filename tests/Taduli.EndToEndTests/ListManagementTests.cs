@@ -33,6 +33,15 @@ public sealed class ListManagementTests(AspireTestHostFixture fixture)
                 AriaRole.Heading,
                 new PageGetByRoleOptions { Name = "Create a list", Exact = true })
             .WaitForAsync();
+        await page.Locator("fluent-dialog.list-management-dialog .list-dialog-cancel-action")
+            .FocusAsync();
+        await page.Keyboard.PressAsync("Escape");
+        await page.Locator("fluent-dialog.list-management-dialog")
+            .WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden });
+
+        await page.Locator(".desktop-list-picker")
+            .Locator(".new-list-button")
+            .ClickAsync();
         await page.Locator("#list-name input").FillAsync("Reading");
         await page.Locator("fluent-dialog.list-management-dialog .list-dialog-primary-action")
             .ClickAsync();
@@ -54,6 +63,14 @@ public sealed class ListManagementTests(AspireTestHostFixture fixture)
             .GetByText("Book notes", new LocatorGetByTextOptions { Exact = true })
             .IsVisibleAsync();
         renamedListVisible.ShouldBeTrue();
+
+        await page.Locator(".list-options-desktop fluent-button")
+            .Last.ClickAsync();
+        await page.Locator("fluent-dialog.list-management-dialog .list-delete-button")
+            .FocusAsync();
+        await page.Keyboard.PressAsync("Escape");
+        await page.Locator("fluent-dialog.list-management-dialog")
+            .WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden });
 
         await page.Locator(".list-options-desktop fluent-button")
             .Last.ClickAsync();
@@ -108,6 +125,14 @@ public sealed class ListManagementTests(AspireTestHostFixture fixture)
         triggerFocused.ShouldBeTrue();
 
         await page.Locator(".mobile-list-options-trigger").ClickAsync();
+        await page.SetViewportSizeAsync(1440, 844);
+        var tabWasPrevented = await page.EvaluateAsync<bool>(
+            "() => { const event = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true, composed: true }); document.dispatchEvent(event); return event.defaultPrevented; }");
+        tabWasPrevented.ShouldBeFalse();
+        await page.SetViewportSizeAsync(390, 844);
+        await page.Locator(".list-options-sheet-backdrop").ClickAsync();
+
+        await page.Locator(".mobile-list-options-trigger").ClickAsync();
         await page.Locator(".rename-list-action").ClickAsync();
 
         await page.Locator("#list-name input").FillAsync("Groceries");
@@ -130,5 +155,67 @@ public sealed class ListManagementTests(AspireTestHostFixture fixture)
         await heading.WaitForAsync();
         var headingStillVisible = await heading.IsVisibleAsync();
         headingStillVisible.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task MyDayMoveAppearsInNewList()
+    {
+        using var discoveryClient = fixture.CreateHttpClient();
+        var baseUri = discoveryClient.BaseAddress.ShouldNotBeNull();
+
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(
+            new BrowserTypeLaunchOptions { Headless = true });
+        await using var context = await browser.NewContextAsync(
+            new BrowserNewContextOptions
+            {
+                BaseURL = baseUri.AbsoluteUri,
+                IgnoreHTTPSErrors = true,
+                ViewportSize = new ViewportSize { Width = 1440, Height = 900 },
+            });
+        var page = await context.NewPageAsync();
+
+        await page.GotoAsync("/lists");
+        await page.Locator(".desktop-list-picker .new-list-button").ClickAsync();
+        await page.Locator("#list-name input").FillAsync("Reading");
+        await page.Locator(".list-dialog-primary-action").ClickAsync();
+        await page.WaitForURLAsync("**/lists/reading");
+
+        await page.GetByRole(
+                AriaRole.Link,
+                new PageGetByRoleOptions { Name = "My Day", Exact = true })
+            .ClickAsync();
+        await page.GetByLabel("Open details for Review homepage concepts").ClickAsync();
+        var listSelect = page.GetByRole(
+            AriaRole.Combobox,
+            new PageGetByRoleOptions { Name = "Move to list", Exact = true });
+        await page.Locator("#task-details-list").ClickAsync();
+        await page.Keyboard.PressAsync("r");
+        await page.Keyboard.PressAsync("Enter");
+        for (var attempt = 0;
+             attempt < 20
+             && !(await listSelect.InnerTextAsync()).Contains(
+                 "Reading",
+                 StringComparison.Ordinal);
+             attempt++)
+        {
+            await Task.Delay(
+                TimeSpan.FromMilliseconds(50),
+                TimeProvider.System,
+                TestContext.Current.CancellationToken);
+        }
+
+        (await listSelect.InnerTextAsync()).ShouldContain("Reading");
+
+        await page.GetByRole(
+                AriaRole.Link,
+                new PageGetByRoleOptions { Name = "Reading", Exact = true })
+            .ClickAsync();
+        await page.WaitForURLAsync("**/lists/reading");
+        var movedTask = page.Locator(".list-task-section")
+            .GetByLabel("Open details for Review homepage concepts");
+        await movedTask.WaitForAsync();
+        var movedTaskVisible = await movedTask.IsVisibleAsync();
+        movedTaskVisible.ShouldBeTrue();
     }
 }

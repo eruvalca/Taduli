@@ -11,6 +11,7 @@ public sealed partial class Home(
     ListCatalog listCatalog) : IAsyncDisposable
 {
     private const string DateLabelPersistenceKey = "Taduli.MyDay.DateLabel";
+    private static readonly int[] _defaultMyDayTaskIds = [1, 2, 3, 4, 5, 6];
 
     private readonly List<TaskListItem> _tasks = [];
     private readonly List<TaskListItem> _suggestions = [];
@@ -108,25 +109,9 @@ public sealed partial class Home(
         else
         {
             _tasks.AddRange(
-            [
-                new TaskListItem(
-                    1,
-                    "Review homepage concepts",
-                    "Work",
-                    "Today, 10:30 AM",
-                    IsImportant: true,
-                    Steps:
-                    [
-                        new TaskStepItem(1, "Gather homepage drafts", IsCompleted: true),
-                        new TaskStepItem(2, "Leave feedback on the shortlist"),
-                    ],
-                    Notes: "Focus on hierarchy and the first-run experience."),
-                new TaskListItem(2, "Send notes to the team", "Work", "1:00 PM"),
-                new TaskListItem(3, "Pick up groceries", "Personal", "Today"),
-                new TaskListItem(4, "Read 15 pages", "Personal", "Today"),
-                new TaskListItem(5, "Plan the week", "Tasks", "Today", IsCompleted: true),
-                new TaskListItem(6, "Water the plants", "Personal", "Today", IsCompleted: true),
-            ]);
+                listCatalog.GetTasks()
+                    .Where(static task => _defaultMyDayTaskIds.Contains(task.Id))
+                    .OrderBy(static task => Array.IndexOf(_defaultMyDayTaskIds, task.Id)));
         }
     }
 
@@ -169,6 +154,7 @@ public sealed partial class Home(
         var suggestion = _suggestions[index];
         _suggestions.RemoveAt(index);
         _tasks.Add(suggestion);
+        listCatalog.UpsertTask(suggestion);
         _lastAddedSuggestionId = suggestion.Id;
     }
 
@@ -179,7 +165,7 @@ public sealed partial class Home(
         {
             var isCompleted = !task.IsCompleted;
             _taskUndoState.RecordCompletion(task, isCompleted);
-            ReplaceTask(taskId, item => item with { IsCompleted = isCompleted });
+            listCatalog.UpdateTask(task with { IsCompleted = isCompleted });
             if (SelectedTask is null)
             {
                 _restoreFocusToTaskHeading = true;
@@ -191,9 +177,12 @@ public sealed partial class Home(
 
     private Task ToggleTaskImportanceAsync(int taskId)
     {
-        ReplaceTask(
-            taskId,
-            static task => task with { IsImportant = !task.IsImportant });
+        var task = _tasks.FirstOrDefault(item => item.Id == taskId);
+        if (task is not null)
+        {
+            listCatalog.UpdateTask(task with { IsImportant = !task.IsImportant });
+        }
+
         return Task.CompletedTask;
     }
 
@@ -216,7 +205,7 @@ public sealed partial class Home(
             _taskUndoState.RecordCompletion(currentTask, updatedTask.IsCompleted);
         }
 
-        ReplaceTask(updatedTask.Id, _ => updatedTask);
+        listCatalog.UpdateTask(updatedTask);
     }
 
     private void DeleteTask(int taskId)
@@ -229,17 +218,8 @@ public sealed partial class Home(
         }
 
         _taskUndoState.RecordDeletion(_tasks[position], position);
-        _tasks.RemoveAt(position);
+        listCatalog.DeleteTask(taskId);
         _selectedTaskId = null;
-    }
-
-    private void ReplaceTask(int taskId, Func<TaskListItem, TaskListItem> replacement)
-    {
-        var index = _tasks.FindIndex(task => task.Id == taskId);
-        if (index >= 0)
-        {
-            _tasks[index] = replacement(_tasks[index]);
-        }
     }
 
     private void ToggleSort()
@@ -298,12 +278,14 @@ public sealed partial class Home(
             return;
         }
 
-        var nextId = _tasks.Select(static task => task.Id)
+        var nextId = listCatalog.GetTasks().Select(static task => task.Id)
             .Concat(_suggestions.Select(static task => task.Id))
             .DefaultIfEmpty()
             .Max() + 1;
         _taskUndoState.Clear();
-        _tasks.Add(new TaskListItem(nextId, title.Trim(), "Tasks", "Today"));
+        var task = new TaskListItem(nextId, title.Trim(), "Tasks", "Today");
+        _tasks.Add(task);
+        listCatalog.UpsertTask(task);
         _isSavingTask = false;
         _isAddingTask = false;
         _showTaskAddedFeedback = true;
@@ -320,6 +302,7 @@ public sealed partial class Home(
         _suggestions.Remove(suggestion);
         _taskUndoState.Clear();
         _tasks.Add(suggestion);
+        listCatalog.UpsertTask(suggestion);
         _lastAddedSuggestionId = suggestion.Id;
         return Task.CompletedTask;
     }
@@ -338,6 +321,7 @@ public sealed partial class Home(
 
             var task = _tasks[taskIndex];
             _tasks.RemoveAt(taskIndex);
+            listCatalog.DeleteTask(task.Id);
             if (_selectedTaskId == task.Id)
             {
                 _selectedTaskId = null;
@@ -352,9 +336,20 @@ public sealed partial class Home(
 
     private async Task UndoTaskActionAsync()
     {
-        if (_taskUndoState.Undo(_tasks) && SelectedTask is null)
+        var tasksBeforeUndo = _tasks.ToDictionary(static task => task.Id);
+        if (_taskUndoState.Undo(_tasks))
         {
-            await _taskHeadingElement.FocusAsync();
+            foreach (var task in _tasks.Where(task =>
+                         !tasksBeforeUndo.TryGetValue(task.Id, out var previous)
+                         || previous != task))
+            {
+                listCatalog.UpsertTask(task);
+            }
+
+            if (SelectedTask is null)
+            {
+                await _taskHeadingElement.FocusAsync();
+            }
         }
     }
 
@@ -372,8 +367,23 @@ public sealed partial class Home(
         return Task.CompletedTask;
     }
 
-    private void HandleListsChanged(object? sender, EventArgs eventArgs) =>
+    private void HandleListsChanged(object? sender, EventArgs eventArgs)
+    {
+        for (var index = _tasks.Count - 1; index >= 0; index--)
+        {
+            var updatedTask = listCatalog.FindTask(_tasks[index].Id);
+            if (updatedTask is null)
+            {
+                _tasks.RemoveAt(index);
+            }
+            else
+            {
+                _tasks[index] = updatedTask;
+            }
+        }
+
         StateHasChanged();
+    }
 
     public ValueTask DisposeAsync()
     {

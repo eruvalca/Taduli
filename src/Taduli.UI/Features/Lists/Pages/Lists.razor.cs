@@ -91,7 +91,7 @@ public sealed partial class Lists(
         return Task.CompletedTask;
     }
 
-    private void CancelCreate()
+    private async Task CancelCreateAsync()
     {
         _showCreateDialog = false;
         if (_createOpenedFromRoute)
@@ -100,6 +100,7 @@ public sealed partial class Lists(
         }
 
         _createOpenedFromRoute = false;
+        await InvokeAsync(StateHasChanged);
     }
 
     private void OpenRenameDialog() => _showRenameDialog = true;
@@ -111,7 +112,11 @@ public sealed partial class Lists(
         return Task.CompletedTask;
     }
 
-    private void CancelRename() => _showRenameDialog = false;
+    private async Task CancelRenameAsync()
+    {
+        _showRenameDialog = false;
+        await InvokeAsync(StateHasChanged);
+    }
 
     private void OpenDeleteDialog() => _showDeleteDialog = true;
 
@@ -122,7 +127,11 @@ public sealed partial class Lists(
         return Task.CompletedTask;
     }
 
-    private void CancelDelete() => _showDeleteDialog = false;
+    private async Task CancelDeleteAsync()
+    {
+        _showDeleteDialog = false;
+        await InvokeAsync(StateHasChanged);
+    }
 
     private Task ToggleTaskCompletionAsync(int taskId)
     {

@@ -377,7 +377,18 @@
   font-size: 0.75rem;
 }
 
+.list-management-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.list-management-dialog-scope {
+  display: contents;
+}
+
 .list-delete-button {
+  border-color: #c4314f !important;
   background: #c4314f !important;
   color: #fff !important;
 }

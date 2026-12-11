@@ -1,11 +1,17 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.FluentUI.AspNetCore.Components;
+using Microsoft.JSInterop;
 
 namespace Taduli.UI.Features.Lists.Components;
 
-public sealed partial class ListDeleteDialog(ListCatalog listCatalog)
+public sealed partial class ListDeleteDialog(
+    ListCatalog listCatalog,
+    IJSRuntime jsRuntime) : IAsyncDisposable
 {
+    private readonly ListDialogInterop _interop = new(jsRuntime);
+    private DotNetObjectReference<ListDeleteDialog>? _dotNetReference;
+    private ElementReference _dialogScope;
     private FluentDialog? _dialog;
     private string? _error;
 
@@ -48,7 +54,14 @@ public sealed partial class ListDeleteDialog(ListCatalog listCatalog)
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender && _dialog is not null)
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _dotNetReference = DotNetObjectReference.Create(this);
+        await _interop.InitializeAsync(_dialogScope, _dotNetReference);
+        if (_dialog is not null)
         {
             await _dialog.ShowAsync();
         }
@@ -68,9 +81,15 @@ public sealed partial class ListDeleteDialog(ListCatalog listCatalog)
 
     private async Task CancelAsync()
     {
-        await HideAsync();
         await OnCancel.InvokeAsync();
+        if (_dialog is not null)
+        {
+            await _dialog.HideAsync();
+        }
     }
+
+    [JSInvokable]
+    public Task CancelFromEscapeAsync() => CancelAsync();
 
     private async Task HideAsync()
     {
@@ -78,5 +97,11 @@ public sealed partial class ListDeleteDialog(ListCatalog listCatalog)
         {
             await _dialog.HideAsync();
         }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _interop.DisposeAsync();
+        _dotNetReference?.Dispose();
     }
 }

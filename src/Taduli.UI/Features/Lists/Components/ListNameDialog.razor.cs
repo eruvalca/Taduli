@@ -1,11 +1,17 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.FluentUI.AspNetCore.Components;
+using Microsoft.JSInterop;
 
 namespace Taduli.UI.Features.Lists.Components;
 
-public sealed partial class ListNameDialog(ListCatalog listCatalog)
+public sealed partial class ListNameDialog(
+    ListCatalog listCatalog,
+    IJSRuntime jsRuntime) : IAsyncDisposable
 {
+    private readonly ListDialogInterop _interop = new(jsRuntime);
+    private DotNetObjectReference<ListNameDialog>? _dotNetReference;
+    private ElementReference _dialogScope;
     private FluentDialog? _dialog;
     private string? _error;
     private bool _initialized;
@@ -56,7 +62,14 @@ public sealed partial class ListNameDialog(ListCatalog listCatalog)
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender && _dialog is not null)
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _dotNetReference = DotNetObjectReference.Create(this);
+        await _interop.InitializeAsync(_dialogScope, _dotNetReference);
+        if (_dialog is not null)
         {
             await _dialog.ShowAsync();
         }
@@ -88,11 +101,14 @@ public sealed partial class ListNameDialog(ListCatalog listCatalog)
 
     private async Task CancelAsync()
     {
-        await HideAsync();
         await OnCancel.InvokeAsync();
+        if (_dialog is not null)
+        {
+            await _dialog.HideAsync();
+        }
     }
 
-    private async Task HandleKeyDownAsync(KeyboardEventArgs args)
+    private async Task HandleInputKeyDownAsync(KeyboardEventArgs args)
     {
         if (args.IsComposing)
         {
@@ -103,11 +119,10 @@ public sealed partial class ListNameDialog(ListCatalog listCatalog)
         {
             await SaveAsync();
         }
-        else if (args.Key.Equals("Escape", StringComparison.OrdinalIgnoreCase))
-        {
-            await CancelAsync();
-        }
     }
+
+    [JSInvokable]
+    public Task CancelFromEscapeAsync() => CancelAsync();
 
     private void ClearError() => _error = null;
 
@@ -117,5 +132,11 @@ public sealed partial class ListNameDialog(ListCatalog listCatalog)
         {
             await _dialog.HideAsync();
         }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _interop.DisposeAsync();
+        _dotNetReference?.Dispose();
     }
 }

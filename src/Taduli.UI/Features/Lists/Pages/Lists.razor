@@ -107,19 +107,19 @@
     {
         <ListNameDialog Mode="ListNameDialogMode.Create"
                         OnCompleted="CompleteCreateAsync"
-                        OnCancel="CancelCreate" />
+                        OnCancel="CancelCreateAsync" />
     }
     else if (_showRenameDialog && SelectedList is not null)
     {
         <ListNameDialog Mode="ListNameDialogMode.Rename"
                         List="@SelectedList"
                         OnCompleted="CompleteRenameAsync"
-                        OnCancel="CancelRename" />
+                        OnCancel="CancelRenameAsync" />
     }
     else if (_showDeleteDialog && SelectedList is not null)
     {
         <ListDeleteDialog List="@SelectedList"
                           OnCompleted="CompleteDeleteAsync"
-                          OnCancel="CancelDelete" />
+                          OnCancel="CancelDeleteAsync" />
     }
 </main>

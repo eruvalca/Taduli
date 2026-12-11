@@ -1,8 +1,9 @@
-<FluentDialog @ref="_dialog"
-              Class="list-management-dialog"
-              Modal="true"
-              PreventDismissOnEscape="true">
-    <FluentDialogBody>
+<div @ref="_dialogScope" class="list-management-dialog-scope">
+    <FluentDialog @ref="_dialog"
+                  Class="list-management-dialog"
+                  Modal="true"
+                  PreventDismissOnEscape="true">
+        <FluentDialogBody>
         <TitleTemplate>
             <div class="list-management-dialog-heading">
                 <h2 id="list-delete-dialog-title">Delete @List.Name?</h2>
@@ -16,16 +17,19 @@
             }
         </ChildContent>
         <ActionTemplate>
-            <FluentButton Class="list-dialog-cancel-action"
-                          Appearance="ButtonAppearance.Outline"
-                          OnClick="CancelAsync">
-                Cancel
-            </FluentButton>
-            <FluentButton Class="list-delete-button"
-                          Appearance="ButtonAppearance.Primary"
-                          OnClick="DeleteAsync">
-                Delete list
-            </FluentButton>
+            <div class="list-management-dialog-actions">
+                <FluentButton Class="list-dialog-cancel-action"
+                              Appearance="ButtonAppearance.Outline"
+                              OnClick="CancelAsync">
+                    Cancel
+                </FluentButton>
+                <FluentButton Class="list-delete-button"
+                              Appearance="ButtonAppearance.Primary"
+                              OnClick="DeleteAsync">
+                    Delete list
+                </FluentButton>
+            </div>
         </ActionTemplate>
-    </FluentDialogBody>
-</FluentDialog>
+        </FluentDialogBody>
+    </FluentDialog>
+</div>

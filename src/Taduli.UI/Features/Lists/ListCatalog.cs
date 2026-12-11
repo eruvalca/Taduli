@@ -54,12 +54,23 @@ public sealed class ListCatalog
 
     private readonly List<TaskListItem> _tasks =
     [
-        new(1, "Plan the week", "Tasks", "Today"),
-        new(2, "Review completed work", "Tasks", "Yesterday", IsCompleted: true),
-        new(3, "Review homepage concepts", "Work", "Today", IsImportant: true),
-        new(4, "Send notes to the team", "Work", "1:00 PM"),
-        new(5, "Read 15 pages", "Personal", "Today"),
-        new(6, "Book annual checkup", "Personal", "Tomorrow"),
+        new(
+            1,
+            "Review homepage concepts",
+            "Work",
+            "Today, 10:30 AM",
+            IsImportant: true,
+            Steps:
+            [
+                new TaskStepItem(1, "Gather homepage drafts", IsCompleted: true),
+                new TaskStepItem(2, "Leave feedback on the shortlist"),
+            ],
+            Notes: "Focus on hierarchy and the first-run experience."),
+        new(2, "Send notes to the team", "Work", "1:00 PM"),
+        new(3, "Pick up groceries", "Personal", "Today"),
+        new(4, "Read 15 pages", "Personal", "Today"),
+        new(5, "Plan the week", "Tasks", "Today", IsCompleted: true),
+        new(6, "Water the plants", "Personal", "Today", IsCompleted: true),
         new(7, "Oat milk", "Shopping", "Today"),
         new(8, "Dish soap", "Shopping", "Today"),
         new(9, "Coffee beans", "Shopping", "Today"),
@@ -181,6 +192,11 @@ public sealed class ListCatalog
                 .ToArray();
     }
 
+    public IReadOnlyList<TaskListItem> GetTasks() => _tasks.ToArray();
+
+    public TaskListItem? FindTask(int taskId) =>
+        _tasks.SingleOrDefault(task => task.Id == taskId);
+
     public TaskListItem? AddTask(Guid listId, string? title)
     {
         var list = _lists.SingleOrDefault(candidate => candidate.Id == listId);
@@ -213,15 +229,40 @@ public sealed class ListCatalog
 
     public bool UpdateTask(TaskListItem updatedTask)
     {
-        ArgumentNullException.ThrowIfNull(updatedTask);
+        return UpsertTask(updatedTask, requireExisting: true);
+    }
+
+    public bool UpsertTask(TaskListItem task)
+    {
+        return UpsertTask(task, requireExisting: false);
+    }
+
+    private bool UpsertTask(TaskListItem task, bool requireExisting)
+    {
+        ArgumentNullException.ThrowIfNull(task);
 
         if (!_lists.Exists(
-                list => list.Name.Equals(updatedTask.ListName, StringComparison.OrdinalIgnoreCase)))
+                list => list.Name.Equals(task.ListName, StringComparison.OrdinalIgnoreCase)))
         {
             return false;
         }
 
-        return ReplaceTask(updatedTask.Id, _ => updatedTask);
+        var index = _tasks.FindIndex(candidate => candidate.Id == task.Id);
+        if (index < 0)
+        {
+            if (requireExisting)
+            {
+                return false;
+            }
+
+            _tasks.Add(task);
+            NotifyChanged();
+            return true;
+        }
+
+        _tasks[index] = task;
+        NotifyChanged();
+        return true;
     }
 
     public bool DeleteTask(int taskId)

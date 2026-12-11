@@ -1,8 +1,9 @@
-<FluentDialog @ref="_dialog"
-              Class="list-management-dialog"
-              Modal="true"
-              PreventDismissOnEscape="true">
-    <FluentDialogBody>
+<div @ref="_dialogScope" class="list-management-dialog-scope">
+    <FluentDialog @ref="_dialog"
+                  Class="list-management-dialog"
+                  Modal="true"
+                  PreventDismissOnEscape="true">
+        <FluentDialogBody>
         <TitleTemplate>
             <div class="list-management-dialog-heading">
                 <h2 id="list-name-dialog-title">@Title</h2>
@@ -11,7 +12,7 @@
         </TitleTemplate>
         <ChildContent>
             <div class="list-management-dialog-content"
-                 @onkeydown="HandleKeyDownAsync">
+                 @onkeydown="HandleInputKeyDownAsync">
                 <FluentTextInput Id="list-name"
                                  Label="List name"
                                  @bind-Value="_name"
@@ -34,16 +35,19 @@
             </div>
         </ChildContent>
         <ActionTemplate>
-            <FluentButton Class="list-dialog-cancel-action"
-                          Appearance="ButtonAppearance.Outline"
-                          OnClick="CancelAsync">
-                Cancel
-            </FluentButton>
-            <FluentButton Class="list-dialog-primary-action"
-                          Appearance="ButtonAppearance.Primary"
-                          OnClick="SaveAsync">
-                @PrimaryActionLabel
-            </FluentButton>
+            <div class="list-management-dialog-actions">
+                <FluentButton Class="list-dialog-cancel-action"
+                              Appearance="ButtonAppearance.Outline"
+                              OnClick="CancelAsync">
+                    Cancel
+                </FluentButton>
+                <FluentButton Class="list-dialog-primary-action"
+                              Appearance="ButtonAppearance.Primary"
+                              OnClick="SaveAsync">
+                    @PrimaryActionLabel
+                </FluentButton>
+            </div>
         </ActionTemplate>
-    </FluentDialogBody>
-</FluentDialog>
+        </FluentDialogBody>
+    </FluentDialog>
+</div>
