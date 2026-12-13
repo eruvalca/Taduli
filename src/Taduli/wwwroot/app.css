@@ -18,6 +18,7 @@
   --taduli-color-stroke-brand: #e4d9f4;
   --taduli-color-add-task-border: #e7e0ef;
   --taduli-color-brand: #6341ae;
+  --taduli-color-brand-mark-background: #6341ae;
   --taduli-color-brand-strong: #51318e;
   --taduli-color-brand-muted: #563495;
   --taduli-color-brand-deep: #4c3482;
@@ -65,6 +66,7 @@
     --taduli-color-stroke-brand: #5c4776;
     --taduli-color-add-task-border: #5c4776;
     --taduli-color-brand: #dac4ff;
+    --taduli-color-brand-mark-background: #7952bd;
     --taduli-color-brand-strong: #dac4ff;
     --taduli-color-brand-muted: #dac4ff;
     --taduli-color-brand-deep: #dac4ff;
@@ -162,7 +164,7 @@ html body {
   align-items: center;
   justify-content: center;
   border-radius: 0.5625rem;
-  background: var(--taduli-color-brand);
+  background: var(--taduli-color-brand-mark-background);
 }
 
 .brand-name {
@@ -584,7 +586,7 @@ html body {
 .list-delete-button {
   border-color: var(--taduli-color-danger-background) !important;
   background: var(--taduli-color-danger-background) !important;
-  color: var(--colorPaletteRedForegroundInverted) !important;
+  color: var(--colorNeutralForegroundOnBrand) !important;
 }
 
 .list-dialog-primary-action {

@@ -37,6 +37,7 @@ public sealed class SystemThemeTests(AspireTestHostFixture fixture)
             colors["bodyBackground"].ShouldBe("rgb(23, 19, 31)");
             colors["headerBackground"].ShouldBe("rgb(34, 28, 44)");
             colors["sidebarBackground"].ShouldBe("rgb(34, 28, 44)");
+            colors["brandMarkBackground"].ShouldBe("rgb(121, 82, 189)");
             colors["brandForeground"].ShouldBe("rgb(242, 237, 249)");
             colors["taskBackground"].ShouldBe("rgb(34, 28, 44)");
             colors["taskBorder"].ShouldBe("rgb(65, 53, 78)");
@@ -84,6 +85,30 @@ public sealed class SystemThemeTests(AspireTestHostFixture fixture)
         var dialogBackground = await dialog
             .EvaluateAsync<string>("element => getComputedStyle(element).backgroundColor");
         dialogBackground.ShouldBe("rgb(34, 28, 44)");
+
+        await page.Locator(".list-dialog-cancel-action:visible").ClickAsync();
+        await page.Locator(".list-management-dialog-scope")
+            .WaitForAsync(new LocatorWaitForOptions
+            {
+                State = WaitForSelectorState.Hidden,
+            });
+        await page.Locator(".mobile-list-options-trigger").ClickAsync();
+        await page.Locator(".delete-list-action").ClickAsync();
+        var deleteButton = page.Locator(".list-delete-button:visible");
+        await deleteButton.WaitForAsync();
+        var deleteButtonContrast = await deleteButton.EvaluateAsync<double>(
+            "element => { const style = getComputedStyle(element); " +
+            "const rgb = value => value.match(/\\d+/g).slice(0, 3).map(Number); " +
+            "const luminance = value => rgb(value).map(channel => { " +
+            "const normalized = channel / 255; " +
+            "return normalized <= 0.04045 ? normalized / 12.92 : " +
+            "((normalized + 0.055) / 1.055) ** 2.4; }).reduce(" +
+            "(sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index], 0); " +
+            "const foreground = luminance(style.color); " +
+            "const background = luminance(style.backgroundColor); " +
+            "return (Math.max(foreground, background) + 0.05) / " +
+            "(Math.min(foreground, background) + 0.05); }");
+        deleteButtonContrast.ShouldBeGreaterThanOrEqualTo(4.5);
 
         await page.GotoAsync(
             "/Account/Login",
@@ -143,6 +168,7 @@ public sealed class SystemThemeTests(AspireTestHostFixture fixture)
         colors["bodyBackground"].ShouldBe("rgb(255, 255, 255)");
         colors["headerBackground"].ShouldBe("rgb(255, 255, 255)");
         colors["sidebarBackground"].ShouldBe("rgb(255, 255, 255)");
+        colors["brandMarkBackground"].ShouldBe("rgb(99, 65, 174)");
         colors["brandForeground"].ShouldBe("rgb(37, 26, 53)");
         colors["taskBackground"].ShouldBe("rgb(255, 255, 255)");
         colors["taskBorder"].ShouldBe("rgb(231, 224, 239)");
@@ -187,6 +213,7 @@ public sealed class SystemThemeTests(AspireTestHostFixture fixture)
             "return { bodyBackground: style('body', 'backgroundColor'), " +
             "headerBackground: style('.app-header', 'backgroundColor'), " +
             "sidebarBackground: style('#main-menu', 'backgroundColor'), " +
+            "brandMarkBackground: style('.brand-mark', 'backgroundColor'), " +
             "brandForeground: style('.brand-name', 'color'), " +
             "taskBackground: style('.task-row', 'backgroundColor'), " +
             "taskBorder: style('.task-row', 'borderTopColor'), " +
