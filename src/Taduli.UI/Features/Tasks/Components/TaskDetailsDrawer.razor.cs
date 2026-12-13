@@ -213,4 +213,7 @@ public sealed partial class TaskDetailsDrawer(IJSRuntime jsRuntime) : IAsyncDisp
     }
 
     public ValueTask DisposeAsync() => _interop.DisposeAsync();
+
+    public Task FocusCompletionAsync() =>
+        _interop.FocusCompletionAsync(_drawerElement);
 }

@@ -9,7 +9,7 @@
     {
         <form class="workspace-search-field"
               role="search"
-              @onsubmit="SubmitSearch"
+              @onsubmit="SubmitSearchAsync"
               @onsubmit:preventDefault="true">
             <span>Search tasks</span>
             <FluentTextInput Id="workspace-search-query"
@@ -64,6 +64,7 @@
                     <TaskList Items="@group.Items"
                               DueLabelSelector="@GetDisplayDueLabel"
                               OnToggleCompleted="ToggleTaskCompletionAsync"
+                              OnReopen="ReopenTaskAsync"
                               OnToggleImportant="ToggleTaskImportanceAsync"
                               OnOpen="OpenTask"
                               EmptyText="@EmptyText" />
@@ -75,6 +76,7 @@
     @if (SelectedTask is not null)
     {
         <TaskDetailsDrawer @key="SelectedTask.Id"
+                           @ref="_taskDetailsDrawer"
                            Item="@SelectedTask"
                            IsInMyDay="@listCatalog.IsInMyDay(SelectedTask.Id)"
                            ListNames="@AvailableListNames"

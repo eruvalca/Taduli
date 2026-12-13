@@ -1,12 +1,15 @@
 using System.Net;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
+using Microsoft.JSInterop;
 
 namespace Taduli.UI.Features.AppShell;
 
 public sealed partial class WorkspaceSearch(
-    NavigationManager navigationManager) : IDisposable
+    NavigationManager navigationManager,
+    IJSRuntime jsRuntime) : IAsyncDisposable
 {
+    private readonly WorkspaceSearchInterop _interop = new(jsRuntime);
     private string Query { get; set; } = string.Empty;
 
     private string SearchHref => GetSearchHref(Query);
@@ -17,8 +20,9 @@ public sealed partial class WorkspaceSearch(
         navigationManager.LocationChanged += HandleLocationChanged;
     }
 
-    private void SubmitSearch()
+    private async Task SubmitSearchAsync()
     {
+        Query = await _interop.GetQueryAsync();
         navigationManager.NavigateTo(SearchHref);
     }
 
@@ -68,8 +72,9 @@ public sealed partial class WorkspaceSearch(
             : $"/search?q={Uri.EscapeDataString(trimmedQuery)}";
     }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
         navigationManager.LocationChanged -= HandleLocationChanged;
+        await _interop.DisposeAsync();
     }
 }

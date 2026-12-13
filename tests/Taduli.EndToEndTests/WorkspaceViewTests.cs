@@ -33,6 +33,19 @@ public sealed class WorkspaceViewTests(AspireTestHostFixture fixture)
                 State = WaitForSelectorState.Detached,
             });
 
+        await page.Locator(".workspace-task-group")
+            .GetByLabel("Open details for Send notes to the team")
+            .ClickAsync();
+        await page.Locator(".task-details-drawer").WaitForAsync();
+        await page.Locator(".task-details-drawer .task-importance-button")
+            .ClickAsync();
+        await page.Locator(".task-details-close").ClickAsync();
+        await page.Locator(".task-details-drawer").WaitForAsync(
+            new LocatorWaitForOptions
+            {
+                State = WaitForSelectorState.Detached,
+            });
+
         await page.GetByRole(
                 AriaRole.Link,
                 new PageGetByRoleOptions { Name = "Important", Exact = true })
@@ -49,6 +62,20 @@ public sealed class WorkspaceViewTests(AspireTestHostFixture fixture)
             .ClickAsync();
         await page.Locator(".task-details-drawer").WaitForAsync();
         await page.Locator(".task-status-label.is-my-day").WaitForAsync();
+
+        var completedTask = page.Locator(".task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Review homepage concepts" });
+        await completedTask.Locator("fluent-checkbox").ClickAsync();
+        await completedTask.WaitForAsync(
+            new LocatorWaitForOptions
+            {
+                State = WaitForSelectorState.Detached,
+            });
+        await page.WaitForFunctionAsync(
+            "() => { const button = document.querySelector(" +
+            "'.task-details-drawer .task-complete-button'); return " +
+            "document.activeElement === button || " +
+            "button?.shadowRoot?.activeElement != null; }");
         await page.Locator(".task-details-close").ClickAsync();
         await page.Locator(".task-details-drawer").WaitForAsync(
             new LocatorWaitForOptions
@@ -56,10 +83,10 @@ public sealed class WorkspaceViewTests(AspireTestHostFixture fixture)
                 State = WaitForSelectorState.Detached,
             });
 
-        var unstarredTask = page.Locator(".task-row")
-            .Filter(new LocatorFilterOptions { HasText = "Review homepage concepts" });
-        await unstarredTask.Locator(".importance-button").ClickAsync();
-        await unstarredTask.WaitForAsync(
+        var starredWithoutDrawer = page.Locator(".task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Send notes to the team" });
+        await starredWithoutDrawer.Locator(".importance-button").ClickAsync();
+        await starredWithoutDrawer.WaitForAsync(
             new LocatorWaitForOptions
             {
                 State = WaitForSelectorState.Detached,
@@ -88,9 +115,10 @@ public sealed class WorkspaceViewTests(AspireTestHostFixture fixture)
         var searchInput = page.Locator(".desktop-workspace-search input");
         await WaitForSearchToBecomeInteractiveAsync(page);
         await searchInput.FillAsync("Desktop search keeps state");
+        var desktopSearchNavigation = page.WaitForURLAsync(
+            "**/search?q=Desktop%20search%20keeps%20state");
         await searchInput.PressAsync("Enter");
-
-        await page.WaitForURLAsync("**/search?q=Desktop%20search%20keeps%20state");
+        await desktopSearchNavigation;
         await page.Locator(".workspace-view-page").WaitForAsync();
         await page.GetByLabel("Open details for Desktop search keeps state")
             .WaitForAsync();
@@ -101,6 +129,8 @@ public sealed class WorkspaceViewTests(AspireTestHostFixture fixture)
             {
                 HasText = "Desktop search keeps state",
             });
+        await searchResult.Locator(".task-open-button").ClickAsync();
+        await page.Locator(".task-details-drawer").WaitForAsync();
         var completionCheckbox = searchResult.Locator("fluent-checkbox");
         await completionCheckbox.ClickAsync();
         await searchResult.Locator(".task-reopen-button").WaitForAsync();
@@ -110,6 +140,27 @@ public sealed class WorkspaceViewTests(AspireTestHostFixture fixture)
             "checkbox || checkbox?.shadowRoot?.activeElement != null; }");
         checkboxRetainsFocus.ShouldBeTrue();
 
+        await page.Locator(".task-details-close").ClickAsync();
+        await page.Locator(".task-details-drawer").WaitForAsync(
+            new LocatorWaitForOptions
+            {
+                State = WaitForSelectorState.Detached,
+            });
+
+        await completionCheckbox.ClickAsync();
+        await searchResult.Locator(".task-reopen-button").WaitForAsync(
+            new LocatorWaitForOptions
+            {
+                State = WaitForSelectorState.Detached,
+            });
+        checkboxRetainsFocus = await page.EvaluateAsync<bool>(
+            "() => { const checkbox = document.querySelector(" +
+            "'.task-row fluent-checkbox'); return document.activeElement === " +
+            "checkbox || checkbox?.shadowRoot?.activeElement != null; }");
+        checkboxRetainsFocus.ShouldBeTrue();
+
+        await completionCheckbox.ClickAsync();
+        await searchResult.Locator(".task-reopen-button").WaitForAsync();
         await searchResult.Locator(".task-reopen-button").ClickAsync();
         await page.WaitForFunctionAsync(
             "() => document.activeElement === " +
@@ -117,8 +168,9 @@ public sealed class WorkspaceViewTests(AspireTestHostFixture fixture)
 
         await WaitForSearchToBecomeInteractiveAsync(page);
         await searchInput.FillAsync("passport");
+        var noResultsNavigation = page.WaitForURLAsync("**/search?q=passport");
         await searchInput.PressAsync("Enter");
-        await page.WaitForURLAsync("**/search?q=passport");
+        await noResultsNavigation;
         await page.GetByRole(
                 AriaRole.Heading,
                 new PageGetByRoleOptions
@@ -128,8 +180,12 @@ public sealed class WorkspaceViewTests(AspireTestHostFixture fixture)
                 })
             .WaitForAsync();
 
+        await WaitForElementToBecomeInteractiveAsync(
+            page,
+            ".search-empty-state fluent-button");
+        var clearSearchNavigation = page.WaitForURLAsync("**/search");
         await page.Locator(".search-empty-state fluent-button").ClickAsync();
-        await page.WaitForURLAsync("**/search");
+        await clearSearchNavigation;
         await page.GetByText(
                 "Find tasks by title.",
                 new PageGetByTextOptions { Exact = true })
@@ -205,14 +261,19 @@ public sealed class WorkspaceViewTests(AspireTestHostFixture fixture)
         await WaitForElementToBecomeInteractiveAsync(
             page,
             "#workspace-search-query");
+        await WaitForElementToBecomeInteractiveAsync(
+            page,
+            ".search-empty-state fluent-button");
+        var clearSearchNavigation = page.WaitForURLAsync("**/search");
         await page.Locator(".search-empty-state fluent-button").ClickAsync();
-        await page.WaitForURLAsync("**/search");
+        await clearSearchNavigation;
         await page.WaitForFunctionAsync(
             "() => document.querySelector('#workspace-search-query')" +
             "?.shadowRoot?.activeElement?.tagName === 'INPUT'");
         await mobileSearch.FillAsync("homepage");
+        var mobileSearchNavigation = page.WaitForURLAsync("**/search?q=homepage");
         await mobileSearch.PressAsync("Enter");
-        await page.WaitForURLAsync("**/search?q=homepage");
+        await mobileSearchNavigation;
         await page.GetByLabel("Open details for Review homepage concepts")
                 .WaitForAsync();
     }
@@ -245,7 +306,8 @@ public sealed class WorkspaceViewTests(AspireTestHostFixture fixture)
             new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
         await page.WaitForFunctionAsync(
             "selector => { const root = document.querySelector(selector); " +
-            "return root && [...root.querySelectorAll('*')].some(element => " +
+            "return !document.querySelector('blazor-ssr') && root && " +
+            "[...root.querySelectorAll('*')].some(element => " +
             "element.getAttributeNames().some(name => name.startsWith('_bl_'))); }",
             interactiveSelector);
     }
@@ -261,7 +323,9 @@ public sealed class WorkspaceViewTests(AspireTestHostFixture fixture)
         string selector) =>
         page.WaitForFunctionAsync(
             "selector => { const root = document.querySelector(selector); " +
-            "return root && (root.getAttributeNames().some(name => " +
+            "return !document.querySelector('blazor-ssr') && root && " +
+            "(!root.localName.includes('-') || customElements.get(root.localName)) && " +
+            "(root.getAttributeNames().some(name => " +
             "name.startsWith('_bl_')) || [...root.querySelectorAll('*')].some(" +
             "element => element.getAttributeNames().some(name => " +
             "name.startsWith('_bl_')))); }",

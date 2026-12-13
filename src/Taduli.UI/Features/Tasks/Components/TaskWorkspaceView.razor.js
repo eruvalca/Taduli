@@ -18,6 +18,11 @@ export function focusSearch() {
     }
 }
 
+export function getSearchQuery() {
+    const control = document.querySelector("#workspace-search-query");
+    return control?.shadowRoot?.querySelector("input")?.value ?? "";
+}
+
 function isVisible(element) {
     const style = getComputedStyle(element);
     return element.isConnected

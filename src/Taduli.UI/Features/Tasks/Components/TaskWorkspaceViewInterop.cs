@@ -10,6 +10,26 @@ internal sealed class TaskWorkspaceViewInterop(IJSRuntime jsRuntime) : IAsyncDis
     private IJSObjectReference? _module;
     private bool _isDisposed;
 
+    public async Task<string> GetSearchQueryAsync()
+    {
+        if (_isDisposed)
+        {
+            return string.Empty;
+        }
+
+        try
+        {
+            var module = await GetModuleAsync();
+            return await module.InvokeAsync<string>(
+                "getSearchQuery",
+                CancellationToken.None);
+        }
+        catch (JSDisconnectedException)
+        {
+            return string.Empty;
+        }
+    }
+
     public async Task FocusSearchAsync()
     {
         if (_isDisposed)

@@ -15,7 +15,9 @@ public sealed partial class TaskWorkspaceView(
     private const string TitleId = "workspace-view-title";
 
     private readonly TaskWorkspaceViewInterop _interop = new(jsRuntime);
+    private TaskDetailsDrawer? _taskDetailsDrawer;
     private ElementReference _taskHeadingElement;
+    private bool _restoreTaskDetailsFocus;
     private bool _restoreSearchFocus;
     private bool _restoreTaskHeadingFocus;
     private int? _selectedTaskId;
@@ -117,6 +119,13 @@ public sealed partial class TaskWorkspaceView(
             _restoreTaskHeadingFocus = false;
             await _taskHeadingElement.FocusAsync();
         }
+        else if (_restoreTaskDetailsFocus
+                 && _taskDetailsDrawer is not null
+                 && SelectedTask is not null)
+        {
+            _restoreTaskDetailsFocus = false;
+            await _taskDetailsDrawer.FocusCompletionAsync();
+        }
 
         if (_restoreSearchFocus)
         {
@@ -143,25 +152,23 @@ public sealed partial class TaskWorkspaceView(
 
     private Task ToggleTaskCompletionAsync(int taskId)
     {
-        var task = listCatalog.FindTask(taskId);
-        if (SelectedTask is null
-            && (ViewKind is not TaskViewKind.Search
-                || task?.IsCompleted is true))
-        {
-            _restoreTaskHeadingFocus = true;
-        }
+        RestoreFocusAfterTaskAction(ViewKind is not TaskViewKind.Search);
 
+        listCatalog.ToggleTaskCompletion(taskId);
+        return Task.CompletedTask;
+    }
+
+    private Task ReopenTaskAsync(int taskId)
+    {
+        RestoreFocusAfterTaskAction(removesFocusedControl: true);
         listCatalog.ToggleTaskCompletion(taskId);
         return Task.CompletedTask;
     }
 
     private Task ToggleTaskImportanceAsync(int taskId)
     {
-        if (ViewKind is TaskViewKind.Important
-            && SelectedTask is null)
-        {
-            _restoreTaskHeadingFocus = true;
-        }
+        RestoreFocusAfterTaskAction(
+            ViewKind is TaskViewKind.Important);
 
         listCatalog.ToggleTaskImportance(taskId);
         return Task.CompletedTask;
@@ -190,8 +197,9 @@ public sealed partial class TaskWorkspaceView(
         }
     }
 
-    private void SubmitSearch()
+    private async Task SubmitSearchAsync()
     {
+        SearchText = await _interop.GetSearchQueryAsync();
         var query = SearchText.Trim();
         navigationManager.NavigateTo(
             query.Length is 0
@@ -235,6 +243,23 @@ public sealed partial class TaskWorkspaceView(
 
     private void HandleListsChanged(object? sender, EventArgs eventArgs) =>
         StateHasChanged();
+
+    private void RestoreFocusAfterTaskAction(bool removesFocusedControl)
+    {
+        if (!removesFocusedControl)
+        {
+            return;
+        }
+
+        if (SelectedTask is null)
+        {
+            _restoreTaskHeadingFocus = true;
+        }
+        else
+        {
+            _restoreTaskDetailsFocus = true;
+        }
+    }
 
     public async ValueTask DisposeAsync()
     {
