@@ -68,6 +68,11 @@ public sealed class SystemThemeTests(AspireTestHostFixture fixture)
         drawerColors["surface"].ShouldBe("rgb(34, 28, 44)");
         drawerColors["title"].ShouldBe("rgb(242, 237, 249)");
         drawerColors["actions"].ShouldBe("rgb(44, 36, 56)");
+        await VerifyTaskDetailsPrimaryActionAsync(
+            page,
+            "rgb(121, 82, 189)",
+            "rgb(134, 100, 193)",
+            "rgb(103, 70, 165)");
 
         await page.GotoAsync(
             "/lists/shopping",
@@ -175,6 +180,11 @@ public sealed class SystemThemeTests(AspireTestHostFixture fixture)
         var drawerActionsBackground = await page.Locator(".task-details-actions")
             .EvaluateAsync<string>("element => getComputedStyle(element).backgroundColor");
         drawerActionsBackground.ShouldBe("rgb(255, 255, 255)");
+        await VerifyTaskDetailsPrimaryActionAsync(
+            page,
+            "rgb(105, 65, 198)",
+            "rgb(81, 49, 142)",
+            "rgb(76, 52, 130)");
 
         await page.GotoAsync(
             "/Account/Login",
@@ -202,6 +212,71 @@ public sealed class SystemThemeTests(AspireTestHostFixture fixture)
             "return root && [...root.querySelectorAll('*')].some(element => " +
             "element.getAttributeNames().some(name => name.startsWith('_bl_'))); }");
     }
+
+    private static async Task VerifyTaskDetailsPrimaryActionAsync(
+        IPage page,
+        string expectedBackground,
+        string expectedHoverBackground,
+        string expectedPressedBackground)
+    {
+        var button = page.Locator(".task-complete-button");
+        await button.WaitForAsync();
+
+        (await ReadBackgroundColorAsync(button)).ShouldBe(expectedBackground);
+        (await ReadContrastAsync(button)).ShouldBeGreaterThanOrEqualTo(4.5);
+
+        await button.HoverAsync();
+        await WaitForBackgroundColorAsync(page, expectedHoverBackground);
+        (await ReadBackgroundColorAsync(button)).ShouldBe(expectedHoverBackground);
+        (await ReadContrastAsync(button)).ShouldBeGreaterThanOrEqualTo(4.5);
+
+        await page.Mouse.DownAsync();
+        await WaitForBackgroundColorAsync(page, expectedPressedBackground);
+        (await ReadBackgroundColorAsync(button)).ShouldBe(expectedPressedBackground);
+        (await ReadContrastAsync(button)).ShouldBeGreaterThanOrEqualTo(4.5);
+        await page.Mouse.UpAsync();
+
+        await button.FocusAsync();
+        await page.Keyboard.PressAsync("Shift+Tab");
+        await page.Keyboard.PressAsync("Tab");
+        var focusStyle = await ReadInteractionStyleAsync(button);
+        focusStyle["boxShadow"].ShouldNotBe("none", StringComparer.Ordinal);
+        focusStyle["opacity"].ShouldBe("1");
+
+        await button.EvaluateAsync("element => element.setAttribute('disabled', '')");
+        var disabledStyle = await ReadInteractionStyleAsync(button);
+        disabledStyle["backgroundColor"].ShouldNotBe(
+            "rgba(0, 0, 0, 0)",
+            StringComparer.Ordinal);
+        disabledStyle["color"].ShouldNotBe(
+            disabledStyle["backgroundColor"],
+            StringComparer.Ordinal);
+        disabledStyle["cursor"].ShouldBe("not-allowed");
+        disabledStyle["opacity"].ShouldBe("1");
+        await button.EvaluateAsync("element => element.removeAttribute('disabled')");
+    }
+
+    private static Task<string> ReadBackgroundColorAsync(ILocator locator) =>
+        locator.EvaluateAsync<string>(
+            "element => getComputedStyle(element).backgroundColor");
+
+    private static async Task WaitForBackgroundColorAsync(
+        IPage page,
+        string expectedBackground)
+    {
+        await using var handle = await page.WaitForFunctionAsync(
+            "expected => getComputedStyle(document.querySelector(" +
+            "'.task-complete-button')).backgroundColor === expected",
+            expectedBackground);
+    }
+
+    private static Task<Dictionary<string, string>> ReadInteractionStyleAsync(
+        ILocator locator) =>
+        locator.EvaluateAsync<Dictionary<string, string>>(
+            "element => { const style = getComputedStyle(element); return { " +
+            "backgroundColor: style.backgroundColor, color: style.color, " +
+            "boxShadow: style.boxShadow, cursor: style.cursor, " +
+            "opacity: style.opacity }; }");
 
     private static async Task VerifyReconnectButtonHoverContrastAsync(
         IPage page,
