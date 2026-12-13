@@ -202,7 +202,7 @@
     gap: 0.625rem;
     padding: 1rem 1.5rem;
     border-top: 1px solid var(--taduli-color-stroke);
-    background: var(--taduli-color-surface-raised);
+    background: var(--taduli-color-surface-drawer-actions);
 }
 
 .task-delete-button {

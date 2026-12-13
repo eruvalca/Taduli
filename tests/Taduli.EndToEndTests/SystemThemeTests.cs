@@ -170,6 +170,12 @@ public sealed class SystemThemeTests(AspireTestHostFixture fixture)
         colors["addTaskBackground"].ShouldBe("rgb(255, 255, 255)");
         colors["addTaskBorder"].ShouldBe("rgb(231, 224, 239)");
 
+        await page.GetByLabel("Open details for Review homepage concepts").ClickAsync();
+        await page.Locator(".task-details-drawer").WaitForAsync();
+        var drawerActionsBackground = await page.Locator(".task-details-actions")
+            .EvaluateAsync<string>("element => getComputedStyle(element).backgroundColor");
+        drawerActionsBackground.ShouldBe("rgb(255, 255, 255)");
+
         await page.GotoAsync(
             "/Account/Login",
             new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });

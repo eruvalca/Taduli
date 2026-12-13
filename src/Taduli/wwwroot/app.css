@@ -8,6 +8,7 @@
   --taduli-color-surface-control: #f6f3fa;
   --taduli-color-surface-muted: #f3f1f5;
   --taduli-color-surface-raised: #faf8fd;
+  --taduli-color-surface-drawer-actions: #fff;
   --taduli-color-surface-brand: #efe9fb;
   --taduli-color-surface-brand-soft: #f1ebfb;
   --taduli-color-foreground: #251a35;
@@ -56,6 +57,7 @@
     --taduli-color-surface-control: #30283b;
     --taduli-color-surface-muted: #332a3d;
     --taduli-color-surface-raised: #2c2438;
+    --taduli-color-surface-drawer-actions: #2c2438;
     --taduli-color-surface-brand: #402e59;
     --taduli-color-surface-brand-soft: #402e59;
     --taduli-color-foreground: #f2edf9;
