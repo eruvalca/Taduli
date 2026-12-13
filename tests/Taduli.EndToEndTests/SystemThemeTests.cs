@@ -54,6 +54,9 @@ public sealed class SystemThemeTests(AspireTestHostFixture fixture)
         }
 
         await page.SetViewportSizeAsync(390, 844);
+        await VerifyReconnectButtonHoverContrastAsync(page, "#components-reconnect-button");
+        await VerifyReconnectButtonHoverContrastAsync(page, "#components-resume-button");
+
         await page.GetByLabel("Open details for Review homepage concepts").ClickAsync();
         await page.Locator(".task-details-drawer").WaitForAsync();
         var drawerColors = await page.EvaluateAsync<Dictionary<string, string>>(
@@ -96,18 +99,7 @@ public sealed class SystemThemeTests(AspireTestHostFixture fixture)
         await page.Locator(".delete-list-action").ClickAsync();
         var deleteButton = page.Locator(".list-delete-button:visible");
         await deleteButton.WaitForAsync();
-        var deleteButtonContrast = await deleteButton.EvaluateAsync<double>(
-            "element => { const style = getComputedStyle(element); " +
-            "const rgb = value => value.match(/\\d+/g).slice(0, 3).map(Number); " +
-            "const luminance = value => rgb(value).map(channel => { " +
-            "const normalized = channel / 255; " +
-            "return normalized <= 0.04045 ? normalized / 12.92 : " +
-            "((normalized + 0.055) / 1.055) ** 2.4; }).reduce(" +
-            "(sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index], 0); " +
-            "const foreground = luminance(style.color); " +
-            "const background = luminance(style.backgroundColor); " +
-            "return (Math.max(foreground, background) + 0.05) / " +
-            "(Math.min(foreground, background) + 0.05); }");
+        var deleteButtonContrast = await ReadContrastAsync(deleteButton);
         deleteButtonContrast.ShouldBeGreaterThanOrEqualTo(4.5);
 
         await page.GotoAsync(
@@ -204,6 +196,39 @@ public sealed class SystemThemeTests(AspireTestHostFixture fixture)
             "return root && [...root.querySelectorAll('*')].some(element => " +
             "element.getAttributeNames().some(name => name.startsWith('_bl_'))); }");
     }
+
+    private static async Task VerifyReconnectButtonHoverContrastAsync(
+        IPage page,
+        string selector)
+    {
+        await page.EvaluateAsync(
+            "selector => { const dialog = document.querySelector(" +
+            "'#components-reconnect-modal'); dialog.className = " +
+            "selector.includes('resume') ? 'components-reconnect-paused' : " +
+            "'components-reconnect-failed'; dialog.open = true; }",
+            selector);
+        var button = page.Locator(selector);
+        await button.HoverAsync(
+            new LocatorHoverOptions { Force = true });
+        (await ReadContrastAsync(button)).ShouldBeGreaterThanOrEqualTo(4.5);
+        await page.EvaluateAsync(
+            "() => { const dialog = document.querySelector(" +
+            "'#components-reconnect-modal'); dialog.open = false; dialog.className = ''; }");
+    }
+
+    private static Task<double> ReadContrastAsync(ILocator locator) =>
+        locator.EvaluateAsync<double>(
+            "element => { const style = getComputedStyle(element); " +
+            "const rgb = value => value.match(/\\d+/g).slice(0, 3).map(Number); " +
+            "const luminance = value => rgb(value).map(channel => { " +
+            "const normalized = channel / 255; " +
+            "return normalized <= 0.04045 ? normalized / 12.92 : " +
+            "((normalized + 0.055) / 1.055) ** 2.4; }).reduce(" +
+            "(sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index], 0); " +
+            "const foreground = luminance(style.color); " +
+            "const background = luminance(style.backgroundColor); " +
+            "return (Math.max(foreground, background) + 0.05) / " +
+            "(Math.min(foreground, background) + 0.05); }");
 
     private static Task<Dictionary<string, string>> ReadWorkspaceColorsAsync(
         IPage page) =>

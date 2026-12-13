@@ -100,19 +100,19 @@
     --colorNeutralBackground1Selected: #402e59;
     --colorSubtleBackgroundSelected: #402e59;
     --colorBrandBackground: #7952bd;
-    --colorBrandBackgroundHover: #8867c3;
+    --colorBrandBackgroundHover: #8664c1;
     --colorBrandBackgroundPressed: #6746a5;
     --colorBrandBackground2: #402e59;
     --colorBrandForeground1: #dac4ff;
     --colorBrandForeground2: #bd9af6;
     --colorBrandStroke1: #bd9af6;
     --colorCompoundBrandBackground: #7952bd;
-    --colorCompoundBrandBackgroundHover: #8867c3;
+    --colorCompoundBrandBackgroundHover: #8664c1;
     --colorCompoundBrandBackgroundPressed: #6746a5;
     --colorCompoundBrandForeground1Hover: #dac4ff;
     --colorCompoundBrandForeground1Pressed: #bd9af6;
     --colorCompoundBrandStroke: #7952bd;
-    --colorCompoundBrandStrokeHover: #8867c3;
+    --colorCompoundBrandStrokeHover: #8664c1;
     --colorCompoundBrandStrokePressed: #6746a5;
   }
 }
