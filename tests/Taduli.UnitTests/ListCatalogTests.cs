@@ -139,10 +139,115 @@ public sealed class ListCatalogTests
 
         catalog.GetMyDayTasks().ShouldContain(task);
         catalog.GetTasks(tasks.Id).ShouldContain(task);
+        catalog.IsInMyDay(taskId).ShouldBeTrue();
 
         catalog.DeleteTask(taskId).ShouldBeTrue();
         catalog.GetMyDayTasks().ShouldNotContain(
             candidate => candidate.Id == taskId);
+        catalog.IsInMyDay(taskId).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void SmartViewsProjectCurrentOpenTaskState()
+    {
+        var catalog = new ListCatalog();
+
+        catalog.GetImportantTasks().Select(static task => task.Id)
+            .ShouldBe([1]);
+
+        catalog.GetPlannedTaskGroups()
+            .Select(static group => group.Title)
+            .ShouldBe(["Today", "Tomorrow"]);
+        catalog.GetPlannedTaskGroups()[0].Items
+            .Select(static task => task.Id)
+            .ShouldBe([1, 2, 3, 4]);
+        catalog.GetPlannedTaskGroups()[1].Items
+            .Select(static task => task.Id)
+            .ShouldBe([10]);
+
+        catalog.ToggleTaskCompletion(1).ShouldBeTrue();
+        catalog.ToggleTaskImportance(2).ShouldBeTrue();
+
+        catalog.GetImportantTasks().Select(static task => task.Id)
+            .ShouldBe([2]);
+        catalog.GetPlannedTaskGroups()
+            .ShouldAllBe(
+                static group => group.Items.All(static task => !task.IsCompleted));
+    }
+
+    [Fact]
+    public void PlannedViewNormalizesSchedulingLabelsAndIgnoresStatusLabels()
+    {
+        var catalog = new ListCatalog();
+        var list = catalog.GetDefaultList().ShouldNotBeNull();
+
+        var overdue = catalog.AllocateTaskId();
+        var dueToday = catalog.AllocateTaskId();
+        var dueSoon = catalog.AllocateTaskId();
+        var importantStatus = catalog.AllocateTaskId();
+        var carriedForwardStatus = catalog.AllocateTaskId();
+        catalog.AddTask(new TaskListItem(
+            overdue,
+            "Overdue task",
+            list.Name,
+            "Overdue")).ShouldBeTrue();
+        catalog.AddTask(new TaskListItem(
+            dueToday,
+            "Due today task",
+            list.Name,
+            "Due today")).ShouldBeTrue();
+        catalog.AddTask(new TaskListItem(
+            dueSoon,
+            "Due soon task",
+            list.Name,
+            "Due soon")).ShouldBeTrue();
+        catalog.AddTask(new TaskListItem(
+            importantStatus,
+            "Important status task",
+            list.Name,
+            "Important")).ShouldBeTrue();
+        catalog.AddTask(new TaskListItem(
+            carriedForwardStatus,
+            "Carried forward task",
+            list.Name,
+            "From yesterday")).ShouldBeTrue();
+
+        var groups = catalog.GetPlannedTaskGroups();
+
+        groups.Select(static group => group.Title)
+            .ShouldBe(["Overdue", "Today", "Tomorrow", "Later"]);
+        groups.Single(static group => string.Equals(
+                group.Title,
+                "Overdue",
+                StringComparison.Ordinal))
+            .Items.ShouldContain(task => task.Id == overdue);
+        groups.Single(static group => string.Equals(
+                group.Title,
+                "Today",
+                StringComparison.Ordinal))
+            .Items.ShouldContain(task => task.Id == dueToday);
+        groups.Single(static group => string.Equals(
+                group.Title,
+                "Later",
+                StringComparison.Ordinal))
+            .Items.ShouldContain(task => task.Id == dueSoon);
+        groups.SelectMany(static group => group.Items)
+            .ShouldNotContain(
+                task => task.Id == importantStatus
+                        || task.Id == carriedForwardStatus);
+    }
+
+    [Fact]
+    public void SearchMatchesTaskTitlesAcrossAllLists()
+    {
+        var catalog = new ListCatalog();
+
+        catalog.SearchTasks("HOMEpage").Select(static task => task.Id)
+            .ShouldBe([1]);
+        catalog.SearchTasks("soap").Select(static task => task.Id)
+            .ShouldBe([8]);
+        catalog.SearchTasks("   ").ShouldBeEmpty();
+        catalog.SearchTasks("passport").ShouldBeEmpty();
     }
 
     [Fact]

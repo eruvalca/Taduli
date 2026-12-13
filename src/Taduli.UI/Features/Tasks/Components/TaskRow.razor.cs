@@ -11,7 +11,13 @@ public sealed partial class TaskRow
     public TaskListItem Item { get; set; } = new(0, string.Empty, string.Empty, string.Empty);
 
     [Parameter]
+    public string? DisplayDueLabel { get; set; }
+
+    [Parameter]
     public EventCallback<int> OnToggleCompleted { get; set; }
+
+    [Parameter]
+    public EventCallback<int> OnReopen { get; set; }
 
     [Parameter]
     public EventCallback<int> OnToggleImportant { get; set; }
@@ -42,6 +48,11 @@ public sealed partial class TaskRow
             : new Icons.Regular.Size20.Star();
 
     private Task NotifyCompletionAsync() => OnToggleCompleted.InvokeAsync(Item.Id);
+
+    private Task NotifyReopenAsync() =>
+        OnReopen.HasDelegate
+            ? OnReopen.InvokeAsync(Item.Id)
+            : NotifyCompletionAsync();
 
     private Task NotifyImportanceAsync() => OnToggleImportant.InvokeAsync(Item.Id);
 

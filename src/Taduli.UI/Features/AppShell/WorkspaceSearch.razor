@@ -1,0 +1,28 @@
+@rendermode InteractiveAuto
+
+<div class="workspace-search">
+    <form class="desktop-workspace-search-form"
+          role="search"
+          @onsubmit="SubmitSearchAsync"
+          @onsubmit:preventDefault="true">
+        <FluentTextInput Class="task-search desktop-workspace-search"
+                         Name="q"
+                         @bind-Value="Query"
+                         Placeholder="Search tasks"
+                         AriaLabel="Search tasks"
+                         Appearance="TextInputAppearance.FilledLighter"
+                         Immediate="true"
+                         ImmediateDelay="0">
+            <StartTemplate>
+                <FluentIcon Value="@(new Icons.Regular.Size20.Search())" />
+            </StartTemplate>
+        </FluentTextInput>
+    </form>
+    <FluentAnchorButton Class="mobile-workspace-search"
+                        Href="@SearchHref"
+                        Appearance="ButtonAppearance.Subtle"
+                        IconOnly="true"
+                        IconStart="@(new Icons.Regular.Size20.Search())"
+                        aria-label="Search tasks"
+                        Tooltip="Search tasks" />
+</div>

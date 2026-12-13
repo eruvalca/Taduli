@@ -1,0 +1,87 @@
+<main class="my-day workspace-view-page">
+    <WorkspaceViewHeader TitleId="@TitleId"
+                         Eyebrow="@Eyebrow"
+                         Title="@Title"
+                         Description="@Description"
+                         Value="@HeaderIcon" />
+
+    @if (IsSearch)
+    {
+        <form class="workspace-search-field"
+              role="search"
+              @onsubmit="SubmitSearchAsync"
+              @onsubmit:preventDefault="true">
+            <span>Search tasks</span>
+            <FluentTextInput Id="workspace-search-query"
+                             AriaLabel="Search tasks"
+                             Placeholder="Search tasks"
+                             @bind-Value="SearchText"
+                             Immediate="true"
+                             ImmediateDelay="0" />
+        </form>
+    }
+
+    <h2 id="workspace-view-title-tasks"
+        class="workspace-view-focus-target"
+        tabindex="-1"
+        data-task-details-focus-fallback
+        @ref="_taskHeadingElement">@TaskSectionLabel</h2>
+
+    @if (IsSearch && HasSearchQuery && SearchResults.Count is 0)
+    {
+        <FluentCard Class="search-empty-state" Appearance="CardAppearance.Outline">
+            <h2>No results for “@SearchQueryText”</h2>
+            <p>Try a different word or search for part of the task title.</p>
+            <FluentButton Appearance="ButtonAppearance.Subtle"
+                          OnClick="ClearSearch">
+                Clear search
+            </FluentButton>
+        </FluentCard>
+    }
+    else if (IsSearch && !HasSearchQuery)
+    {
+        <p class="workspace-view-empty-guidance">Start typing in Search tasks.</p>
+    }
+    else if (TaskGroups.Count is 0)
+    {
+        <TaskList Items="@EmptyTasks"
+                  OnToggleCompleted="ToggleTaskCompletionAsync"
+                  OnToggleImportant="ToggleTaskImportanceAsync"
+                  OnOpen="OpenTask"
+                  EmptyText="@EmptyText" />
+    }
+    else
+    {
+        <div class="workspace-view-tasks">
+            @foreach (var group in TaskGroups)
+            {
+                <section class="task-section workspace-task-group"
+                         aria-labelledby="@GetGroupHeadingId(group)">
+                    @if (!string.IsNullOrWhiteSpace(group.Title))
+                    {
+                        <h2 id="@GetGroupHeadingId(group)">@group.Title</h2>
+                    }
+                    <TaskList Items="@group.Items"
+                              DueLabelSelector="@GetDisplayDueLabel"
+                              OnToggleCompleted="ToggleTaskCompletionAsync"
+                              OnReopen="ReopenTaskAsync"
+                              OnToggleImportant="ToggleTaskImportanceAsync"
+                              OnOpen="OpenTask"
+                              EmptyText="@EmptyText" />
+                </section>
+            }
+        </div>
+    }
+
+    @if (SelectedTask is not null)
+    {
+        <TaskDetailsDrawer @key="SelectedTask.Id"
+                           @ref="_taskDetailsDrawer"
+                           Item="@SelectedTask"
+                           IsInMyDay="@listCatalog.IsInMyDay(SelectedTask.Id)"
+                           ListNames="@AvailableListNames"
+                           OnTaskChanged="UpdateTask"
+                           OnClose="CloseTask"
+                           OnDelete="DeleteTask" />
+    }
+</main>
