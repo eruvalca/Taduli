@@ -219,6 +219,8 @@ public sealed class ListCatalog
     public IReadOnlyList<TaskListItem> GetMyDayTasks() =>
         _tasks.Where(task => _myDayTaskIds.Contains(task.Id)).ToArray();
 
+    public bool IsInMyDay(int taskId) => _myDayTaskIds.Contains(taskId);
+
     public IReadOnlyList<TaskListItem> GetImportantTasks() =>
         _tasks
             .Where(static task => task.IsImportant && !task.IsCompleted)

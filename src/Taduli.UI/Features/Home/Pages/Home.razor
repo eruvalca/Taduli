@@ -108,6 +108,7 @@
     {
         <TaskDetailsDrawer @key="SelectedTask.Id"
                            Item="@SelectedTask"
+                           IsInMyDay="@listCatalog.IsInMyDay(SelectedTask.Id)"
                            ListNames="@AvailableListNames"
                            OnTaskChanged="UpdateTask"
                            OnClose="CloseTask"

@@ -17,6 +17,11 @@ public sealed partial class WorkspaceSearch(
         navigationManager.LocationChanged += HandleLocationChanged;
     }
 
+    private void SubmitSearch()
+    {
+        navigationManager.NavigateTo(SearchHref);
+    }
+
     private void HandleLocationChanged(object? sender, LocationChangedEventArgs eventArgs)
     {
         Query = GetSearchQuery(new Uri(eventArgs.Location));

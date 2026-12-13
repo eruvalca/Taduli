@@ -139,10 +139,12 @@ public sealed class ListCatalogTests
 
         catalog.GetMyDayTasks().ShouldContain(task);
         catalog.GetTasks(tasks.Id).ShouldContain(task);
+        catalog.IsInMyDay(taskId).ShouldBeTrue();
 
         catalog.DeleteTask(taskId).ShouldBeTrue();
         catalog.GetMyDayTasks().ShouldNotContain(
             candidate => candidate.Id == taskId);
+        catalog.IsInMyDay(taskId).ShouldBeFalse();
     }
 
     [Fact]

@@ -24,7 +24,10 @@
         <div class="task-details-content">
             <section class="task-details-summary" aria-label="Selected task">
                 <div class="task-status-labels">
-                    <span class="task-status-label is-my-day">My Day</span>
+                    @if (IsInMyDay)
+                    {
+                        <span class="task-status-label is-my-day">My Day</span>
+                    }
                     <span class="task-status-label">@StatusLabel</span>
                 </div>
                 <div class="task-title-row">

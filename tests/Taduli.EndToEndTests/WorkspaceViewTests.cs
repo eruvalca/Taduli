@@ -21,12 +21,17 @@ public sealed class WorkspaceViewTests(AspireTestHostFixture fixture)
         (await today.Locator(".task-row").CountAsync()).ShouldBe(4);
         (await tomorrow.Locator(".task-row").CountAsync()).ShouldBe(1);
 
-        await page.Locator(".workspace-task-group")
-            .GetByLabel("Open details for Send notes to the team")
+        await page.GetByLabel("Open details for Send revised scope")
             .ClickAsync();
-        await page.Locator(".task-details-drawer .task-importance-button")
-            .ClickAsync();
+        await page.Locator(".task-details-drawer").WaitForAsync();
+        (await page.Locator(".task-status-label.is-my-day").CountAsync())
+            .ShouldBe(0);
         await page.Locator(".task-details-close").ClickAsync();
+        await page.Locator(".task-details-drawer").WaitForAsync(
+            new LocatorWaitForOptions
+            {
+                State = WaitForSelectorState.Detached,
+            });
 
         await page.GetByRole(
                 AriaRole.Link,
@@ -37,8 +42,28 @@ public sealed class WorkspaceViewTests(AspireTestHostFixture fixture)
 
         await page.GetByLabel("Open details for Review homepage concepts")
             .WaitForAsync();
-        await page.GetByLabel("Open details for Send notes to the team")
-            .WaitForAsync();
+        await page.GetByLabel("Open details for Review homepage concepts")
+            .ClickAsync();
+        await page.Locator(".task-details-drawer").WaitForAsync();
+        await page.Locator(".task-status-label.is-my-day").WaitForAsync();
+        await page.Locator(".task-details-close").ClickAsync();
+        await page.Locator(".task-details-drawer").WaitForAsync(
+            new LocatorWaitForOptions
+            {
+                State = WaitForSelectorState.Detached,
+            });
+
+        var unstarredTask = page.Locator(".task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Review homepage concepts" });
+        await unstarredTask.Locator(".importance-button").ClickAsync();
+        await unstarredTask.WaitForAsync(
+            new LocatorWaitForOptions
+            {
+                State = WaitForSelectorState.Detached,
+            });
+        await page.WaitForFunctionAsync(
+            "() => document.activeElement === " +
+            "document.querySelector('#workspace-view-title-tasks')");
     }
 
     [Fact]
@@ -47,17 +72,28 @@ public sealed class WorkspaceViewTests(AspireTestHostFixture fixture)
         await using var browser = await OpenBrowserAsync();
         var page = await browser.Context.NewPageAsync();
 
-        await NavigateAsync(page, "/", ".my-day");
+        await NavigateAsync(page, "/lists/shopping", ".list-management-page");
+        await page.Locator(".add-task").ClickAsync();
+        await page.Locator("#quick-add-title input")
+            .FillAsync("Desktop search keeps state");
+        await page.Locator("#quick-add-title input").PressAsync("Enter");
+        await page.GetByText(
+                "Added to Shopping.",
+                new PageGetByTextOptions { Exact = true })
+            .WaitForAsync();
+
         var searchInput = page.Locator(".desktop-workspace-search input");
-        await searchInput.FillAsync("homepage");
+        await WaitForSearchToBecomeInteractiveAsync(page);
+        await searchInput.FillAsync("Desktop search keeps state");
         await searchInput.PressAsync("Enter");
 
-        await page.WaitForURLAsync("**/search?q=homepage");
+        await page.WaitForURLAsync("**/search?q=Desktop%20search%20keeps%20state");
         await page.Locator(".workspace-view-page").WaitForAsync();
-        await page.GetByLabel("Open details for Review homepage concepts")
+        await page.GetByLabel("Open details for Desktop search keeps state")
             .WaitForAsync();
         (await page.Locator(".task-row").CountAsync()).ShouldBe(1);
 
+        await WaitForSearchToBecomeInteractiveAsync(page);
         await searchInput.FillAsync("passport");
         await searchInput.PressAsync("Enter");
         await page.WaitForURLAsync("**/search?q=passport");
@@ -140,7 +176,11 @@ public sealed class WorkspaceViewTests(AspireTestHostFixture fixture)
             .WaitForAsync();
         var mobileSearch = page.Locator("#workspace-search-query input");
         await mobileSearch.WaitForAsync();
+        await WaitForElementToBecomeInteractiveAsync(
+            page,
+            "#workspace-search-query");
         await mobileSearch.FillAsync("homepage");
+        await mobileSearch.PressAsync("Enter");
         await page.WaitForURLAsync("**/search?q=homepage");
         await page.GetByLabel("Open details for Review homepage concepts")
                 .WaitForAsync();
@@ -178,6 +218,23 @@ public sealed class WorkspaceViewTests(AspireTestHostFixture fixture)
             "element.getAttributeNames().some(name => name.startsWith('_bl_'))); }",
             interactiveSelector);
     }
+
+    private static Task<IJSHandle> WaitForSearchToBecomeInteractiveAsync(
+        IPage page) =>
+        WaitForElementToBecomeInteractiveAsync(
+            page,
+            ".desktop-workspace-search-form");
+
+    private static Task<IJSHandle> WaitForElementToBecomeInteractiveAsync(
+        IPage page,
+        string selector) =>
+        page.WaitForFunctionAsync(
+            "selector => { const root = document.querySelector(selector); " +
+            "return root && (root.getAttributeNames().some(name => " +
+            "name.startsWith('_bl_')) || [...root.querySelectorAll('*')].some(" +
+            "element => element.getAttributeNames().some(name => " +
+            "name.startsWith('_bl_')))); }",
+            selector);
 
     private sealed class BrowserContextFixture(
         IPlaywright playwright,

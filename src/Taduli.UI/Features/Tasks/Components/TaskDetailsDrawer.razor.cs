@@ -25,6 +25,9 @@ public sealed partial class TaskDetailsDrawer(IJSRuntime jsRuntime) : IAsyncDisp
     public EventCallback<TaskListItem> OnTaskChanged { get; set; }
 
     [Parameter]
+    public bool IsInMyDay { get; set; }
+
+    [Parameter]
     public EventCallback OnClose { get; set; }
 
     [Parameter]

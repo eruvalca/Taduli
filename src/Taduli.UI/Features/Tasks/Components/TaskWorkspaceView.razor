@@ -7,16 +7,18 @@
 
     @if (IsSearch)
     {
-        <div class="workspace-search-field">
+        <form class="workspace-search-field"
+              role="search"
+              @onsubmit="SubmitSearch"
+              @onsubmit:preventDefault="true">
             <span>Search tasks</span>
             <FluentTextInput Id="workspace-search-query"
                              AriaLabel="Search tasks"
                              Placeholder="Search tasks"
                              @bind-Value="SearchText"
-                             @bind-Value:after="UpdateSearch"
                              Immediate="true"
                              ImmediateDelay="0" />
-        </div>
+        </form>
     }
 
     <h2 id="workspace-view-title-tasks"
@@ -74,6 +76,7 @@
     {
         <TaskDetailsDrawer @key="SelectedTask.Id"
                            Item="@SelectedTask"
+                           IsInMyDay="@listCatalog.IsInMyDay(SelectedTask.Id)"
                            ListNames="@AvailableListNames"
                            OnTaskChanged="UpdateTask"
                            OnClose="CloseTask"

@@ -144,6 +144,12 @@ public sealed partial class TaskWorkspaceView(
 
     private Task ToggleTaskImportanceAsync(int taskId)
     {
+        if (ViewKind is TaskViewKind.Important
+            && SelectedTask is null)
+        {
+            _restoreTaskHeadingFocus = true;
+        }
+
         listCatalog.ToggleTaskImportance(taskId);
         return Task.CompletedTask;
     }
@@ -171,7 +177,7 @@ public sealed partial class TaskWorkspaceView(
         }
     }
 
-    private void UpdateSearch()
+    private void SubmitSearch()
     {
         var query = SearchText.Trim();
         navigationManager.NavigateTo(

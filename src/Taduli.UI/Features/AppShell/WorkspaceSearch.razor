@@ -2,15 +2,17 @@
 
 <div class="workspace-search">
     <form class="desktop-workspace-search-form"
-          action="/search"
-          method="get"
-          role="search">
+          role="search"
+          @onsubmit="SubmitSearch"
+          @onsubmit:preventDefault="true">
         <FluentTextInput Class="task-search desktop-workspace-search"
                          Name="q"
-                         Value="@Query"
+                         @bind-Value="Query"
                          Placeholder="Search tasks"
                          AriaLabel="Search tasks"
-                         Appearance="TextInputAppearance.FilledLighter">
+                         Appearance="TextInputAppearance.FilledLighter"
+                         Immediate="true"
+                         ImmediateDelay="0">
             <StartTemplate>
                 <FluentIcon Value="@(new Icons.Regular.Size20.Search())" />
             </StartTemplate>
