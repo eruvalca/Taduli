@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.FluentUI.AspNetCore.Components;
+using Microsoft.JSInterop;
 using Taduli.UI.Features.Lists;
 using Icons = Microsoft.FluentUI.AspNetCore.Components.Icons;
 
@@ -8,11 +9,14 @@ namespace Taduli.UI.Features.Tasks.Components;
 
 public sealed partial class TaskWorkspaceView(
     ListCatalog listCatalog,
-    NavigationManager navigationManager) : IDisposable
+    NavigationManager navigationManager,
+    IJSRuntime jsRuntime) : IAsyncDisposable
 {
     private const string TitleId = "workspace-view-title";
 
+    private readonly TaskWorkspaceViewInterop _interop = new(jsRuntime);
     private ElementReference _taskHeadingElement;
+    private bool _restoreSearchFocus;
     private bool _restoreTaskHeadingFocus;
     private int? _selectedTaskId;
     private string SearchText { get; set; } = string.Empty;
@@ -113,6 +117,12 @@ public sealed partial class TaskWorkspaceView(
             _restoreTaskHeadingFocus = false;
             await _taskHeadingElement.FocusAsync();
         }
+
+        if (_restoreSearchFocus)
+        {
+            _restoreSearchFocus = false;
+            await _interop.FocusSearchAsync();
+        }
     }
 
     private IReadOnlyList<TaskListGroup> GetImportantGroups()
@@ -133,7 +143,10 @@ public sealed partial class TaskWorkspaceView(
 
     private Task ToggleTaskCompletionAsync(int taskId)
     {
-        if (SelectedTask is null)
+        var task = listCatalog.FindTask(taskId);
+        if (SelectedTask is null
+            && (ViewKind is not TaskViewKind.Search
+                || task?.IsCompleted is true))
         {
             _restoreTaskHeadingFocus = true;
         }
@@ -189,6 +202,7 @@ public sealed partial class TaskWorkspaceView(
 
     private void ClearSearch()
     {
+        _restoreSearchFocus = true;
         SearchText = string.Empty;
         navigationManager.NavigateTo(
             "/search",
@@ -222,8 +236,9 @@ public sealed partial class TaskWorkspaceView(
     private void HandleListsChanged(object? sender, EventArgs eventArgs) =>
         StateHasChanged();
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
         listCatalog.Changed -= HandleListsChanged;
+        await _interop.DisposeAsync();
     }
 }

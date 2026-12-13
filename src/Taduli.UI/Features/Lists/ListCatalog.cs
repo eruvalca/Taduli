@@ -230,9 +230,9 @@ public sealed class ListCatalog
         _tasks
             .Where(static task =>
                 !task.IsCompleted
-                && !string.IsNullOrWhiteSpace(task.DueLabel))
+                && GetPlannedGroupTitle(task.DueLabel) is not null)
             .GroupBy(
-                static task => GetPlannedGroupTitle(task.DueLabel),
+                static task => GetPlannedGroupTitle(task.DueLabel)!,
                 StringComparer.Ordinal)
             .OrderBy(static group => GetPlannedGroupOrder(group.Key))
             .Select(static group => new TaskListGroup(
@@ -473,16 +473,36 @@ public sealed class ListCatalog
         _lists.Exists(
             list => list.Name.Equals(listName, StringComparison.OrdinalIgnoreCase));
 
-    private static string GetPlannedGroupTitle(string dueLabel)
+    private static string? GetPlannedGroupTitle(string dueLabel)
     {
-        if (dueLabel.StartsWith("Tomorrow", StringComparison.OrdinalIgnoreCase))
+        var trimmedLabel = dueLabel.Trim();
+        if (trimmedLabel.Length is 0
+            || trimmedLabel.Equals("Important", StringComparison.OrdinalIgnoreCase)
+            || trimmedLabel.Equals(
+                "From yesterday",
+                StringComparison.OrdinalIgnoreCase))
         {
-            return "Tomorrow";
+            return null;
         }
 
-        if (dueLabel.StartsWith("Today", StringComparison.OrdinalIgnoreCase))
+        if (trimmedLabel.Equals("Overdue", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Overdue";
+        }
+
+        if (trimmedLabel.Equals(
+                "Due today",
+                StringComparison.OrdinalIgnoreCase)
+            || trimmedLabel.StartsWith(
+                "Today",
+                StringComparison.OrdinalIgnoreCase))
         {
             return "Today";
+        }
+
+        if (trimmedLabel.StartsWith("Tomorrow", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Tomorrow";
         }
 
         return "Later";
@@ -491,8 +511,9 @@ public sealed class ListCatalog
     private static int GetPlannedGroupOrder(string groupTitle) =>
         groupTitle switch
         {
-            "Today" => 0,
-            "Tomorrow" => 1,
-            _ => 2,
+            "Overdue" => 0,
+            "Today" => 1,
+            "Tomorrow" => 2,
+            _ => 3,
         };
 }

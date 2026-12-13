@@ -39,6 +39,9 @@ public sealed class WorkspaceViewTests(AspireTestHostFixture fixture)
             .First.ClickAsync();
         await page.WaitForURLAsync("**/important");
         await page.Locator(".workspace-view-page").WaitForAsync();
+        await WaitForElementToBecomeInteractiveAsync(
+            page,
+            ".workspace-view-page");
 
         await page.GetByLabel("Open details for Review homepage concepts")
             .WaitForAsync();
@@ -93,6 +96,25 @@ public sealed class WorkspaceViewTests(AspireTestHostFixture fixture)
             .WaitForAsync();
         (await page.Locator(".task-row").CountAsync()).ShouldBe(1);
 
+        var searchResult = page.Locator(".task-row")
+            .Filter(new LocatorFilterOptions
+            {
+                HasText = "Desktop search keeps state",
+            });
+        var completionCheckbox = searchResult.Locator("fluent-checkbox");
+        await completionCheckbox.ClickAsync();
+        await searchResult.Locator(".task-reopen-button").WaitForAsync();
+        var checkboxRetainsFocus = await page.EvaluateAsync<bool>(
+            "() => { const checkbox = document.querySelector(" +
+            "'.task-row fluent-checkbox'); return document.activeElement === " +
+            "checkbox || checkbox?.shadowRoot?.activeElement != null; }");
+        checkboxRetainsFocus.ShouldBeTrue();
+
+        await searchResult.Locator(".task-reopen-button").ClickAsync();
+        await page.WaitForFunctionAsync(
+            "() => document.activeElement === " +
+            "document.querySelector('#workspace-view-title-tasks')");
+
         await WaitForSearchToBecomeInteractiveAsync(page);
         await searchInput.FillAsync("passport");
         await searchInput.PressAsync("Enter");
@@ -112,6 +134,10 @@ public sealed class WorkspaceViewTests(AspireTestHostFixture fixture)
                 "Find tasks by title.",
                 new PageGetByTextOptions { Exact = true })
             .WaitForAsync();
+        await page.WaitForFunctionAsync(
+            "() => document.querySelector(" +
+            "'.desktop-workspace-search fluent-text-input')" +
+            "?.shadowRoot?.activeElement?.tagName === 'INPUT'");
     }
 
     [Fact]
@@ -179,6 +205,11 @@ public sealed class WorkspaceViewTests(AspireTestHostFixture fixture)
         await WaitForElementToBecomeInteractiveAsync(
             page,
             "#workspace-search-query");
+        await page.Locator(".search-empty-state fluent-button").ClickAsync();
+        await page.WaitForURLAsync("**/search");
+        await page.WaitForFunctionAsync(
+            "() => document.querySelector('#workspace-search-query')" +
+            "?.shadowRoot?.activeElement?.tagName === 'INPUT'");
         await mobileSearch.FillAsync("homepage");
         await mobileSearch.PressAsync("Enter");
         await page.WaitForURLAsync("**/search?q=homepage");
