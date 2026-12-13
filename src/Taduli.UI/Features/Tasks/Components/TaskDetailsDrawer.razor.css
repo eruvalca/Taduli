@@ -15,9 +15,9 @@
     flex-direction: column;
     margin-left: auto;
     overflow: hidden;
-    border-left: 1px solid #e7e0ef;
-    background: #fff;
-    box-shadow: -0.5rem 0 1.5rem rgb(37 26 53 / 8%);
+    border-left: 1px solid var(--taduli-color-stroke);
+    background: var(--taduli-color-surface);
+    box-shadow: -0.5rem 0 1.5rem var(--taduli-shadow-drawer);
     pointer-events: auto;
 }
 
@@ -27,13 +27,13 @@
     align-items: center;
     gap: 0.5rem;
     padding: 1rem 1.5rem;
-    border-bottom: 1px solid #e7e0ef;
+    border-bottom: 1px solid var(--taduli-color-stroke);
 }
 
 .task-details-header h2 {
     flex: 1;
     margin: 0;
-    color: #251a35;
+    color: var(--taduli-color-foreground);
     font-size: 1.375rem;
     line-height: 1.75rem;
 }
@@ -71,8 +71,8 @@
 .task-status-label {
     padding: 0.1875rem 0.5rem;
     border-radius: 1.25rem;
-    color: #655b73;
-    background: #f3f1f5;
+    color: var(--taduli-color-foreground-secondary);
+    background: var(--taduli-color-surface-muted);
     font-size: 0.625rem;
     font-weight: 700;
     letter-spacing: 0.0375rem;
@@ -81,8 +81,8 @@
 }
 
 .task-status-label.is-my-day {
-    color: #51318e;
-    background: #efe9fb;
+    color: var(--taduli-color-brand-strong);
+    background: var(--taduli-color-surface-brand);
 }
 
 .task-title-row {
@@ -107,7 +107,7 @@
 }
 
 .task-field label {
-    color: #251a35;
+    color: var(--taduli-color-foreground);
     font-size: 0.75rem;
     font-weight: 600;
     line-height: 1.125rem;
@@ -117,13 +117,13 @@
     width: 2.5rem;
     height: 2.5rem;
     flex: 0 0 auto;
-    color: #655b73;
-    background: #f6f3fa;
+    color: var(--taduli-color-foreground-secondary);
+    background: var(--taduli-color-surface-control);
 }
 
 .task-importance-button.is-important {
-    color: #6341ae;
-    background: #efe9fb;
+    color: var(--taduli-color-brand);
+    background: var(--taduli-color-surface-brand);
 }
 
 .task-details-scheduling {
@@ -143,13 +143,13 @@
 .task-steps-heading h3 {
     flex: 1;
     margin: 0;
-    color: #251a35;
+    color: var(--taduli-color-foreground);
     font-size: 0.875rem;
     line-height: 1.25rem;
 }
 
 .task-steps-heading span {
-    color: #655b73;
+    color: var(--taduli-color-foreground-secondary);
     font-size: 0.6875rem;
 }
 
@@ -181,7 +181,7 @@
 
 .add-step-button {
     align-self: flex-start;
-    color: #6341ae;
+    color: var(--taduli-color-brand);
     font-weight: 600;
 }
 
@@ -201,16 +201,16 @@
     align-items: center;
     gap: 0.625rem;
     padding: 1rem 1.5rem;
-    border-top: 1px solid #e7e0ef;
-    background: #fff;
+    border-top: 1px solid var(--taduli-color-stroke);
+    background: var(--taduli-color-surface-raised);
 }
 
 .task-delete-button {
     width: 2.5rem;
     height: 2.5rem;
     flex: 0 0 auto;
-    color: #b10e1c;
-    background: #fff1f0;
+    color: var(--taduli-color-danger-foreground);
+    background: var(--taduli-color-danger-surface);
 }
 
 .task-complete-button {

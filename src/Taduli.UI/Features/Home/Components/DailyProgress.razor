@@ -1,4 +1,8 @@
-<FluentCard Class="progress-card" Appearance="CardAppearance.Outline" Padding="0" aria-label="Daily progress">
+<FluentCard Class="progress-card"
+            Appearance="CardAppearance.Outline"
+            Padding="0"
+            Style="background: var(--taduli-color-surface); border-color: var(--taduli-color-stroke);"
+            aria-label="Daily progress">
     <div class="progress-card-content">
         <div class="progress-copy">
             <strong>Daily progress</strong>
@@ -10,8 +14,8 @@
                            Value="@Percentage"
                            Shape="ProgressShape.Rounded"
                            Thickness="ProgressThickness.Medium"
-                           Color="#6341ae"
-                           BackgroundColor="#ece5f5"
+                           Color="var(--taduli-color-progress)"
+                           BackgroundColor="var(--taduli-color-progress-background)"
                            Width="100%" />
         <strong class="progress-value">@Percentage%</strong>
     </div>

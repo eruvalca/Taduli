@@ -1,7 +1,123 @@
 @import url('/_content/Microsoft.FluentUI.AspNetCore.Components/css/reboot.css');
 
-body {
+:root {
+  color-scheme: light;
+  --taduli-color-canvas: #fff;
+  --taduli-color-surface: #fff;
+  --taduli-color-surface-action: #fff;
+  --taduli-color-surface-control: #f6f3fa;
+  --taduli-color-surface-muted: #f3f1f5;
+  --taduli-color-surface-raised: #faf8fd;
+  --taduli-color-surface-brand: #efe9fb;
+  --taduli-color-surface-brand-soft: #f1ebfb;
+  --taduli-color-foreground: #251a35;
+  --taduli-color-foreground-secondary: #655b73;
+  --taduli-color-foreground-tertiary: #a39aa9;
+  --taduli-color-stroke: #e7e0ef;
+  --taduli-color-stroke-header: #e9e3f0;
+  --taduli-color-stroke-brand: #e4d9f4;
+  --taduli-color-add-task-border: #e7e0ef;
+  --taduli-color-brand: #6341ae;
+  --taduli-color-brand-strong: #51318e;
+  --taduli-color-brand-muted: #563495;
+  --taduli-color-brand-deep: #4c3482;
+  --taduli-color-brand-background: #6941c6;
+  --taduli-color-progress: #6341ae;
+  --taduli-color-progress-background: #ece5f5;
+  --taduli-color-hero-icon-surface: rgb(255 255 255 / 72%);
+  --taduli-list-overview-background: linear-gradient(128deg, #f7f2ff 0%, #e9d9f8 100%);
+  --taduli-workspace-view-background: #f0ebfa;
+  --taduli-color-danger-foreground: #b10e1c;
+  --taduli-color-danger-foreground-strong: #842f3b;
+  --taduli-color-danger-foreground-muted: #9f3040;
+  --taduli-color-danger-stroke: #b23e50;
+  --taduli-color-danger-border: #f1cdce;
+  --taduli-color-danger-surface: #fff3f2;
+  --taduli-color-danger-surface-strong: #f9dfdf;
+  --taduli-color-danger-background: #c4314f;
+  --taduli-color-info-foreground: #6a116f;
+  --taduli-color-info-foreground-strong: #a91fc1;
+  --taduli-color-info-border: #ddc7e5;
+  --taduli-color-info-surface: #f9f4ff;
+  --taduli-color-info-neutral-surface: #f5f2fa;
+  --taduli-color-control-border: #8d8499;
+  --taduli-shadow-sheet: rgb(37 26 53 / 20%);
+  --taduli-shadow-drawer: rgb(37 26 53 / 8%);
+  --taduli-shadow-mobile-nav: rgb(37 26 53 / 6%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --taduli-color-canvas: #17131f;
+    --taduli-color-surface: #221c2c;
+    --taduli-color-surface-action: #292133;
+    --taduli-color-surface-control: #30283b;
+    --taduli-color-surface-muted: #332a3d;
+    --taduli-color-surface-raised: #2c2438;
+    --taduli-color-surface-brand: #402e59;
+    --taduli-color-surface-brand-soft: #402e59;
+    --taduli-color-foreground: #f2edf9;
+    --taduli-color-foreground-secondary: #c6bbd2;
+    --taduli-color-foreground-tertiary: #c6bbd2;
+    --taduli-color-stroke: #41354e;
+    --taduli-color-stroke-header: #3c3249;
+    --taduli-color-stroke-brand: #5c4776;
+    --taduli-color-add-task-border: #5c4776;
+    --taduli-color-brand: #dac4ff;
+    --taduli-color-brand-strong: #dac4ff;
+    --taduli-color-brand-muted: #dac4ff;
+    --taduli-color-brand-deep: #dac4ff;
+    --taduli-color-brand-background: #7952bd;
+    --taduli-color-progress: #bd9af6;
+    --taduli-color-progress-background: #463853;
+    --taduli-color-hero-icon-surface: rgb(41 33 51 / 72%);
+    --taduli-list-overview-background: linear-gradient(128deg, #221c2c 0%, #332a3d 100%);
+    --taduli-workspace-view-background: #292133;
+    --taduli-color-danger-foreground: var(--colorPaletteRedForeground1);
+    --taduli-color-danger-foreground-strong: var(--colorPaletteRedForeground1);
+    --taduli-color-danger-foreground-muted: var(--colorPaletteRedForeground2);
+    --taduli-color-danger-stroke: var(--colorPaletteRedBorder2);
+    --taduli-color-danger-border: var(--colorPaletteRedBorder1);
+    --taduli-color-danger-surface: var(--colorPaletteRedBackground1);
+    --taduli-color-danger-surface-strong: var(--colorPaletteRedBackground2);
+    --taduli-color-danger-background: var(--colorPaletteRedBackground3);
+    --taduli-color-info-foreground: var(--colorPaletteMagentaForeground2);
+    --taduli-color-info-foreground-strong: var(--colorPaletteMagentaForeground2);
+    --taduli-color-info-border: var(--colorPaletteMagentaForeground2);
+    --taduli-color-info-surface: var(--colorPaletteMagentaBackground2);
+    --taduli-color-info-neutral-surface: #292133;
+    --taduli-color-control-border: #adadad;
+    --taduli-shadow-sheet: var(--colorNeutralShadowAmbient);
+    --taduli-shadow-drawer: var(--colorNeutralShadowKey);
+    --taduli-shadow-mobile-nav: var(--colorNeutralShadowAmbient);
+  }
+
+  html body {
+    color: var(--taduli-color-foreground);
+    --colorNeutralBackground1Selected: #402e59;
+    --colorSubtleBackgroundSelected: #402e59;
+    --colorBrandBackground: #7952bd;
+    --colorBrandBackgroundHover: #8867c3;
+    --colorBrandBackgroundPressed: #6746a5;
+    --colorBrandBackground2: #402e59;
+    --colorBrandForeground1: #dac4ff;
+    --colorBrandForeground2: #bd9af6;
+    --colorBrandStroke1: #bd9af6;
+    --colorCompoundBrandBackground: #7952bd;
+    --colorCompoundBrandBackgroundHover: #8867c3;
+    --colorCompoundBrandBackgroundPressed: #6746a5;
+    --colorCompoundBrandForeground1Hover: #dac4ff;
+    --colorCompoundBrandForeground1Pressed: #bd9af6;
+    --colorCompoundBrandStroke: #7952bd;
+    --colorCompoundBrandStrokeHover: #8867c3;
+    --colorCompoundBrandStrokePressed: #6746a5;
+  }
+}
+
+html body {
   margin: 0;
+  background-color: var(--taduli-color-canvas);
 }
 
 .content {
@@ -13,6 +129,7 @@ body {
 #main-menu {
   padding: 1.6875rem 1rem 1rem;
   height: 100%;
+  background: var(--taduli-color-surface);
 }
 
 .alert {
@@ -27,8 +144,8 @@ body {
   gap: 1rem;
   width: 100%;
   padding: 0 1.5rem;
-  background: #fff;
-  border-bottom: 1px solid #e9e3f0;
+  background: var(--taduli-color-surface);
+  border-bottom: 1px solid var(--taduli-color-stroke-header);
 }
 
 .brand {
@@ -45,11 +162,11 @@ body {
   align-items: center;
   justify-content: center;
   border-radius: 0.5625rem;
-  background: #6341ae;
+  background: var(--taduli-color-brand);
 }
 
 .brand-name {
-  color: #251a35;
+  color: var(--taduli-color-foreground);
   font-size: 1.25rem;
   font-weight: 700;
 }
@@ -74,8 +191,8 @@ body {
 
 .task-search {
   width: 17.75rem;
-  color: #655b73;
-  background: #f6f3fa;
+  color: var(--taduli-color-foreground-secondary);
+  background: var(--taduli-color-surface-control);
   --fluent-text-input-height: 2.25rem;
 }
 
@@ -103,7 +220,7 @@ body {
   display: flex;
   align-items: center;
   padding-left: 0.625rem;
-  color: #655b73;
+  color: var(--taduli-color-foreground-secondary);
   font-size: 0.625rem;
   font-weight: 700;
   letter-spacing: 0.0875rem;
@@ -114,7 +231,7 @@ body {
   width: 100%;
   height: 1px;
   margin: 1.125rem 0 0;
-  background: #e9e3f0;
+  background: var(--taduli-color-stroke-header);
 }
 
 .logout-form {
@@ -144,9 +261,9 @@ body {
   gap: 1rem;
   overflow: hidden;
   padding: 1.75rem 1.875rem;
-  border: 1px solid #e4d9f4;
+  border: 1px solid var(--taduli-color-stroke-brand);
   border-radius: 1rem;
-  background: linear-gradient(128deg, #f7f2ff 0%, #e9d9f8 100%);
+  background: var(--taduli-list-overview-background);
 }
 
 .workspace-view-header {
@@ -155,9 +272,9 @@ body {
   align-items: center;
   gap: 0.875rem;
   padding: 1.625rem 1.5625rem;
-  border: 1px solid #e7def4;
+  border: 1px solid var(--taduli-color-stroke);
   border-radius: 1.25rem;
-  background: #f0ebfa;
+  background: var(--taduli-workspace-view-background);
 }
 
 .workspace-view-icon {
@@ -168,8 +285,8 @@ body {
   justify-content: center;
   flex: 0 0 auto;
   border-radius: 0.75rem;
-  color: #51318e;
-  background: #fff;
+  color: var(--taduli-color-brand-strong);
+  background: var(--taduli-color-surface);
 }
 
 .workspace-view-copy {
@@ -180,7 +297,7 @@ body {
 }
 
 .workspace-view-copy > span {
-  color: #51318e;
+  color: var(--taduli-color-brand-strong);
   font-size: 0.625rem;
   font-weight: 700;
   letter-spacing: 0.0875rem;
@@ -189,7 +306,7 @@ body {
 
 .workspace-view-copy h1 {
   margin: 0.25rem 0 0.125rem;
-  color: #251a35;
+  color: var(--taduli-color-foreground);
   font-size: 2.125rem;
   line-height: 2.625rem;
   letter-spacing: -0.04375rem;
@@ -197,7 +314,7 @@ body {
 
 .workspace-view-copy p {
   margin: 0;
-  color: #655b73;
+  color: var(--taduli-color-foreground-secondary);
   font-size: 0.8125rem;
   line-height: 1.1875rem;
 }
@@ -216,8 +333,8 @@ body {
   justify-content: center;
   flex: 0 0 auto;
   border-radius: 0.75rem;
-  color: #563495;
-  background: rgb(255 255 255 / 72%);
+  color: var(--taduli-color-brand-muted);
+  background: var(--taduli-color-hero-icon-surface);
 }
 
 .list-hero-copy {
@@ -228,7 +345,7 @@ body {
 }
 
 .list-hero-copy > span {
-  color: #4c3482;
+  color: var(--taduli-color-brand-deep);
   font-size: 0.625rem;
   font-weight: 700;
   letter-spacing: 0.1rem;
@@ -237,7 +354,7 @@ body {
 
 .list-hero-copy h1 {
   margin: 0.25rem 0 0.125rem;
-  color: #251a35;
+  color: var(--taduli-color-foreground);
   font-size: 2rem;
   line-height: 2.375rem;
   letter-spacing: -0.05rem;
@@ -245,7 +362,7 @@ body {
 
 .list-hero-copy p {
   margin: 0;
-  color: #655b73;
+  color: var(--taduli-color-foreground-secondary);
   font-size: 0.8125rem;
 }
 
@@ -292,12 +409,12 @@ body {
 }
 
 .list-empty-state h1 {
-  color: #251a35;
+  color: var(--taduli-color-foreground);
   font-size: 1.5rem;
 }
 
 .list-empty-state p {
-  color: #655b73;
+  color: var(--taduli-color-foreground-secondary);
 }
 
 .desktop-list-picker {
@@ -336,8 +453,8 @@ body {
   justify-content: center;
   flex: 0 0 auto;
   border-radius: 0.625rem;
-  color: #563495;
-  background: #f1ebfb;
+  color: var(--taduli-color-brand-muted);
+  background: var(--taduli-color-surface-brand-soft);
 }
 
 .list-picker-item-copy {
@@ -351,21 +468,21 @@ body {
 }
 
 .list-picker-item-copy strong {
-  color: #251a35;
+  color: var(--taduli-color-foreground);
   font-size: 0.875rem;
 }
 
 .list-picker-item-copy span {
-  color: #655b73;
+  color: var(--taduli-color-foreground-secondary);
   font-size: 0.6875rem;
 }
 
 .new-list-button {
   width: 100%;
   min-height: 2.75rem;
-  border-color: #6941c6 !important;
-  color: #fff !important;
-  background: #6941c6 !important;
+  border-color: var(--taduli-color-brand-background) !important;
+  color: var(--colorNeutralForegroundOnBrand) !important;
+  background: var(--taduli-color-brand-background) !important;
 }
 
 .list-options-sheet-layer {
@@ -393,8 +510,8 @@ body {
   gap: 0.5rem;
   padding: 1.25rem 1rem 1rem;
   border-radius: 1.125rem 1.125rem 0 0;
-  background: #fff;
-  box-shadow: 0 -0.25rem 1.5rem rgb(37 26 53 / 20%);
+  background: var(--taduli-color-surface);
+  box-shadow: 0 -0.25rem 1.5rem var(--taduli-shadow-sheet);
 }
 
 .list-options-sheet-heading {
@@ -403,13 +520,13 @@ body {
 
 .list-options-sheet-heading h2 {
   margin: 0;
-  color: #251a35;
+  color: var(--taduli-color-foreground);
   font-size: 1.25rem;
 }
 
 .list-options-sheet-heading p {
   margin: 0.25rem 0 0;
-  color: #655b73;
+  color: var(--taduli-color-foreground-secondary);
   font-size: 0.75rem;
 }
 
@@ -420,7 +537,7 @@ body {
 }
 
 .mobile-list-sheet-action.delete-list-action {
-  color: #b10e1c !important;
+  color: var(--taduli-color-danger-foreground) !important;
 }
 
 .list-management-dialog {
@@ -429,14 +546,14 @@ body {
 
 .list-management-dialog-heading h2 {
   margin: 0;
-  color: #251a35;
+  color: var(--taduli-color-foreground);
   font-size: 1.5rem;
   line-height: 1.875rem;
 }
 
 .list-management-dialog-heading p {
   margin: 0.25rem 0 0;
-  color: #655b73;
+  color: var(--taduli-color-foreground-secondary);
   font-size: 0.8125rem;
   line-height: 1.25rem;
 }
@@ -450,7 +567,7 @@ body {
 
 .list-management-dialog-error {
   margin: 0;
-  color: #b10e1c;
+  color: var(--taduli-color-danger-foreground);
   font-size: 0.75rem;
 }
 
@@ -465,15 +582,15 @@ body {
 }
 
 .list-delete-button {
-  border-color: #c4314f !important;
-  background: #c4314f !important;
-  color: #fff !important;
+  border-color: var(--taduli-color-danger-background) !important;
+  background: var(--taduli-color-danger-background) !important;
+  color: var(--colorPaletteRedForegroundInverted) !important;
 }
 
 .list-dialog-primary-action {
-  border-color: #6941c6 !important;
-  background: #6941c6 !important;
-  color: #fff !important;
+  border-color: var(--taduli-color-brand-background) !important;
+  background: var(--taduli-color-brand-background) !important;
+  color: var(--colorNeutralForegroundOnBrand) !important;
 }
 
 .my-day {
@@ -538,7 +655,9 @@ body {
 .progress-card {
   height: 4rem;
   width: 100%;
+  border-color: var(--taduli-color-stroke);
   border-radius: 0.75rem;
+  background: var(--taduli-color-surface);
 }
 
 .progress-card-content {
@@ -556,12 +675,12 @@ body {
 }
 
 .progress-copy strong {
-  color: #251a35;
+  color: var(--taduli-color-foreground);
   font-size: 0.8125rem;
 }
 
 .progress-copy span {
-  color: #655b73;
+  color: var(--taduli-color-foreground-secondary);
   font-size: 0.75rem;
 }
 
@@ -571,7 +690,7 @@ body {
 }
 
 .progress-value {
-  color: #51318e;
+  color: var(--taduli-color-brand-strong);
   font-size: 0.8125rem;
 }
 
@@ -589,7 +708,7 @@ body {
 
 .workspace-task-group > h2 {
   margin: 0;
-  color: #251a35;
+  color: var(--taduli-color-foreground);
   font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.3125rem;
@@ -615,9 +734,9 @@ body {
   align-items: center;
   gap: 0.5625rem;
   padding: 1.5625rem 1.125rem;
-  border: 1px solid #e7e0ef;
+  border: 1px solid var(--taduli-color-stroke);
   border-radius: 0.75rem;
-  background: #fff;
+  background: var(--taduli-color-surface);
   text-align: center;
 }
 
@@ -627,20 +746,20 @@ body {
 }
 
 .search-empty-state h2 {
-  color: #251a35;
+  color: var(--taduli-color-foreground);
   font-size: 1.0625rem;
   line-height: 1.4375rem;
 }
 
 .search-empty-state p {
-  color: #655b73;
+  color: var(--taduli-color-foreground-secondary);
   font-size: 0.8125rem;
   line-height: 1.1875rem;
 }
 
 .workspace-view-empty-guidance {
   margin: 0;
-  color: #655b73;
+  color: var(--taduli-color-foreground-secondary);
   font-size: 0.8125rem;
 }
 
@@ -660,7 +779,7 @@ body {
 
 .task-heading h2 {
   margin: 0;
-  color: #251a35;
+  color: var(--taduli-color-foreground);
   font-size: 1.5rem;
 }
 
@@ -671,8 +790,8 @@ body {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  color: #51318e;
-  background: #efe9fb;
+  color: var(--taduli-color-brand-strong);
+  background: var(--taduli-color-surface-brand);
   font-size: 0.6875rem;
   font-weight: 700;
 }
@@ -685,9 +804,9 @@ body {
 
 .task-row {
   min-height: 3.875rem;
-  border: 1px solid #e7e0ef;
+  border: 1px solid var(--taduli-color-stroke);
   border-radius: 0.625rem;
-  background: #fff;
+  background: var(--taduli-color-surface);
 }
 
 .task-row-content {
@@ -699,13 +818,13 @@ body {
 }
 
 .task-row.is-completed .task-details strong {
-  color: #655b73;
+  color: var(--taduli-color-foreground-secondary);
   text-decoration: line-through;
 }
 
 .task-row .task-reopen-button {
   min-width: auto;
-  color: #6341ae;
+  color: var(--taduli-color-brand);
   font-size: 0.8125rem;
   font-weight: 600;
 }
@@ -748,7 +867,7 @@ body {
 }
 
 .task-details strong {
-  color: #251a35;
+  color: var(--taduli-color-foreground);
   font-size: 0.875rem;
 }
 
@@ -756,16 +875,16 @@ body {
   display: flex;
   align-items: center;
   gap: 0.375rem;
-  color: #655b73;
+  color: var(--taduli-color-foreground-secondary);
   font-size: 0.6875rem;
 }
 
 .importance-button {
-  color: #655b73;
+  color: var(--taduli-color-foreground-secondary);
 }
 
 .importance-button.is-important {
-  color: #51318e;
+  color: var(--taduli-color-brand-strong);
 }
 
 .add-task,
@@ -775,11 +894,16 @@ body {
   align-items: center;
   gap: 0.5rem;
   padding: 0 1rem;
-  border: 1px solid #e7e0ef;
+  border: 1px solid var(--taduli-color-stroke);
   border-radius: 0.625rem;
-  color: #655b73;
-  background: #fff;
+  color: var(--taduli-color-foreground-secondary);
+  background: var(--taduli-color-surface);
   font: inherit;
+}
+
+.add-task {
+  border-color: var(--taduli-color-add-task-border);
+  background: var(--taduli-color-surface-action);
 }
 
 .completed-toggle {
@@ -789,7 +913,7 @@ body {
 .task-list-empty {
   margin: 0;
   padding: 0.75rem 0;
-  color: #655b73;
+  color: var(--taduli-color-foreground-secondary);
   font-size: 0.8125rem;
 }
 
@@ -803,9 +927,9 @@ body {
 .today-plan-card,
 .suggestions-card {
   min-width: 0;
-  border: 1px solid #e7e0ef;
+  border: 1px solid var(--taduli-color-stroke);
   border-radius: 0.875rem;
-  background: #fff;
+  background: var(--taduli-color-surface);
 }
 
 .planning-card-content,
@@ -820,14 +944,14 @@ body {
 .planning-heading h2,
 .suggestions-heading h2 {
   margin: 0;
-  color: #251a35;
+  color: var(--taduli-color-foreground);
   font-size: 1.5rem;
   line-height: 1.8rem;
 }
 
 .planning-heading span,
 .suggestions-heading p {
-  color: #655b73;
+  color: var(--taduli-color-foreground-secondary);
   font-size: 0.75rem;
 }
 
@@ -860,8 +984,8 @@ body {
   justify-content: center;
   flex: 0 0 auto;
   border-radius: 0.625rem;
-  color: #6341ae;
-  background: #efe9fb;
+  color: var(--taduli-color-brand);
+  background: var(--taduli-color-surface-brand);
 }
 
 .suggestion-list {
@@ -876,7 +1000,7 @@ body {
   align-items: center;
   gap: 0.75rem;
   padding: 0.5rem 0.75rem;
-  border: 1px solid #e7e0ef;
+  border: 1px solid var(--taduli-color-stroke);
   border-radius: 0.625rem;
 }
 
@@ -890,7 +1014,7 @@ body {
 
 .suggestion-details strong {
   overflow: hidden;
-  color: #251a35;
+  color: var(--taduli-color-foreground);
   font-size: 0.8125rem;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -900,17 +1024,17 @@ body {
   display: flex;
   align-items: center;
   gap: 0.375rem;
-  color: #655b73;
+  color: var(--taduli-color-foreground-secondary);
   font-size: 0.625rem;
 }
 
 .suggestion-details b {
-  color: #a39aa9;
+  color: var(--taduli-color-foreground-tertiary);
 }
 
 .suggestions-footnote {
   margin: 0.625rem 0 0;
-  color: #655b73;
+  color: var(--taduli-color-foreground-secondary);
   font-size: 0.6875rem;
 }
 
@@ -920,16 +1044,16 @@ body {
   gap: 0.25rem;
   padding: 0.75rem;
   border-radius: 0.625rem;
-  background: #f6f3fa;
+  background: var(--taduli-color-surface-control);
 }
 
 .suggestions-empty strong {
-  color: #251a35;
+  color: var(--taduli-color-foreground);
   font-size: 0.8125rem;
 }
 
 .suggestions-empty span {
-  color: #655b73;
+  color: var(--taduli-color-foreground-secondary);
   font-size: 0.75rem;
   line-height: 1.125rem;
 }
@@ -940,10 +1064,10 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 0 0.75rem 0 1.25rem;
-  border-top: 1px solid #e7e0ef;
+  border-top: 1px solid var(--taduli-color-stroke);
   border-radius: 0 0 0.875rem 0.875rem;
-  color: #655b73;
-  background: #faf8fd;
+  color: var(--taduli-color-foreground-secondary);
+  background: var(--taduli-color-surface-raised);
   font-size: 0.75rem;
 }
 
@@ -951,18 +1075,18 @@ body {
   width: 2.5rem;
   height: 2.5rem;
   flex: 0 0 auto;
-  color: #655b73;
-  background: #f6f3fa;
+  color: var(--taduli-color-foreground-secondary);
+  background: var(--taduli-color-surface-control);
 }
 
 .task-importance-button.is-important {
-  color: #6341ae;
-  background: #efe9fb;
+  color: var(--taduli-color-brand);
+  background: var(--taduli-color-surface-brand);
 }
 
 .add-step-button {
   align-self: flex-start;
-  color: #6341ae;
+  color: var(--taduli-color-brand);
   font-weight: 600;
 }
 
@@ -970,8 +1094,8 @@ body {
   width: 2.5rem;
   height: 2.5rem;
   flex: 0 0 auto;
-  color: #b10e1c;
-  background: #fff1f0;
+  color: var(--taduli-color-danger-foreground);
+  background: var(--taduli-color-danger-surface);
 }
 
 .task-complete-button {
@@ -1136,14 +1260,14 @@ body {
     align-items: center;
     gap: 0.5rem;
     padding: 0.5rem 0.75rem;
-    border: 1px solid #e7e0ef;
+    border: 1px solid var(--taduli-color-stroke);
     border-radius: 0.5rem;
-    background: #fff;
+    background: var(--taduli-color-surface);
   }
 
   .workspace-search-field > span {
     flex: 0 0 auto;
-    color: #655b73;
+    color: var(--taduli-color-foreground-secondary);
     font-size: 0.75rem;
     font-weight: 600;
   }
@@ -1218,9 +1342,9 @@ body {
     left: 0;
     height: 4.25rem;
     display: block;
-    background: #fff;
-    border-top: 1px solid #e9e3f0;
-    box-shadow: 0 -0.125rem 0.75rem rgb(37 26 53 / 6%);
+    background: var(--taduli-color-surface);
+    border-top: 1px solid var(--taduli-color-stroke-header);
+    box-shadow: 0 -0.125rem 0.75rem var(--taduli-shadow-mobile-nav);
   }
 
   #mobile-menu {
@@ -1343,7 +1467,8 @@ body {
 
 
 #blazor-error-ui {
-  background: lightyellow;
+  color: var(--colorPaletteYellowForeground2);
+  background: var(--colorPaletteYellowBackground1);
   bottom: 0;
   box-shadow: 0 -0.0625rem 0.125rem rgba(0, 0, 0, 0.2);
   display: none;
@@ -1382,14 +1507,14 @@ body {
 
   .loading-progress circle {
     fill: none;
-    stroke: #e0e0e0;
+    stroke: var(--taduli-color-stroke);
     stroke-width: 0.6rem;
     transform-origin: 50% 50%;
     transform: rotate(-90deg);
   }
 
     .loading-progress circle:last-child {
-      stroke: #1b6ec2;
+      stroke: var(--taduli-color-brand-background);
       stroke-dasharray: calc(3.141 * var(--blazor-load-percentage, 0%) * 0.8), 500%;
       transition: stroke-dasharray 0.05s ease-in-out;
     }

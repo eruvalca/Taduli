@@ -1,4 +1,7 @@
-<FluentCard Class="@TaskRowClass" Appearance="CardAppearance.Outline" Padding="0">
+<FluentCard Class="@TaskRowClass"
+            Appearance="CardAppearance.Outline"
+            Padding="0"
+            Style="background: var(--taduli-color-surface); border-color: var(--taduli-color-stroke);">
     <div class="task-row-content">
         <FluentCheckbox Value="@Item.IsCompleted"
                         ValueChanged="NotifyCompletionAsync"
