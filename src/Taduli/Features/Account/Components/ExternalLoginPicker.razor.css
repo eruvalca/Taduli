@@ -2,8 +2,8 @@
     width: 100%;
     min-height: 3rem;
     justify-content: center;
-    border-color: #8d8499;
-    color: #251a35;
+    border-color: var(--taduli-color-control-border);
+    color: var(--taduli-color-foreground);
     font-weight: 700;
 }
 
@@ -34,6 +34,6 @@
 
 .microsoft-sign-in-help {
     margin: 0.625rem 0 0;
-    color: #655b73;
+    color: var(--taduli-color-foreground-secondary);
     font-size: 0.75rem;
 }

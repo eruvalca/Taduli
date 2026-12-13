@@ -11,15 +11,15 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0 0.6875rem;
-    border: 2px solid #6341ae;
+    border: 2px solid var(--taduli-color-brand);
     border-radius: 0.625rem;
-    color: #6341ae;
-    background: #fff;
+    color: var(--taduli-color-brand);
+    background: var(--taduli-color-surface);
 }
 
 .inline-task-entry__row.is-error {
-    border-color: #b23e50;
-    color: #842f3b;
+    border-color: var(--taduli-color-danger-stroke);
+    color: var(--taduli-color-danger-foreground-strong);
 }
 
 .inline-task-entry__row ::deep fluent-text-input {
@@ -32,18 +32,18 @@
     flex-direction: column;
     gap: 0.125rem;
     padding-left: 0.25rem;
-    color: #655b73;
+    color: var(--taduli-color-foreground-secondary);
     font-size: 0.6875rem;
     line-height: 1.0625rem;
 }
 
 .inline-task-entry__guidance strong {
-    color: #51318e;
+    color: var(--taduli-color-brand-strong);
     font-size: 0.75rem;
 }
 
 .inline-task-entry__guidance.is-error strong {
-    color: #842f3b;
+    color: var(--taduli-color-danger-foreground-strong);
 }
 
 .inline-task-entry__saving {
@@ -51,13 +51,13 @@
     align-items: center;
     gap: 0.5rem;
     padding-left: 0.25rem;
-    color: #655b73;
+    color: var(--taduli-color-foreground-secondary);
     font-size: 0.75rem;
 }
 
 .inline-task-entry__saving strong {
     flex: 0 0 auto;
-    color: #51318e;
+    color: var(--taduli-color-brand-strong);
 }
 
 .inline-task-entry__retry {
@@ -65,9 +65,9 @@
     align-items: center;
     gap: 0.625rem;
     padding: 0.6875rem 0.75rem;
-    border: 1px solid #f1cdce;
+    border: 1px solid var(--taduli-color-danger-border);
     border-radius: 0.625rem;
-    background: #fff3f2;
+    background: var(--taduli-color-danger-surface);
 }
 
 .inline-task-entry__error-symbol {
@@ -78,8 +78,8 @@
     justify-content: center;
     flex: 0 0 auto;
     border-radius: 50%;
-    color: #9f3040;
-    background: #f9dfdf;
+    color: var(--taduli-color-danger-foreground-muted);
+    background: var(--taduli-color-danger-surface-strong);
     font-weight: 700;
 }
 
@@ -89,12 +89,12 @@
     flex-direction: column;
     gap: 0.1875rem;
     min-width: 0;
-    color: #655b73;
+    color: var(--taduli-color-foreground-secondary);
     font-size: 0.75rem;
 }
 
 .inline-task-entry__retry-copy strong {
-    color: #842f3b;
+    color: var(--taduli-color-danger-foreground-strong);
     font-size: 0.8125rem;
 }
 
@@ -103,7 +103,7 @@
     align-items: center;
     gap: 0.4375rem;
     padding: 0 0.25rem;
-    color: #51318e;
+    color: var(--taduli-color-brand-strong);
     font-size: 0.75rem;
     font-weight: 600;
 }
