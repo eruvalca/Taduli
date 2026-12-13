@@ -1,0 +1,22 @@
+<section class="workspace-view-header" aria-labelledby="@TitleId">
+    @if (Value is not null)
+    {
+        <span class="workspace-view-icon" aria-hidden="true">
+            <FluentIcon Value="@Value" />
+        </span>
+    }
+    <div class="workspace-view-copy">
+        @if (!string.IsNullOrWhiteSpace(Eyebrow))
+        {
+            <span>@Eyebrow</span>
+        }
+        <h1 id="@TitleId">@Title</h1>
+        <p>@Description</p>
+    </div>
+    @if (ChildContent is not null)
+    {
+        <div class="workspace-view-actions">
+            @ChildContent
+        </div>
+    }
+</section>

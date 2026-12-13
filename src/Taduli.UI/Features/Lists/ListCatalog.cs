@@ -66,14 +66,15 @@ public sealed class ListCatalog
                 new TaskStepItem(2, "Leave feedback on the shortlist"),
             ],
             Notes: "Focus on hierarchy and the first-run experience."),
-        new(2, "Send notes to the team", "Work", "1:00 PM"),
+        new(2, "Send notes to the team", "Work", "Today, 1:00 PM"),
         new(3, "Pick up groceries", "Personal", "Today"),
         new(4, "Read 15 pages", "Personal", "Today"),
         new(5, "Plan the week", "Tasks", "Today", IsCompleted: true),
         new(6, "Water the plants", "Personal", "Today", IsCompleted: true),
-        new(7, "Oat milk", "Shopping", "Today"),
-        new(8, "Dish soap", "Shopping", "Today"),
-        new(9, "Coffee beans", "Shopping", "Today"),
+        new(7, "Oat milk", "Shopping", string.Empty),
+        new(8, "Dish soap", "Shopping", string.Empty),
+        new(9, "Coffee beans", "Shopping", string.Empty),
+        new(10, "Send revised scope", "Work", "Tomorrow"),
     ];
 
     private readonly Dictionary<string, Guid> _listIdsByAlias = new(
@@ -86,7 +87,7 @@ public sealed class ListCatalog
     };
 
     private readonly HashSet<int> _myDayTaskIds = [1, 2, 3, 4, 5, 6];
-    private int _nextTaskId = 10;
+    private int _nextTaskId = 11;
 
     public event EventHandler? Changed;
 
@@ -218,6 +219,37 @@ public sealed class ListCatalog
     public IReadOnlyList<TaskListItem> GetMyDayTasks() =>
         _tasks.Where(task => _myDayTaskIds.Contains(task.Id)).ToArray();
 
+    public IReadOnlyList<TaskListItem> GetImportantTasks() =>
+        _tasks
+            .Where(static task => task.IsImportant && !task.IsCompleted)
+            .ToArray();
+
+    public IReadOnlyList<TaskListGroup> GetPlannedTaskGroups() =>
+        _tasks
+            .Where(static task =>
+                !task.IsCompleted
+                && !string.IsNullOrWhiteSpace(task.DueLabel))
+            .GroupBy(
+                static task => GetPlannedGroupTitle(task.DueLabel),
+                StringComparer.Ordinal)
+            .OrderBy(static group => GetPlannedGroupOrder(group.Key))
+            .Select(static group => new TaskListGroup(
+                group.Key,
+                group.ToArray()))
+            .ToArray();
+
+    public IReadOnlyList<TaskListItem> SearchTasks(string? query)
+    {
+        var searchTerm = query?.Trim() ?? string.Empty;
+        return searchTerm.Length is 0
+            ? []
+            : _tasks
+                .Where(task => task.Title.Contains(
+                    searchTerm,
+                    StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+    }
+
     public TaskListItem? FindTask(int taskId) =>
         _tasks.SingleOrDefault(task => task.Id == taskId);
 
@@ -267,7 +299,7 @@ public sealed class ListCatalog
             AllocateTaskId(),
             trimmedTitle,
             list.Name,
-            "Today");
+            string.Empty);
         return AddTask(task) ? task : null;
     }
 
@@ -438,4 +470,27 @@ public sealed class ListCatalog
     private bool IsExistingListName(string listName) =>
         _lists.Exists(
             list => list.Name.Equals(listName, StringComparison.OrdinalIgnoreCase));
+
+    private static string GetPlannedGroupTitle(string dueLabel)
+    {
+        if (dueLabel.StartsWith("Tomorrow", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Tomorrow";
+        }
+
+        if (dueLabel.StartsWith("Today", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Today";
+        }
+
+        return "Later";
+    }
+
+    private static int GetPlannedGroupOrder(string groupTitle) =>
+        groupTitle switch
+        {
+            "Today" => 0,
+            "Tomorrow" => 1,
+            _ => 2,
+        };
 }

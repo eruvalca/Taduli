@@ -7,31 +7,23 @@
 <main class="my-day list-management-page">
     @if (SelectedList is not null)
     {
-        <section class="list-detail-hero" aria-labelledby="list-title">
-            <span class="list-hero-icon" aria-hidden="true">
-                <FluentIcon Value="@(new Icons.Regular.Size20.TaskListLtr())" />
-            </span>
-            <div class="list-hero-copy">
-                <span>My lists</span>
-                <h1 id="list-title">@SelectedList.Name</h1>
-                <p>@ListDescription</p>
-            </div>
+        <WorkspaceViewHeader TitleId="list-title"
+                             Eyebrow="My lists"
+                             Title="@SelectedList.Name"
+                             Description="@ListDescription"
+                             Value="@ListIcon">
             <ListOptionsMenu @ref="_listOptionsMenu"
                              List="@SelectedList"
                              OnRename="OpenRenameDialog"
                              OnDelete="OpenDeleteDialog" />
-        </section>
+        </WorkspaceViewHeader>
 
         <section class="task-section list-task-section" aria-labelledby="list-tasks-title">
-            <div class="task-heading">
-                <div class="task-heading-title">
-                    <h2 id="list-tasks-title"
-                        tabindex="-1"
-                        data-task-details-focus-fallback
-                        @ref="_taskHeadingElement">Tasks</h2>
-                    <span>@OpenTasks.Count</span>
-                </div>
-            </div>
+            <h2 id="list-tasks-title"
+                class="workspace-view-focus-target"
+                tabindex="-1"
+                data-task-details-focus-fallback
+                @ref="_taskHeadingElement">Tasks in @SelectedList.Name</h2>
 
             <TaskList Items="@OpenTasks"
                       OnToggleCompleted="ToggleTaskCompletionAsync"

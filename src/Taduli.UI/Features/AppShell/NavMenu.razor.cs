@@ -34,6 +34,13 @@ public sealed partial class NavMenu(
                 : new Icons.Regular.Size20.Person();
         }
 
+        if (listName.Equals("Shopping", StringComparison.OrdinalIgnoreCase))
+        {
+            return active
+                ? new Icons.Filled.Size20.Person()
+                : new Icons.Regular.Size20.Person();
+        }
+
         return active
             ? new Icons.Filled.Size20.TaskListLtr()
             : new Icons.Regular.Size20.TaskListLtr();

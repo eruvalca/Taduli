@@ -146,6 +146,47 @@ public sealed class ListCatalogTests
     }
 
     [Fact]
+    public void SmartViewsProjectCurrentOpenTaskState()
+    {
+        var catalog = new ListCatalog();
+
+        catalog.GetImportantTasks().Select(static task => task.Id)
+            .ShouldBe([1]);
+
+        catalog.GetPlannedTaskGroups()
+            .Select(static group => group.Title)
+            .ShouldBe(["Today", "Tomorrow"]);
+        catalog.GetPlannedTaskGroups()[0].Items
+            .Select(static task => task.Id)
+            .ShouldBe([1, 2, 3, 4]);
+        catalog.GetPlannedTaskGroups()[1].Items
+            .Select(static task => task.Id)
+            .ShouldBe([10]);
+
+        catalog.ToggleTaskCompletion(1).ShouldBeTrue();
+        catalog.ToggleTaskImportance(2).ShouldBeTrue();
+
+        catalog.GetImportantTasks().Select(static task => task.Id)
+            .ShouldBe([2]);
+        catalog.GetPlannedTaskGroups()
+            .ShouldAllBe(
+                static group => group.Items.All(static task => !task.IsCompleted));
+    }
+
+    [Fact]
+    public void SearchMatchesTaskTitlesAcrossAllLists()
+    {
+        var catalog = new ListCatalog();
+
+        catalog.SearchTasks("HOMEpage").Select(static task => task.Id)
+            .ShouldBe([1]);
+        catalog.SearchTasks("soap").Select(static task => task.Id)
+            .ShouldBe([8]);
+        catalog.SearchTasks("   ").ShouldBeEmpty();
+        catalog.SearchTasks("passport").ShouldBeEmpty();
+    }
+
+    [Fact]
     public void ResolveListNameTracksRenamesAndDeletedDefaultList()
     {
         var catalog = new ListCatalog();

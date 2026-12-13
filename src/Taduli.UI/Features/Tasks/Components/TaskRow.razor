@@ -13,9 +13,12 @@
                 <strong>@Item.Title</strong>
                 <span class="task-open-meta">
                     @Item.ListName
-                    <b aria-hidden="true">&middot;</b>
-                    <FluentIcon Value="@(new Icons.Regular.Size12.Calendar())" />
-                    @Item.DueLabel
+                    @if (!string.IsNullOrWhiteSpace(DisplayDueLabel))
+                    {
+                        <b aria-hidden="true">@(" \u00b7 ")</b>
+                        <FluentIcon Value="@(new Icons.Regular.Size12.Calendar())" />
+                        @DisplayDueLabel
+                    }
                 </span>
             </span>
         </FluentButton>

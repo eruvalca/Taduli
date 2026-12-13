@@ -11,14 +11,7 @@
             </FluentStack>
 
             <FluentStack Class="header-actions" HorizontalAlignment="HorizontalAlignment.End" VerticalAlignment="VerticalAlignment.Center" HorizontalGap="1rem">
-                <FluentTextInput Class="task-search"
-                                 Placeholder="Search tasks"
-                                 AriaLabel="Search tasks"
-                                 Appearance="TextInputAppearance.FilledLighter">
-                    <StartTemplate>
-                        <FluentIcon Value="@(new Icons.Regular.Size20.Search())" />
-                    </StartTemplate>
-                </FluentTextInput>
+                <WorkspaceSearch />
                 <div class="account-menu">
                     <AuthorizeView>
                         <Authorized>

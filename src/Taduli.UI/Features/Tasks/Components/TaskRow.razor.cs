@@ -11,6 +11,9 @@ public sealed partial class TaskRow
     public TaskListItem Item { get; set; } = new(0, string.Empty, string.Empty, string.Empty);
 
     [Parameter]
+    public string? DisplayDueLabel { get; set; }
+
+    [Parameter]
     public EventCallback<int> OnToggleCompleted { get; set; }
 
     [Parameter]

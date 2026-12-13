@@ -9,6 +9,7 @@
         {
             <TaskRow @key="item.Id"
                      Item="@item"
+                     DisplayDueLabel="@GetDisplayDueLabel(item)"
                      OnToggleCompleted="@OnToggleCompleted"
                      OnToggleImportant="@OnToggleImportant"
                      OnOpen="@OnOpen" />

@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.FluentUI.AspNetCore.Components;
 using Taduli.UI.Features.Lists.Components;
 using Taduli.UI.Features.Tasks;
+using Icons = Microsoft.FluentUI.AspNetCore.Components.Icons;
 
 namespace Taduli.UI.Features.Lists.Pages;
 
@@ -66,6 +68,14 @@ public sealed partial class Lists(
             "personal" => "Make room for the things that matter.",
             "shopping" => "Groceries and things to pick up.",
             _ => "Organize related tasks in one focused list.",
+        };
+
+    private Icon ListIcon =>
+        SelectedList?.RouteName switch
+        {
+            "work" => new Icons.Regular.Size20.Briefcase(),
+            "personal" or "shopping" => new Icons.Regular.Size20.Person(),
+            _ => new Icons.Regular.Size20.TaskListLtr(),
         };
 
     protected override void OnInitialized()

@@ -12,6 +12,9 @@ public sealed partial class TaskList
     public string EmptyText { get; set; } = "No tasks yet.";
 
     [Parameter]
+    public Func<TaskListItem, string?>? DueLabelSelector { get; set; }
+
+    [Parameter]
     public EventCallback<int> OnToggleCompleted { get; set; }
 
     [Parameter]
@@ -19,4 +22,7 @@ public sealed partial class TaskList
 
     [Parameter]
     public EventCallback<int> OnOpen { get; set; }
+
+    private string? GetDisplayDueLabel(TaskListItem item) =>
+        DueLabelSelector?.Invoke(item) ?? item.DueLabel;
 }
