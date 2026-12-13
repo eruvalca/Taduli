@@ -24,6 +24,8 @@
   --taduli-color-brand-muted: #563495;
   --taduli-color-brand-deep: #4c3482;
   --taduli-color-brand-background: #6941c6;
+  --taduli-color-brand-background-hover: #51318e;
+  --taduli-color-brand-background-pressed: #4c3482;
   --taduli-color-progress: #6341ae;
   --taduli-color-progress-background: #ece5f5;
   --taduli-color-hero-icon-surface: rgb(255 255 255 / 72%);
@@ -73,6 +75,8 @@
     --taduli-color-brand-muted: #dac4ff;
     --taduli-color-brand-deep: #dac4ff;
     --taduli-color-brand-background: #7952bd;
+    --taduli-color-brand-background-hover: #8664c1;
+    --taduli-color-brand-background-pressed: #6746a5;
     --taduli-color-progress: #bd9af6;
     --taduli-color-progress-background: #463853;
     --taduli-color-hero-icon-surface: rgb(41 33 51 / 72%);
@@ -101,16 +105,16 @@
     color: var(--taduli-color-foreground);
     --colorNeutralBackground1Selected: #402e59;
     --colorSubtleBackgroundSelected: #402e59;
-    --colorBrandBackground: #7952bd;
-    --colorBrandBackgroundHover: #8664c1;
-    --colorBrandBackgroundPressed: #6746a5;
+    --colorBrandBackground: var(--taduli-color-brand-background);
+    --colorBrandBackgroundHover: var(--taduli-color-brand-background-hover);
+    --colorBrandBackgroundPressed: var(--taduli-color-brand-background-pressed);
     --colorBrandBackground2: #402e59;
     --colorBrandForeground1: #dac4ff;
     --colorBrandForeground2: #bd9af6;
     --colorBrandStroke1: #bd9af6;
-    --colorCompoundBrandBackground: #7952bd;
-    --colorCompoundBrandBackgroundHover: #8664c1;
-    --colorCompoundBrandBackgroundPressed: #6746a5;
+    --colorCompoundBrandBackground: var(--taduli-color-brand-background);
+    --colorCompoundBrandBackgroundHover: var(--taduli-color-brand-background-hover);
+    --colorCompoundBrandBackgroundPressed: var(--taduli-color-brand-background-pressed);
     --colorCompoundBrandForeground1Hover: #dac4ff;
     --colorCompoundBrandForeground1Pressed: #bd9af6;
     --colorCompoundBrandStroke: #7952bd;
@@ -1105,6 +1109,9 @@ html body {
 .task-complete-button {
   min-width: 0;
   flex: 1 1 auto;
+  --colorBrandBackground: var(--taduli-color-brand-background);
+  --colorBrandBackgroundHover: var(--taduli-color-brand-background-hover);
+  --colorBrandBackgroundPressed: var(--taduli-color-brand-background-pressed);
 }
 
 @media (max-width: 64rem) and (min-width: 40.0625rem) {
