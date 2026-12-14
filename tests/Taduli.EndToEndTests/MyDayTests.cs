@@ -409,6 +409,16 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
         (await prompt.EvaluateAsync<bool>(
             "element => element.hasAttribute('data-task-details-focus-fallback')"))
             .ShouldBeTrue();
+
+        await page.Locator(".my-day > .undo-feedback fluent-button").ClickAsync();
+        await task.WaitForAsync();
+        await page.WaitForFunctionAsync(
+            "() => document.activeElement === " +
+            "document.querySelector('.planning-heading h2')");
+        (await page.GetByRole(
+            AriaRole.Heading,
+            new PageGetByRoleOptions { Name = "Today's plan" })
+            .IsVisibleAsync()).ShouldBeTrue();
     }
 
     [Fact]

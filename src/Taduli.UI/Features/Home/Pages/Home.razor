@@ -14,7 +14,7 @@
             @if (ShowsFirstRunPrompt)
             {
                 <section class="first-run-tasks" aria-labelledby="first-run-task-title">
-                    <FirstRunTaskPrompt />
+                    <FirstRunTaskPrompt @ref="_firstRunPrompt" />
                     <InlineTaskEntry IsEditing="@_isAddingTask"
                                      IsSaving="@_isSavingTask"
                                      SaveError="@_taskSaveError"

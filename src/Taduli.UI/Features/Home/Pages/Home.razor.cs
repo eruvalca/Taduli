@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
+using Taduli.UI.Features.Home.Components;
 using Taduli.UI.Features.Lists;
 using Taduli.UI.Features.Tasks;
 
@@ -17,6 +18,7 @@ public sealed partial class Home(
     private readonly TaskUndoState _taskUndoState = new();
     private readonly HomeInterop _interop = new(jsRuntime);
     private PersistingComponentStateSubscription? _persistingSubscription;
+    private FirstRunTaskPrompt? _firstRunPrompt;
     private ElementReference _taskHeadingElement;
     private int? _lastAddedSuggestionId;
     private int? _selectedTaskId;
@@ -79,7 +81,14 @@ public sealed partial class Home(
         if (_restoreFocusToTaskHeading)
         {
             _restoreFocusToTaskHeading = false;
-            await _interop.FocusAfterRenderAsync(_taskHeadingElement);
+            if (ShowsFirstRunPrompt && _firstRunPrompt is not null)
+            {
+                await _firstRunPrompt.FocusAsync();
+            }
+            else
+            {
+                await _interop.FocusAfterRenderAsync(_taskHeadingElement);
+            }
         }
     }
 
@@ -223,6 +232,7 @@ public sealed partial class Home(
         }
 
         _taskUndoState.RecordDeletion(_tasks[position], position);
+        _restoreFocusToTaskHeading = true;
         listCatalog.DeleteTask(taskId);
         _selectedTaskId = null;
     }
@@ -353,7 +363,7 @@ public sealed partial class Home(
         }
     }
 
-    private async Task UndoTaskActionAsync()
+    private Task UndoTaskActionAsync()
     {
         var tasksBeforeUndo = _tasks.ToDictionary(static task => task.Id);
         if (_taskUndoState.Undo(_tasks))
@@ -375,9 +385,11 @@ public sealed partial class Home(
 
             if (SelectedTask is null)
             {
-                await _taskHeadingElement.FocusAsync();
+                _restoreFocusToTaskHeading = true;
             }
         }
+
+        return Task.CompletedTask;
     }
 
     private void ClearSuggestionUndo(int taskId)
