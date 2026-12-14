@@ -383,6 +383,35 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
     }
 
     [Fact]
+    public async Task FirstRunPromptReceivesFocusAfterDeletingFirstTask()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/?state=empty");
+        await page.Locator(".first-run-tasks .add-task").ClickAsync();
+        await page.Locator("#quick-add-title input").FillAsync("Temporary first task");
+        await page.Locator("#quick-add-title input").PressAsync("Enter");
+
+        var task = page.Locator(".today-plan-card .task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Temporary first task" });
+        await task.WaitForAsync();
+        await task.Locator(".task-open-button").ClickAsync();
+        await page.Locator(".task-details-drawer .task-delete-button").ClickAsync();
+
+        var prompt = page.GetByRole(
+            AriaRole.Heading,
+            new PageGetByRoleOptions { Name = "Start with one task" });
+        await prompt.WaitForAsync();
+        await page.WaitForFunctionAsync(
+            "() => document.activeElement === " +
+            "document.querySelector('#first-run-task-title')");
+        (await prompt.EvaluateAsync<bool>(
+            "element => element.hasAttribute('data-task-details-focus-fallback')"))
+            .ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task QuickAddAndCompletedDisclosureExposeAccessibleState()
     {
         await using var browser = await OpenBrowserAsync();
