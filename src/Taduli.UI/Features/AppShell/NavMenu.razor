@@ -1,18 +1,39 @@
 ﻿@rendermode InteractiveAuto
 
-<FluentNav Id="main-menu" Width="14.75rem">
+<FluentNav Id="main-menu" Width="100%">
     <div class="nav-section">
         <div class="nav-label workspace-label">Workspace</div>
-        <FluentNavItem Href="/" Match="NavLinkMatch.All" IconRest="@(new Icons.Regular.Size20.WeatherSunny())" IconActive="@(new Icons.Filled.Size20.WeatherSunny())">
+        <FluentNavItem Class="shell-nav-item"
+                       Href="/"
+                       Match="NavLinkMatch.All"
+                       IconRest="@(new Icons.Regular.Size20.WeatherSunny())"
+                       IconActive="@(new Icons.Filled.Size20.WeatherSunny())"
+                       aria-label="My Day"
+                       title="My Day">
             <span class="nav-label-text">My Day</span>
         </FluentNavItem>
-        <FluentNavItem Href="/important" IconRest="@(new Icons.Regular.Size20.Star())" IconActive="@(new Icons.Filled.Size20.Star())">
+        <FluentNavItem Class="shell-nav-item"
+                       Href="/important"
+                       IconRest="@(new Icons.Regular.Size20.Star())"
+                       IconActive="@(new Icons.Filled.Size20.Star())"
+                       aria-label="Important"
+                       title="Important">
             <span class="nav-label-text">Important</span>
         </FluentNavItem>
-        <FluentNavItem Href="/planned" IconRest="@(new Icons.Regular.Size20.Calendar())" IconActive="@(new Icons.Filled.Size20.Calendar())">
+        <FluentNavItem Class="shell-nav-item"
+                       Href="/planned"
+                       IconRest="@(new Icons.Regular.Size20.Calendar())"
+                       IconActive="@(new Icons.Filled.Size20.Calendar())"
+                       aria-label="Planned"
+                       title="Planned">
             <span class="nav-label-text">Planned</span>
         </FluentNavItem>
-        <FluentNavItem Href="/lists" IconRest="@(new Icons.Regular.Size20.TaskListLtr())" IconActive="@(new Icons.Filled.Size20.TaskListLtr())">
+        <FluentNavItem Class="shell-nav-item"
+                       Href="/lists"
+                       IconRest="@(new Icons.Regular.Size20.TaskListLtr())"
+                       IconActive="@(new Icons.Filled.Size20.TaskListLtr())"
+                       aria-label="All tasks"
+                       title="All tasks">
             <span class="nav-label-text">All tasks</span>
         </FluentNavItem>
     </div>
@@ -24,16 +45,21 @@
         @foreach (var list in listCatalog.Lists)
         {
             <FluentNavItem @key="list.Id"
+                           Class="shell-nav-item"
                            Href="@list.Href"
                            IconRest="@GetListIcon(list.Name, active: false)"
-                           IconActive="@GetListIcon(list.Name, active: true)">
+                           IconActive="@GetListIcon(list.Name, active: true)"
+                           aria-label="@list.Name"
+                           title="@list.Name">
                 <span class="nav-label-text">@list.Name</span>
             </FluentNavItem>
         }
         <FluentButton Class="new-list-nav-button"
                       Appearance="ButtonAppearance.Outline"
                       IconStart="@(new Icons.Regular.Size20.Add())"
-                      OnClick="OpenCreateDialog">
+                      OnClick="OpenCreateDialog"
+                      aria-label="New list"
+                      Title="New list">
             <span class="nav-label-text">New list</span>
         </FluentButton>
     </div>
@@ -43,7 +69,12 @@
             <div class="nav-divider"></div>
             <div class="nav-section account-section">
                 <div class="nav-label account-label">Account</div>
-                <FluentNavItem Href="/Account/Manage" IconRest="@(new Icons.Regular.Size20.Person())" IconActive="@(new Icons.Filled.Size20.Person())">
+                <FluentNavItem Class="shell-nav-item"
+                               Href="/Account/Manage"
+                               IconRest="@(new Icons.Regular.Size20.Person())"
+                               IconActive="@(new Icons.Filled.Size20.Person())"
+                               aria-label="@($"{context.User.Identity?.Name ?? "Account"}: Account management")"
+                               title="Account management">
                     <span class="nav-label-text">@context.User.Identity?.Name</span>
                 </FluentNavItem>
                 <form action="Account/Logout" method="post" class="logout-form">
@@ -53,7 +84,8 @@
                                   Appearance="ButtonAppearance.Subtle"
                                   IconStart="@(new Icons.Regular.Size20.SignOut())"
                                   Class="logout-button"
-                                  aria-label="Sign out">
+                                  aria-label="Sign out"
+                                  Title="Sign out">
                         <span class="logout-label">Sign out</span>
                     </FluentButton>
                 </form>
@@ -62,9 +94,12 @@
         <NotAuthorized>
             <div class="nav-divider"></div>
             <div class="nav-section account-section">
-                <FluentNavItem Href="/Account/Login"
+                <FluentNavItem Class="shell-nav-item"
+                               Href="/Account/Login"
                                IconRest="@(new Icons.Regular.Size20.Person())"
-                               IconActive="@(new Icons.Filled.Size20.Person())">
+                               IconActive="@(new Icons.Filled.Size20.Person())"
+                               aria-label="Sign in"
+                               title="Sign in">
                     <span class="nav-label-text">Sign in</span>
                 </FluentNavItem>
             </div>

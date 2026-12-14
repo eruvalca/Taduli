@@ -98,7 +98,61 @@ public sealed class ShellNavigationTests(AspireTestHostFixture fixture)
     }
 
     [Fact]
-    public async Task TabletNavigationKeepsSidebarAvailable()
+    public async Task AccountNavigationPreservesVisibleNameInAccessibleLabel()
+    {
+        var email = $"nav-{Guid.NewGuid():N}@example.test";
+        using var discoveryClient = fixture.CreateHttpClient();
+        var baseUri = discoveryClient.BaseAddress.ShouldNotBeNull();
+
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(
+            new BrowserTypeLaunchOptions { Headless = true });
+        await using var context = await browser.NewContextAsync(
+            new BrowserNewContextOptions
+            {
+                BaseURL = baseUri.AbsoluteUri,
+                IgnoreHTTPSErrors = true,
+                ViewportSize = new ViewportSize { Width = 1440, Height = 900 },
+            });
+        var page = await context.NewPageAsync();
+
+        var signInResponse = await context.APIRequest.PostAsync(
+            $"{AspireTestHostFixture.SignInPath}?email={Uri.EscapeDataString(email)}",
+            new APIRequestContextOptions
+            {
+                Headers = new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    [AspireTestHostFixture.SignInTokenHeaderName] = fixture.SignInToken,
+                },
+            });
+        signInResponse.Status.ShouldBe(204);
+
+        await page.GotoAsync("/");
+
+        var accessibleName = $"{email}: Account management";
+        var accountLink = page.Locator("#main-menu").GetByRole(
+            AriaRole.Link,
+            new LocatorGetByRoleOptions { Name = accessibleName, Exact = true });
+        var accountLinkVisible = await accountLink.IsVisibleAsync();
+        accountLinkVisible.ShouldBeTrue();
+        var accountText = await accountLink.InnerTextAsync();
+        accountText.ShouldBe(email);
+
+        await page.SetViewportSizeAsync(820, 960);
+
+        var tabletAccountLink = page.Locator("#main-menu").GetByRole(
+            AriaRole.Link,
+            new LocatorGetByRoleOptions { Name = accessibleName, Exact = true });
+        var tabletAccountTitle = await tabletAccountLink.GetAttributeAsync("title");
+        tabletAccountTitle.ShouldBe("Account management");
+        var tabletAccountLabelVisible = await tabletAccountLink
+            .Locator(".nav-label-text")
+            .IsVisibleAsync();
+        tabletAccountLabelVisible.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task TabletNavigationUsesIconRail()
     {
         using var discoveryClient = fixture.CreateHttpClient();
         var baseUri = discoveryClient.BaseAddress.ShouldNotBeNull();
@@ -111,17 +165,56 @@ public sealed class ShellNavigationTests(AspireTestHostFixture fixture)
             {
                 BaseURL = baseUri.AbsoluteUri,
                 IgnoreHTTPSErrors = true,
-                ViewportSize = new ViewportSize { Width = 700, Height = 900 },
+                ViewportSize = new ViewportSize { Width = 820, Height = 960 },
             });
         var page = await context.NewPageAsync();
 
-        await page.GotoAsync("/");
+        foreach (var path in new[] { "/", "/?state=fresh" })
+        {
+            await page.GotoAsync(path);
 
-        var sidebar = page.Locator("#main-menu");
-        var sidebarVisible = await sidebar.IsVisibleAsync();
-        sidebarVisible.ShouldBeTrue();
-        var mobileNavVisible = await page.Locator(".mobile-nav").IsVisibleAsync();
-        mobileNavVisible.ShouldBeFalse();
+            var sidebar = page.Locator("#main-menu");
+            var sidebarVisible = await sidebar.IsVisibleAsync();
+            sidebarVisible.ShouldBeTrue();
+            var sidebarBox = await sidebar.BoundingBoxAsync();
+            sidebarBox.ShouldNotBeNull();
+            sidebarBox.Width.ShouldBeInRange(59.5f, 60.5f);
+
+            var contentBox = await page.Locator(".main").BoundingBoxAsync();
+            contentBox.ShouldNotBeNull();
+            contentBox.X.ShouldBeInRange(59.5f, 60.5f);
+            contentBox.Width.ShouldBeInRange(759.5f, 760.5f);
+
+            var myDayLink = sidebar.GetByRole(
+                AriaRole.Link,
+                new LocatorGetByRoleOptions { Name = "My Day", Exact = true });
+            var myDayLinkVisible = await myDayLink.IsVisibleAsync();
+            myDayLinkVisible.ShouldBeTrue();
+            var myDayTitle = await myDayLink.GetAttributeAsync("title");
+            myDayTitle.ShouldBe("My Day");
+            var workLink = sidebar.GetByRole(
+                AriaRole.Link,
+                new LocatorGetByRoleOptions { Name = "Work", Exact = true });
+            var workLinkVisible = await workLink.IsVisibleAsync();
+            workLinkVisible.ShouldBeTrue();
+            var workTitle = await workLink.GetAttributeAsync("title");
+            workTitle.ShouldBe("Work");
+
+            var myDayLabelVisible = await myDayLink.Locator(".nav-label-text")
+                .IsVisibleAsync();
+            myDayLabelVisible.ShouldBeFalse();
+            var workLabelVisible = await workLink.Locator(".nav-label-text")
+                .IsVisibleAsync();
+            workLabelVisible.ShouldBeFalse();
+
+            var newListButtonBox = await sidebar.Locator(".new-list-nav-button")
+                .BoundingBoxAsync();
+            newListButtonBox.ShouldNotBeNull();
+            newListButtonBox.Width.ShouldBeInRange(39.5f, 40.5f);
+
+            var mobileNavVisible = await page.Locator(".mobile-nav").IsVisibleAsync();
+            mobileNavVisible.ShouldBeFalse();
+        }
     }
 
     [Fact]
