@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
@@ -48,12 +47,27 @@ internal static partial class IdentityComponentsEndpointRouteBuilderExtensions
             });
 
             accountGroup.MapPost("/Logout", static async (
-                ClaimsPrincipal user,
+                HttpContext context,
                 [FromServices] SignInManager<ApplicationUser> signInManager,
-                [FromForm] string returnUrl) =>
+                [FromForm] string? returnUrl) =>
             {
                 await signInManager.SignOutAsync();
-                return TypedResults.LocalRedirect($"~/{returnUrl}");
+
+                returnUrl = string.IsNullOrWhiteSpace(returnUrl)
+                    ? "/"
+                    : returnUrl;
+
+                IEnumerable<KeyValuePair<string, StringValues>> query = [
+                    new("state", "signed-out"),
+                    new("ReturnUrl", returnUrl),
+                ];
+
+                var loginUrl = UriHelper.BuildRelative(
+                    context.Request.PathBase,
+                    "/Account/Login",
+                    QueryString.Create(query));
+
+                return TypedResults.LocalRedirect(loginUrl);
             });
 
             var manageGroup = accountGroup.MapGroup("/Manage").RequireAuthorization();

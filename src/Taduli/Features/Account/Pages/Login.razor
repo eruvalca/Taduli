@@ -1,7 +1,7 @@
 @page "/Account/Login"
 @layout SignInLayout
 
-<PageTitle>Sign in</PageTitle>
+<PageTitle>@SignInHeading</PageTitle>
 
 <main class="sign-in-page">
     <section class="sign-in-hero" aria-label="Taduli">
@@ -25,15 +25,15 @@
 
     <section class="sign-in-panel">
         <div class="sign-in-card">
-            <h1>Sign in to Taduli</h1>
-            <p class="sign-in-description">
-                Use a personal Microsoft account to sign in. Work or school accounts aren't supported.
-            </p>
+            <h1>@SignInHeading</h1>
+            <p class="sign-in-description">@SignInDescription</p>
 
             @if (HasSignInState)
             {
                 <div class="sign-in-state sign-in-state-@StateClass" role="alert">
-                    <span class="sign-in-state-icon" aria-hidden="true">!</span>
+                    <FluentIcon Class="sign-in-state-icon"
+                                Value="@StateIcon"
+                                aria-hidden="true" />
                     <div>
                         <strong>@StateTitle</strong>
                         <p>@StateDescription</p>
@@ -43,10 +43,13 @@
 
             <ExternalLoginPicker ReturnPath="@ReturnUrl" />
 
-            <div class="sign-in-new">
-                <strong>New to Taduli?</strong>
-                <p>Your workspace is created the first time you sign in.</p>
-            </div>
+            @if (ShowNewUserMessage)
+            {
+                <div class="sign-in-new">
+                    <strong>New to Taduli?</strong>
+                    <p>Your workspace is created the first time you sign in.</p>
+                </div>
+            }
         </div>
     </section>
 </main>
