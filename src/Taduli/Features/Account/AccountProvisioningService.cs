@@ -158,6 +158,7 @@ internal sealed class AccountProvisioningService(
                         ?? throw new InvalidOperationException(
                             "The account being provisioned has no email address."),
                     executionCancellationToken);
+                await dbContext.Entry(user).ReloadAsync(executionCancellationToken);
                 if (normalizedDisplayName is not null
                     && !string.Equals(
                         user.DisplayName,

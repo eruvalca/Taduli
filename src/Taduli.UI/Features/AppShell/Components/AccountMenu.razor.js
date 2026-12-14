@@ -77,10 +77,24 @@ export function sync(root, isOpen, restoreFocus) {
 
     const mediaQuery = matchMedia("(max-width: 40rem)");
     const updateModalState = () => {
+        const wasModal = panel.getAttribute("aria-modal") === "true";
         const isModal = mediaQuery.matches;
         panel.setAttribute("aria-modal", isModal ? "true" : "false");
         layoutItem?.classList.toggle("account-menu-layout-active", isModal);
         document.documentElement.classList.toggle("account-menu-open", isModal);
+
+        if (isModal && !wasModal) {
+            requestAnimationFrame(() => {
+                if (!panel.isConnected || panel.contains(document.activeElement)) {
+                    return;
+                }
+
+                const target = getFocusables(panel)[0];
+                if (target) {
+                    focusElement(target);
+                }
+            });
+        }
     };
     const onKeyDown = event => {
         if (event.key === "Escape"

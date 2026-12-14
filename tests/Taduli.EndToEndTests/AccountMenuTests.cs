@@ -128,6 +128,13 @@ public sealed class AccountMenuTests(AspireTestHostFixture fixture)
         var signOutBox = await shortViewportSignOut.BoundingBoxAsync();
         signOutBox.ShouldNotBeNull();
         (signOutBox.Y + signOutBox.Height).ShouldBeLessThanOrEqualTo(300);
+
+        await trigger.FocusAsync();
+        await page.SetViewportSizeAsync(390, 844);
+        await page.WaitForFunctionAsync(
+            "() => document.querySelector('#account-menu-panel')" +
+            "?.getAttribute('aria-modal') === 'true'");
+        await WaitForElementFocusAsync(page, ".account-menu-close");
     }
 
     [Fact]
