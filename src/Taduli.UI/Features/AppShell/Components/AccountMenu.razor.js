@@ -1,4 +1,5 @@
 const states = new WeakMap();
+const modalStateChangeEvent = "taduli:modal-state-change";
 
 function isVisible(element) {
     const style = getComputedStyle(element);
@@ -35,6 +36,10 @@ function focusElement(element) {
     }
 }
 
+function notifyModalStateChange() {
+    document.dispatchEvent(new Event(modalStateChangeEvent));
+}
+
 function deactivate(root, restoreFocus) {
     const state = states.get(root);
     if (!state) {
@@ -46,6 +51,7 @@ function deactivate(root, restoreFocus) {
     state.mediaQuery.removeEventListener("change", state.updateModalState);
     state.layoutItem?.classList.remove("account-menu-layout-active");
     document.documentElement.classList.remove("account-menu-open");
+    notifyModalStateChange();
     states.delete(root);
 
     if (restoreFocus && state.trigger.isConnected) {
@@ -82,6 +88,7 @@ export function sync(root, isOpen, restoreFocus) {
         panel.setAttribute("aria-modal", isModal ? "true" : "false");
         layoutItem?.classList.toggle("account-menu-layout-active", isModal);
         document.documentElement.classList.toggle("account-menu-open", isModal);
+        notifyModalStateChange();
 
         if (isModal && !wasModal) {
             requestAnimationFrame(() => {

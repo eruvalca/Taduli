@@ -1,4 +1,5 @@
 const states = new WeakMap();
+const modalStateChangeEvent = "taduli:modal-state-change";
 let activeState = null;
 
 function isVisible(element) {
@@ -47,6 +48,10 @@ function focusElement(element) {
     }
 }
 
+function isAccountMenuModalActive() {
+    return document.documentElement.classList.contains("account-menu-open");
+}
+
 export function initialize(element) {
     if (!element.isConnected || states.has(element)) {
         return;
@@ -64,11 +69,13 @@ export function initialize(element) {
             ? activeElement
             : previousState?.opener;
     const mediaQuery = matchMedia("(max-width: 40rem)");
+    const isActiveModal = () =>
+        mediaQuery.matches && !isAccountMenuModalActive();
     const updateModalState = () => {
-        const isModal = mediaQuery.matches;
+        const isModal = isActiveModal();
         element.setAttribute("aria-modal", isModal ? "true" : "false");
         requestAnimationFrame(() => {
-            if (!element.isConnected) {
+            if (!element.isConnected || !isActiveModal()) {
                 return;
             }
 
@@ -83,7 +90,7 @@ export function initialize(element) {
         });
     };
     const onKeyDown = event => {
-        if (event.key !== "Tab" || !mediaQuery.matches) {
+        if (event.key !== "Tab" || !isActiveModal()) {
             return;
         }
 
@@ -115,7 +122,7 @@ export function initialize(element) {
 
         if (event.target instanceof HTMLElement
             && event.target !== document.body) {
-            if (mediaQuery.matches) {
+            if (isActiveModal()) {
                 const target = getFocusables(element)[0];
                 if (target) {
                     focusElement(target);
@@ -138,6 +145,7 @@ export function initialize(element) {
     };
     document.addEventListener("keydown", onKeyDown, true);
     document.addEventListener("focusin", onFocusIn, true);
+    document.addEventListener(modalStateChangeEvent, updateModalState);
     mediaQuery.addEventListener("change", updateModalState);
     states.set(element, state);
     activeState = state;
@@ -180,6 +188,7 @@ export function focusCompletion(element) {
 function deactivate(state) {
     document.removeEventListener("keydown", state.onKeyDown, true);
     document.removeEventListener("focusin", state.onFocusIn, true);
+    document.removeEventListener(modalStateChangeEvent, state.updateModalState);
     state.mediaQuery.removeEventListener("change", state.updateModalState);
     if (activeState === state) {
         activeState = null;

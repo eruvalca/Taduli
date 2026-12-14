@@ -204,6 +204,53 @@ public sealed class AccountMenuTests(AspireTestHostFixture fixture)
         page.Url.ShouldContain("state=signed-out");
     }
 
+    [Fact]
+    public async Task MobileSheetOwnsFocusWhileTaskDetailsAreOpen()
+    {
+        var email = $"account-drawer-{Guid.NewGuid():N}@example.test";
+        await using var browser = await OpenBrowserAsync(
+            new ViewportSize { Width = 1440, Height = 900 },
+            ColorScheme.Light);
+        var page = await browser.Context.NewPageAsync();
+
+        await SignInAsync(browser.Context, email, "Alex Morgan");
+        await NavigateToMyDayAsync(page);
+        await page.GetByLabel("Open details for Review homepage concepts")
+            .ClickAsync();
+        var drawer = page.Locator(".task-details-drawer");
+        await drawer.WaitForAsync();
+        await page.Locator("#account-menu-trigger").ClickAsync();
+        var menu = page.Locator("#account-menu-panel");
+        await menu.WaitForAsync();
+        await page.Locator("#account-menu-trigger").FocusAsync();
+
+        await page.SetViewportSizeAsync(390, 844);
+        await page.WaitForFunctionAsync(
+            "() => document.querySelector('#account-menu-panel')" +
+            "?.getAttribute('aria-modal') === 'true' && " +
+            "document.querySelector('.task-details-drawer')" +
+            "?.getAttribute('aria-modal') === 'false'");
+        await WaitForElementInsideFocusAsync(page, ".account-menu-panel");
+
+        for (var index = 0; index < 8; index++)
+        {
+            await page.Keyboard.PressAsync("Tab");
+            var focusRemainsInMenu = await menu.EvaluateAsync<bool>(
+                "element => element.contains(document.activeElement)");
+            focusRemainsInMenu.ShouldBeTrue();
+        }
+
+        await page.Keyboard.PressAsync("Escape");
+        await menu.WaitForAsync(new LocatorWaitForOptions
+        {
+            State = WaitForSelectorState.Detached,
+        });
+        await page.WaitForFunctionAsync(
+            "() => document.querySelector('.task-details-drawer')" +
+            "?.getAttribute('aria-modal') === 'true'");
+        await WaitForElementInsideFocusAsync(page, ".task-details-drawer");
+    }
+
     private async Task<OwnedBrowser> OpenBrowserAsync(
         ViewportSize viewportSize,
         ColorScheme colorScheme)
@@ -276,6 +323,16 @@ public sealed class AccountMenuTests(AspireTestHostFixture fixture)
             "selector => { const element = document.querySelector(selector); " +
             "return document.activeElement === element || " +
             "element?.shadowRoot?.activeElement != null; }",
+            selector);
+    }
+
+    private static async Task WaitForElementInsideFocusAsync(
+        IPage page,
+        string selector)
+    {
+        await using var handle = await page.WaitForFunctionAsync(
+            "selector => document.querySelector(selector)" +
+            "?.contains(document.activeElement) === true",
             selector);
     }
 
