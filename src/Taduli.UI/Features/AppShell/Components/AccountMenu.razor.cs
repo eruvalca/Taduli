@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 
@@ -33,6 +34,11 @@ public sealed partial class AccountMenu(
                 ? "/"
                 : $"/{relativePath}";
         }
+    }
+
+    protected override void OnInitialized()
+    {
+        navigationManager.LocationChanged += HandleLocationChanged;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -72,6 +78,26 @@ public sealed partial class AccountMenu(
         _isOpen = false;
     }
 
+    private void CloseMenuForNavigation()
+    {
+        _restoreFocusAfterClose = false;
+        _isOpen = false;
+    }
+
+    private void HandleLocationChanged(
+        object? sender,
+        LocationChangedEventArgs eventArgs)
+    {
+        if (!_isOpen)
+        {
+            return;
+        }
+
+        _restoreFocusAfterClose = false;
+        _isOpen = false;
+        StateHasChanged();
+    }
+
     private string GetThemeButtonClass(AccountThemePreference preference) =>
         IsThemeSelected(preference)
             ? "account-theme-choice is-selected"
@@ -101,5 +127,9 @@ public sealed partial class AccountMenu(
         return Task.CompletedTask;
     }
 
-    public ValueTask DisposeAsync() => _interop.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        navigationManager.LocationChanged -= HandleLocationChanged;
+        await _interop.DisposeAsync();
+    }
 }

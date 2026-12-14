@@ -40,7 +40,10 @@
                     </FluentButton>
                 </header>
 
-                <section class="account-identity-card" aria-label="Signed-in account">
+                <a href="/Account/Manage"
+                   class="account-identity-card"
+                   aria-label="@($"Manage account for {UserName}")"
+                   @onclick="CloseMenuForNavigation">
                     <FluentAvatar Name="@UserName"
                                   Size="AvatarSize.Size32"
                                   Shape="AvatarShape.Circle" />
@@ -49,7 +52,7 @@
                         <span class="account-email">@UserEmail</span>
                         <span class="account-type">Personal Microsoft account</span>
                     </div>
-                </section>
+                </a>
 
                 <section class="account-theme-section" aria-labelledby="account-theme-heading">
                     <h3 id="account-theme-heading">Theme</h3>

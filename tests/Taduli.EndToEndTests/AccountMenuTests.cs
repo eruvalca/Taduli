@@ -263,6 +263,50 @@ public sealed class AccountMenuTests(AspireTestHostFixture fixture)
         await WaitForTriggerFocusAsync(page);
     }
 
+    [Fact]
+    public async Task MobileAccountMenuPreservesAccountManagementNavigation()
+    {
+        var email = $"account-manage-{Guid.NewGuid():N}@example.test";
+        await using var browser = await OpenBrowserAsync(
+            new ViewportSize { Width = 390, Height = 844 },
+            ColorScheme.Light);
+        var page = await browser.Context.NewPageAsync();
+
+        await SignInAsync(browser.Context, email, "Alex Morgan");
+        await NavigateToMyDayAsync(page);
+        await page.Locator("#account-menu-trigger").ClickAsync();
+        var menu = page.Locator("#account-menu-panel");
+        await menu.WaitForAsync();
+        var manageAccount = menu.GetByRole(
+            AriaRole.Link,
+            new LocatorGetByRoleOptions
+            {
+                Name = "Manage account for Alex Morgan",
+                Exact = true,
+            });
+        (await manageAccount.GetAttributeAsync("href")).ShouldBe("/Account/Manage");
+        await manageAccount.FocusAsync();
+
+        var accountNavigation = page.WaitForURLAsync("**/Account/Manage");
+        await manageAccount.PressAsync("Enter");
+        await accountNavigation;
+        await menu.WaitForAsync(new LocatorWaitForOptions
+        {
+            State = WaitForSelectorState.Detached,
+        });
+        (await page.EvaluateAsync<bool>(
+            "() => document.documentElement.classList.contains('account-menu-open')"))
+            .ShouldBeFalse();
+        await page.GetByRole(
+                AriaRole.Heading,
+                new PageGetByRoleOptions
+                {
+                    Name = "Manage your account",
+                    Exact = true,
+                })
+            .WaitForAsync();
+    }
+
     private async Task<OwnedBrowser> OpenBrowserAsync(
         ViewportSize viewportSize,
         ColorScheme colorScheme)

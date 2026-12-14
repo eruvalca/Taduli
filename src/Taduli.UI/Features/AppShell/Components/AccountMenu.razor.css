@@ -86,7 +86,14 @@
     overflow: hidden;
     border: 1px solid var(--taduli-color-account-identity-stroke);
     border-radius: 0.75rem;
+    color: var(--taduli-color-foreground);
     background: var(--taduli-color-account-identity-surface);
+    text-decoration: none;
+}
+
+.account-identity-card:focus-visible {
+    outline: 0.125rem solid var(--taduli-color-brand);
+    outline-offset: 0.125rem;
 }
 
 .account-identity-copy {
