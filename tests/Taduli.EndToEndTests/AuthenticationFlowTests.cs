@@ -100,6 +100,11 @@ public sealed class AuthenticationFlowTests(AspireTestHostFixture fixture)
         unsupportedCopy.ShouldContain(
             "Try again and choose a personal Microsoft account when Microsoft asks.");
         unsupportedCopy.ShouldNotContain("New to Taduli?");
+        var unsupportedIconStyle = await page.Locator(".sign-in-state-icon")
+            .EvaluateAsync<string>(
+                "element => { const style = getComputedStyle(element); " +
+                "return `${style.width} ${style.height} ${style.color}`; }");
+        unsupportedIconStyle.ShouldBe("20px 20px rgb(169, 31, 193)");
 
         await page.GotoAsync(
             "/Account/Login?state=retry&ReturnUrl=%2Fauth");
