@@ -937,6 +937,70 @@ html body {
   gap: 1.25rem;
 }
 
+.my-day-planning-grid.is-first-run {
+  grid-template-columns: 1fr;
+}
+
+.first-run-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.first-run-task-card {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--taduli-color-stroke);
+  border-radius: 0.9375rem;
+  background: var(--taduli-color-surface);
+}
+
+.first-run-task-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5625rem;
+  padding: 2.375rem 1.25rem;
+  text-align: center;
+}
+
+.first-run-task-symbol {
+  width: 3.25rem;
+  height: 3.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  border-radius: 1rem;
+  color: var(--taduli-color-brand);
+  background: var(--taduli-color-surface-brand);
+}
+
+.first-run-task-content h2,
+.first-run-task-content p {
+  margin: 0;
+}
+
+.first-run-task-content h2 {
+  color: var(--taduli-color-foreground);
+  font-size: 1.5625rem;
+  font-weight: 600;
+  line-height: 1.875rem;
+}
+
+.first-run-task-content p {
+  color: var(--taduli-color-foreground-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.first-run-tasks .add-task {
+  width: 100%;
+  min-height: 3.5rem;
+  justify-content: flex-start;
+}
+
 .today-plan-card,
 .suggestions-card {
   min-width: 0;
@@ -1484,6 +1548,23 @@ html body {
   .my-day-planning-grid {
     grid-template-columns: 1fr;
     gap: 0.75rem;
+  }
+
+  .first-run-tasks {
+    gap: 0.625rem;
+  }
+
+  .first-run-task-content {
+    padding: 1.625rem 1.25rem;
+  }
+
+  .first-run-task-content h2 {
+    font-size: 1.25rem;
+    line-height: 1.5625rem;
+  }
+
+  .first-run-tasks .add-task {
+    min-height: 3.125rem;
   }
 
   .planning-card-content,

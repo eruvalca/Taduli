@@ -314,6 +314,111 @@ public sealed class MyDayTests(AspireTestHostFixture fixture)
         await message.WaitForAsync();
         (await message.IsVisibleAsync()).ShouldBeTrue();
         (await page.Locator(".suggestion-row fluent-button").CountAsync()).ShouldBe(0);
+        (await page.GetByText(
+            "Start with one task",
+            new PageGetByTextOptions { Exact = true }).CountAsync()).ShouldBe(0);
+    }
+
+    [Theory]
+    [InlineData(1440, 900, "38px", "25px", "56px")]
+    [InlineData(390, 844, "26px", "20px", "50px")]
+    public async Task FirstRunStateUsesTheDesignedResponsivePrompt(
+        int viewportWidth,
+        int viewportHeight,
+        string expectedPadding,
+        string expectedHeadingSize,
+        string expectedActionHeight)
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+        await page.SetViewportSizeAsync(viewportWidth, viewportHeight);
+
+        await NavigateToAsync(page, "/?state=empty");
+
+        var prompt = page.GetByRole(
+            AriaRole.Heading,
+            new PageGetByRoleOptions { Name = "Start with one task" });
+        await prompt.WaitForAsync();
+        (await prompt.IsVisibleAsync()).ShouldBeTrue();
+        (await page.GetByText(
+            "What’s one thing you’d like to get done today?",
+            new PageGetByTextOptions { Exact = true }).IsVisibleAsync()).ShouldBeTrue();
+        (await page.Locator(".suggestions-card").CountAsync()).ShouldBe(0);
+        (await page.GetByText(
+            "Today's plan",
+            new PageGetByTextOptions { Exact = true }).CountAsync()).ShouldBe(0);
+
+        var contentPadding = await page.Locator(".first-run-task-content")
+            .EvaluateAsync<string>("element => getComputedStyle(element).paddingTop");
+        var headingSize = await prompt.EvaluateAsync<string>(
+            "element => getComputedStyle(element).fontSize");
+        var actionHeight = await page.Locator(".first-run-tasks .add-task")
+            .EvaluateAsync<string>("element => getComputedStyle(element).minHeight");
+
+        contentPadding.ShouldBe(expectedPadding);
+        headingSize.ShouldBe(expectedHeadingSize);
+        actionHeight.ShouldBe(expectedActionHeight);
+    }
+
+    [Fact]
+    public async Task FirstRunActionTransitionsIntoTheNormalTaskSavingFlow()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/?state=empty");
+        await page.Locator(".first-run-tasks .add-task").ClickAsync();
+        var input = page.Locator("#quick-add-title input");
+        await input.FillAsync("Write the first task");
+        await input.PressAsync("Enter");
+
+        await page.Locator(".today-plan-card .task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Write the first task" })
+            .WaitForAsync();
+        await page.GetByText(
+            "Added to Tasks and My Day.",
+            new PageGetByTextOptions { Exact = true }).WaitForAsync();
+        (await page.Locator(".first-run-task-card").CountAsync()).ShouldBe(0);
+        (await page.Locator(".suggestions-card").CountAsync()).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task FirstRunPromptReceivesFocusAfterDeletingFirstTask()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+
+        await NavigateToAsync(page, "/?state=empty");
+        await page.Locator(".first-run-tasks .add-task").ClickAsync();
+        await page.Locator("#quick-add-title input").FillAsync("Temporary first task");
+        await page.Locator("#quick-add-title input").PressAsync("Enter");
+
+        var task = page.Locator(".today-plan-card .task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Temporary first task" });
+        await task.WaitForAsync();
+        await task.Locator(".task-open-button").ClickAsync();
+        await page.Locator(".task-details-drawer .task-delete-button").ClickAsync();
+
+        var prompt = page.GetByRole(
+            AriaRole.Heading,
+            new PageGetByRoleOptions { Name = "Start with one task" });
+        await prompt.WaitForAsync();
+        await page.WaitForFunctionAsync(
+            "() => document.activeElement === " +
+            "document.querySelector('#first-run-task-title')");
+        (await prompt.EvaluateAsync<bool>(
+            "element => element.hasAttribute('data-task-details-focus-fallback')"))
+            .ShouldBeTrue();
+
+        await page.Locator(".my-day > .undo-feedback fluent-button").ClickAsync();
+        await task.WaitForAsync();
+        await page.WaitForFunctionAsync(
+            "() => document.activeElement === " +
+            "document.querySelector('.planning-heading h2')");
+        (await page.GetByRole(
+            AriaRole.Heading,
+            new PageGetByRoleOptions { Name = "Today's plan" })
+            .IsVisibleAsync()).ShouldBeTrue();
     }
 
     [Fact]
