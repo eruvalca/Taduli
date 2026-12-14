@@ -1,0 +1,152 @@
+const states = new WeakMap();
+
+function isVisible(element) {
+    const style = getComputedStyle(element);
+    return style.display !== "none"
+        && style.visibility !== "hidden"
+        && element.getClientRects().length > 0;
+}
+
+function getFocusables(element) {
+    const selector = [
+        "a[href]",
+        "button:not([disabled])",
+        "input:not([disabled])",
+        "select:not([disabled])",
+        "textarea:not([disabled])",
+        "[tabindex]:not([tabindex='-1'])",
+        "fluent-button:not([disabled])"
+    ].join(",");
+
+    return [...element.querySelectorAll(selector)].filter(isVisible);
+}
+
+function focusElement(element) {
+    if (!element?.isConnected) {
+        return;
+    }
+
+    element.focus();
+    if (element.shadowRoot) {
+        const internalTarget = element.shadowRoot.querySelector(
+            "button:not([disabled]), input:not([disabled]), textarea:not([disabled])"
+        );
+        internalTarget?.focus();
+    }
+}
+
+function deactivate(root, restoreFocus) {
+    const state = states.get(root);
+    if (!state) {
+        return;
+    }
+
+    document.removeEventListener("keydown", state.onKeyDown, true);
+    document.removeEventListener("focusin", state.onFocusIn, true);
+    state.mediaQuery.removeEventListener("change", state.updateModalState);
+    state.layoutItem?.classList.remove("account-menu-layout-active");
+    document.documentElement.classList.remove("account-menu-open");
+    states.delete(root);
+
+    if (restoreFocus && state.trigger.isConnected) {
+        requestAnimationFrame(() => focusElement(state.trigger));
+    }
+}
+
+export function sync(root, isOpen, restoreFocus) {
+    if (!root?.isConnected) {
+        return;
+    }
+
+    if (!isOpen) {
+        deactivate(root, restoreFocus);
+        return;
+    }
+
+    if (states.has(root)) {
+        return;
+    }
+
+    const panel = root.querySelector(".account-menu-panel");
+    const trigger = root.querySelector(".account-menu-trigger");
+    const backdrop = root.querySelector(".account-menu-backdrop");
+    const layoutItem = root.closest(".fluent-layout-item");
+    if (!panel || !trigger || !backdrop) {
+        return;
+    }
+
+    const mediaQuery = matchMedia("(max-width: 40rem)");
+    const updateModalState = () => {
+        const isModal = mediaQuery.matches;
+        panel.setAttribute("aria-modal", isModal ? "true" : "false");
+        layoutItem?.classList.toggle("account-menu-layout-active", isModal);
+        document.documentElement.classList.toggle("account-menu-open", isModal);
+    };
+    const onKeyDown = event => {
+        if (event.key === "Escape"
+            && !event.composedPath().includes(panel)) {
+            event.preventDefault();
+            backdrop.click();
+            return;
+        }
+
+        if (event.key !== "Tab" || !mediaQuery.matches) {
+            return;
+        }
+
+        const focusables = getFocusables(panel);
+        if (focusables.length === 0) {
+            event.preventDefault();
+            panel.focus();
+            return;
+        }
+
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const activePath = event.composedPath();
+        if (!activePath.includes(panel)) {
+            event.preventDefault();
+            focusElement(event.shiftKey ? last : first);
+        } else if (event.shiftKey && activePath.includes(first)) {
+            event.preventDefault();
+            focusElement(last);
+        } else if (!event.shiftKey && activePath.includes(last)) {
+            event.preventDefault();
+            focusElement(first);
+        }
+    };
+    const onFocusIn = event => {
+        if (!mediaQuery.matches
+            || !panel.isConnected
+            || panel.contains(event.target)) {
+            return;
+        }
+
+        const target = getFocusables(panel)[0];
+        if (target) {
+            focusElement(target);
+        }
+    };
+
+    states.set(root, {
+        mediaQuery,
+        layoutItem,
+        onFocusIn,
+        onKeyDown,
+        trigger,
+        updateModalState
+    });
+    document.addEventListener("keydown", onKeyDown, true);
+    document.addEventListener("focusin", onFocusIn, true);
+    mediaQuery.addEventListener("change", updateModalState);
+    updateModalState();
+
+    const initialTarget = getFocusables(panel)[0];
+    if (initialTarget) {
+        requestAnimationFrame(() => focusElement(initialTarget));
+    }
+}
+
+export function dispose(root) {
+    deactivate(root, false);
+}

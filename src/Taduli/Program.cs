@@ -125,6 +125,7 @@ builder.Services.AddIdentityCore<ApplicationUser>(static options =>
     })
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddSignInManager()
+    .AddClaimsPrincipalFactory<ApplicationUserClaimsPrincipalFactory>()
     .AddDefaultTokenProviders();
 
 var app = builder.Build();

@@ -48,6 +48,8 @@ public sealed partial class ExternalLogin(
             return;
         }
 
+        var displayName = info.Principal.Identity?.Name;
+
         if (!HttpMethods.IsGet(HttpContext.Request.Method) ||
             !string.Equals(Action, LoginCallbackAction, StringComparison.Ordinal))
         {
@@ -71,6 +73,7 @@ public sealed partial class ExternalLogin(
                     "Microsoft authentication could not resolve the linked account.")
                 : await accountProvisioningService.EnsureProvisionedAsync(
                     linkedUser,
+                    displayName,
                     HttpContext.RequestAborted);
 
             switch (provisioningResult)
@@ -79,7 +82,8 @@ public sealed partial class ExternalLogin(
                     await signInManager.SignOutAsync();
                     RedirectWithError(failed.ErrorMessage);
                     return;
-                case AccountProvisioningSucceeded:
+                case AccountProvisioningSucceeded succeeded:
+                    await signInManager.RefreshSignInAsync(succeeded.User);
                     LogExternalLogin(logger, info.Principal.Identity?.Name, info.LoginProvider);
                     redirectManager.RedirectTo(ReturnUrl);
                     return;
@@ -104,6 +108,7 @@ public sealed partial class ExternalLogin(
 
         var firstLoginResult = await accountProvisioningService.ProvisionAsync(
             email,
+            displayName,
             info,
             HttpContext.RequestAborted);
         switch (firstLoginResult)

@@ -47,6 +47,12 @@ public sealed class AuthenticationFlowTests(AspireTestHostFixture fixture)
         authenticatedHeadingVisible.ShouldBeTrue();
         (await page.ContentAsync()).ShouldContain(email);
 
+        await page.WaitForFunctionAsync(
+            "() => { const root = document.querySelector('.account-menu-control'); " +
+            "return root && [...root.querySelectorAll('*')].some(element => " +
+            "element.getAttributeNames().some(name => name.startsWith('_bl_'))); }");
+        await page.Locator("#account-menu-trigger").ClickAsync();
+        await page.Locator("#account-menu-panel").WaitForAsync();
         var logoutControl = page.Locator(
             "form[action$='Account/Logout'] > fluent-button:visible");
         (await logoutControl.CountAsync()).ShouldBeGreaterThan(0);
@@ -61,7 +67,7 @@ public sealed class AuthenticationFlowTests(AspireTestHostFixture fixture)
         signedOutCopy.ShouldNotContain("New to Taduli?");
         (await page.GetByRole(AriaRole.Alert).CountAsync()).ShouldBe(0);
         (await page.Locator("input[name='ReturnUrl']").GetAttributeAsync("value"))
-            .ShouldBe("/");
+            .ShouldBe("/auth");
 
         await page.GotoAsync("/auth");
         page.Url.ShouldContain("/Account/Login");

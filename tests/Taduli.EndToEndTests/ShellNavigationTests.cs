@@ -174,8 +174,10 @@ public sealed class ShellNavigationTests(AspireTestHostFixture fixture)
             await page.GotoAsync(path);
 
             var sidebar = page.Locator("#main-menu");
-            var sidebarVisible = await sidebar.IsVisibleAsync();
-            sidebarVisible.ShouldBeTrue();
+            await sidebar.WaitForAsync();
+            await page.WaitForFunctionAsync(
+                "() => { const sidebar = document.querySelector('#main-menu'); " +
+                "return sidebar && sidebar.getBoundingClientRect().width > 0; }");
             var sidebarBox = await sidebar.BoundingBoxAsync();
             sidebarBox.ShouldNotBeNull();
             sidebarBox.Width.ShouldBeInRange(59.5f, 60.5f);

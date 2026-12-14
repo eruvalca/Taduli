@@ -36,6 +36,7 @@ public sealed class AutomatedAuthenticationTests(AspireTestHostFixture fixture)
 
         user.Email.ShouldBe(email);
         user.UserName.ShouldBe(email);
+        user.DisplayName.ShouldBe(email);
         user.EmailConfirmed.ShouldBeTrue();
         workspace.TimeZoneId.ShouldBe("UTC");
         workspace.OwnerUserId.ShouldBe(user.Id);
