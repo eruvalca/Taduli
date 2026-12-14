@@ -69,9 +69,22 @@ export function initialize(element) {
             ? activeElement
             : previousState?.opener;
     const mediaQuery = matchMedia("(max-width: 40rem)");
+    let wasAccountMenuModalActive = false;
     const isActiveModal = () =>
         mediaQuery.matches && !isAccountMenuModalActive();
     const updateModalState = () => {
+        const accountMenuModalActive = isAccountMenuModalActive();
+        if (accountMenuModalActive && !wasAccountMenuModalActive) {
+            const accountMenuTrigger = document.querySelector(
+                "#account-menu-trigger"
+            );
+            if (accountMenuTrigger instanceof HTMLElement
+                && accountMenuTrigger.isConnected) {
+                state.opener = accountMenuTrigger;
+            }
+        }
+
+        wasAccountMenuModalActive = accountMenuModalActive;
         const isModal = isActiveModal();
         element.setAttribute("aria-modal", isModal ? "true" : "false");
         requestAnimationFrame(() => {
@@ -116,7 +129,8 @@ export function initialize(element) {
         }
     };
     const onFocusIn = event => {
-        if (element.contains(event.target)) {
+        if (element.contains(event.target)
+            || isAccountMenuModalActive()) {
             return;
         }
 

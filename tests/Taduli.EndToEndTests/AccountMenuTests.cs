@@ -105,7 +105,12 @@ public sealed class AccountMenuTests(AspireTestHostFixture fixture)
                 .GetAttributeAsync("aria-pressed"))
             .ShouldBe("true");
 
+        await WaitForElementInsideFocusAsync(page, ".account-menu-panel");
         await page.Keyboard.PressAsync("Escape");
+        await menu.WaitForAsync(new LocatorWaitForOptions
+        {
+            State = WaitForSelectorState.Detached,
+        });
         var importantNavigation = page.WaitForURLAsync("**/important");
         await page.GetByRole(
                 AriaRole.Link,
@@ -249,6 +254,13 @@ public sealed class AccountMenuTests(AspireTestHostFixture fixture)
             "() => document.querySelector('.task-details-drawer')" +
             "?.getAttribute('aria-modal') === 'true'");
         await WaitForElementInsideFocusAsync(page, ".task-details-drawer");
+
+        await page.Locator(".task-details-back").ClickAsync();
+        await drawer.WaitForAsync(new LocatorWaitForOptions
+        {
+            State = WaitForSelectorState.Detached,
+        });
+        await WaitForTriggerFocusAsync(page);
     }
 
     private async Task<OwnedBrowser> OpenBrowserAsync(
