@@ -7,6 +7,37 @@ namespace Taduli.EndToEndTests;
 public sealed class ListManagementTests(AspireTestHostFixture fixture)
 {
     [Fact]
+    public async Task MobileAndDesktopPickersShowWorkspaceAndDefaultListMetadata()
+    {
+        using var discoveryClient = fixture.CreateHttpClient();
+        var baseUri = discoveryClient.BaseAddress.ShouldNotBeNull();
+
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(
+            new BrowserTypeLaunchOptions { Headless = true });
+        await using var context = await browser.NewContextAsync(
+            new BrowserNewContextOptions
+            {
+                BaseURL = baseUri.AbsoluteUri,
+                IgnoreHTTPSErrors = true,
+                ViewportSize = new ViewportSize { Width = 390, Height = 900 },
+            });
+        var page = await context.NewPageAsync();
+
+        await NavigateToListAsync(page, "/lists");
+        var eyebrow = page.Locator(".list-hero-copy > span");
+        (await eyebrow.TextContentAsync()).ShouldBe("Your workspace");
+        await AssertListPickerMetadataAsync(page, ".mobile-list-picker");
+
+        await page.SetViewportSizeAsync(1440, 900);
+        await AssertListPickerMetadataAsync(page, ".desktop-list-picker");
+
+        await NavigateToListAsync(page, "/lists/work");
+        var selectedListEyebrow = page.Locator(".workspace-view-copy > span");
+        (await selectedListEyebrow.TextContentAsync()).ShouldBe("Your workspace");
+    }
+
+    [Fact]
     public async Task DesktopCreatesRenamesAndDeletesList()
     {
         using var discoveryClient = fixture.CreateHttpClient();
@@ -419,6 +450,32 @@ public sealed class ListManagementTests(AspireTestHostFixture fixture)
         await page.Locator(".list-task-section")
             .GetByText("Draft release notes", new LocatorGetByTextOptions { Exact = true })
             .WaitForAsync();
+    }
+
+    private static async Task AssertListPickerMetadataAsync(
+        IPage page,
+        string pickerSelector)
+    {
+        var picker = page.Locator($"{pickerSelector} .list-picker");
+        await picker.WaitForAsync();
+        var pickerVisible = await picker.IsVisibleAsync();
+        pickerVisible.ShouldBeTrue();
+
+        (await picker.GetAttributeAsync("aria-label")).ShouldBe("My lists");
+
+        var defaultList = picker.Locator(
+            ".list-picker-item[href='/lists/tasks']");
+        await defaultList.WaitForAsync();
+        (await defaultList.GetAttributeAsync("aria-label"))
+            .ShouldBe("Tasks Default list");
+        (await defaultList.InnerTextAsync()).ShouldContain("Default list");
+
+        var workList = picker.Locator(
+            ".list-picker-item[href='/lists/work']");
+        await workList.WaitForAsync();
+        (await workList.GetAttributeAsync("aria-label"))
+            .ShouldBe("Work 3 open tasks");
+        (await workList.InnerTextAsync()).ShouldContain("3 open tasks");
     }
 
     private static async Task NavigateToListAsync(IPage page, string url)
