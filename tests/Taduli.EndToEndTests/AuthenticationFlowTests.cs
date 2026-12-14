@@ -52,6 +52,17 @@ public sealed class AuthenticationFlowTests(AspireTestHostFixture fixture)
         (await logoutControl.CountAsync()).ShouldBeGreaterThan(0);
         await logoutControl.First.ClickAsync();
 
+        page.Url.ShouldContain("/Account/Login");
+        page.Url.ShouldContain("state=signed-out");
+        var signedOutCopy = await page.Locator(".sign-in-card").InnerTextAsync();
+        signedOutCopy.ShouldContain("You’re signed out");
+        signedOutCopy.ShouldContain(
+            "Sign in with your personal Microsoft account to return to Taduli. Work or school accounts aren’t supported.");
+        signedOutCopy.ShouldNotContain("New to Taduli?");
+        (await page.GetByRole(AriaRole.Alert).CountAsync()).ShouldBe(0);
+        (await page.Locator("input[name='ReturnUrl']").GetAttributeAsync("value"))
+            .ShouldBe("/");
+
         await page.GotoAsync("/auth");
         page.Url.ShouldContain("/Account/Login");
         var loginHeadingVisible = await page
@@ -81,11 +92,31 @@ public sealed class AuthenticationFlowTests(AspireTestHostFixture fixture)
             .ShouldBe("/auth");
 
         await page.GotoAsync("/Account/Login?state=unsupported");
-        (await page.GetByRole(AriaRole.Alert).InnerTextAsync())
-            .ShouldContain("This account isn't supported");
+        var unsupportedCopy = await page.Locator(".sign-in-card").InnerTextAsync();
+        unsupportedCopy.ShouldContain("Sign in to Taduli");
+        unsupportedCopy.ShouldContain(
+            "Only personal Microsoft accounts can sign in to Taduli.");
+        unsupportedCopy.ShouldContain("Work or school account not supported");
+        unsupportedCopy.ShouldContain(
+            "Try again and choose a personal Microsoft account when Microsoft asks.");
+        unsupportedCopy.ShouldNotContain("New to Taduli?");
 
-        await page.GotoAsync("/Account/Login?state=retry");
-        (await page.GetByRole(AriaRole.Alert).InnerTextAsync())
-            .ShouldContain("Sign in again");
+        await page.GotoAsync(
+            "/Account/Login?state=retry&ReturnUrl=%2Fauth");
+        var retryCopy = await page.Locator(".sign-in-card").InnerTextAsync();
+        retryCopy.ShouldContain("Sign in again");
+        retryCopy.ShouldContain(
+            "Use the same personal Microsoft account to get back to your tasks.");
+        retryCopy.ShouldContain("Your session expired");
+        retryCopy.ShouldContain("Your saved tasks are still in your account.");
+        retryCopy.ShouldNotContain("New to Taduli?");
+        (await page.Locator("input[name='ReturnUrl']").GetAttributeAsync("value"))
+            .ShouldBe("/auth");
+
+        await page.GotoAsync("/Account/Login?state=failed");
+        var failedState = await page.GetByRole(AriaRole.Alert).InnerTextAsync();
+        failedState.ShouldContain("We couldn't sign you in");
+        failedState.ShouldContain(
+            "Check your connection, then try signing in with Microsoft again.");
     }
 }

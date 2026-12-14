@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.FluentUI.AspNetCore.Components;
+using Icons = Microsoft.FluentUI.AspNetCore.Components.Icons;
 
 namespace Taduli.Features.Account.Pages;
 
@@ -22,6 +24,9 @@ public sealed partial class Login
         _message = null;
     }
 
+    private bool IsSignedOut =>
+        StateEquals("signed-out");
+
     private bool IsCanceled =>
         StateEquals("canceled")
         || ContainsMessage("access_denied", "cancelled", "canceled");
@@ -40,12 +45,39 @@ public sealed partial class Login
         || ContainsMessage("already associated", "original provider");
 
     private bool HasSignInState =>
-        _displayMessage is not null
-        || IsCanceled
-        || IsUnsupportedAccount
-        || IsSignInAgain
-        || IsAccountConflict
-        || StateEquals("failed");
+        !IsSignedOut
+        && (_displayMessage is not null
+            || IsCanceled
+            || IsUnsupportedAccount
+            || IsSignInAgain
+            || IsAccountConflict
+            || StateEquals("failed"));
+
+    private bool ShowNewUserMessage =>
+        !IsSignedOut
+        && !IsUnsupportedAccount
+        && !IsSignInAgain;
+
+    private string SignInHeading =>
+        IsSignedOut
+            ? "You’re signed out"
+            : IsSignInAgain
+                ? "Sign in again"
+                : "Sign in to Taduli";
+
+    private string SignInDescription =>
+        IsSignedOut
+            ? "Sign in with your personal Microsoft account to return to Taduli. Work or school accounts aren’t supported."
+            : IsUnsupportedAccount
+                ? "Only personal Microsoft accounts can sign in to Taduli."
+                : IsSignInAgain
+                    ? "Use the same personal Microsoft account to get back to your tasks."
+                    : "Use a personal Microsoft account to sign in. Work or school accounts aren't supported.";
+
+    private Icon StateIcon =>
+        IsSignInAgain
+            ? new Icons.Regular.Size20.Info()
+            : new Icons.Regular.Size20.ErrorCircle();
 
     private string StateClass =>
         IsCanceled
@@ -62,9 +94,9 @@ public sealed partial class Login
         IsCanceled
             ? "Sign-in canceled"
             : IsUnsupportedAccount
-                ? "This account isn't supported"
+                ? "Work or school account not supported"
                 : IsSignInAgain
-                    ? "Sign in again"
+                    ? "Your session expired"
                     : IsAccountConflict
                         ? "This account is already linked"
                         : "We couldn't sign you in";
@@ -73,9 +105,9 @@ public sealed partial class Login
         IsCanceled
             ? "You can return to Microsoft and try again whenever you're ready."
             : IsUnsupportedAccount
-                ? "Use a personal Microsoft account. Work or school accounts aren't supported."
+                ? "Try again and choose a personal Microsoft account when Microsoft asks."
                 : IsSignInAgain
-                    ? "Your sign-in session ended. Sign in again to continue."
+                    ? "Your saved tasks are still in your account."
                     : IsAccountConflict || _displayMessage is not null
                         ? _displayMessage ?? string.Empty
                         : "Check your connection, then try signing in with Microsoft again.";
