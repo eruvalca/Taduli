@@ -140,6 +140,16 @@ public sealed class AccountMenuTests(AspireTestHostFixture fixture)
             "() => document.querySelector('#account-menu-panel')" +
             "?.getAttribute('aria-modal') === 'true'");
         await WaitForElementFocusAsync(page, ".account-menu-close");
+
+        await page.SetViewportSizeAsync(720, 300);
+        await page.WaitForFunctionAsync(
+            "() => document.querySelector('#account-menu-panel')" +
+            "?.getAttribute('aria-modal') === 'false'");
+        await page.WaitForFunctionAsync(
+            "() => { const active = document.activeElement; const panel = " +
+            "document.querySelector('#account-menu-panel'); return panel?.contains(active) " +
+            "&& getComputedStyle(active).display !== 'none' " +
+            "&& active.getClientRects().length > 0; }");
     }
 
     [Fact]
@@ -229,6 +239,17 @@ public sealed class AccountMenuTests(AspireTestHostFixture fixture)
         await menu.WaitForAsync();
         await page.Locator("#account-menu-trigger").FocusAsync();
 
+        await page.Keyboard.PressAsync("Escape");
+        await menu.WaitForAsync(new LocatorWaitForOptions
+        {
+            State = WaitForSelectorState.Detached,
+        });
+        (await drawer.CountAsync()).ShouldBe(1);
+
+        await page.Locator("#account-menu-trigger").ClickAsync();
+        await menu.WaitForAsync();
+        await page.Locator("#account-menu-trigger").FocusAsync();
+
         await page.SetViewportSizeAsync(390, 844);
         await page.WaitForFunctionAsync(
             "() => document.querySelector('#account-menu-panel')" +
@@ -250,6 +271,7 @@ public sealed class AccountMenuTests(AspireTestHostFixture fixture)
         {
             State = WaitForSelectorState.Detached,
         });
+        (await drawer.CountAsync()).ShouldBe(1);
         await page.WaitForFunctionAsync(
             "() => document.querySelector('.task-details-drawer')" +
             "?.getAttribute('aria-modal') === 'true'");

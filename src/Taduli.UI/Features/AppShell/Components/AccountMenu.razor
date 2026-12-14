@@ -29,7 +29,8 @@
                      aria-modal="false"
                      aria-labelledby="account-menu-heading"
                      tabindex="-1"
-                     @onkeydown="HandleKeyDownAsync">
+                     @onkeydown="HandleKeyDownAsync"
+                     @onkeydown:stopPropagation="true">
                 <header class="account-menu-header">
                     <h2 id="account-menu-heading">Account</h2>
                     <FluentButton Class="account-menu-close"

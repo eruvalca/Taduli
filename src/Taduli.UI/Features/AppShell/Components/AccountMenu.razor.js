@@ -90,23 +90,27 @@ export function sync(root, isOpen, restoreFocus) {
         document.documentElement.classList.toggle("account-menu-open", isModal);
         notifyModalStateChange();
 
-        if (isModal && !wasModal) {
-            requestAnimationFrame(() => {
-                if (!panel.isConnected || panel.contains(document.activeElement)) {
-                    return;
-                }
+        requestAnimationFrame(() => {
+            if (!panel.isConnected) {
+                return;
+            }
 
+            const activeElement = document.activeElement;
+            if ((isModal && !panel.contains(activeElement))
+                || (wasModal && !isModal)
+                || (panel.contains(activeElement) && !isVisible(activeElement))) {
                 const target = getFocusables(panel)[0];
                 if (target) {
                     focusElement(target);
                 }
-            });
-        }
+            }
+        });
     };
     const onKeyDown = event => {
         if (event.key === "Escape"
             && !event.composedPath().includes(panel)) {
             event.preventDefault();
+            event.stopPropagation();
             backdrop.click();
             return;
         }
