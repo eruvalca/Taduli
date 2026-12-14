@@ -40,7 +40,16 @@ public sealed partial class Home(
 
     private int CompletedCount => _tasks.Count(static task => task.IsCompleted);
 
+    private bool IsFirstRun { get; set; }
+
     private bool UsesPlanningLayout { get; set; }
+
+    private bool ShowsFirstRunPrompt => IsFirstRun && _tasks.Count is 0;
+
+    private string PlanningGridClass =>
+        IsFirstRun
+            ? "my-day-planning-grid is-first-run"
+            : "my-day-planning-grid";
 
     private string PlanDescription =>
         _tasks.Count is 0
@@ -96,13 +105,14 @@ public sealed partial class Home(
 
         var scenario = State?.Trim().ToUpperInvariant();
         _failNextSave = string.Equals(scenario, "SAVE-ERROR", StringComparison.Ordinal);
+        IsFirstRun = string.Equals(scenario, "EMPTY", StringComparison.Ordinal);
         UsesPlanningLayout = scenario is not null and not "POPULATED";
 
         if (UsesPlanningLayout)
         {
             SeedSuggestions(
                 !string.Equals(scenario, "NO-SUGGESTIONS", StringComparison.Ordinal)
-                && !string.Equals(scenario, "EMPTY", StringComparison.Ordinal));
+                && !IsFirstRun);
             if (string.Equals(scenario, "SUGGESTION-ADDED", StringComparison.Ordinal))
             {
                 AddSuggestionFromSeed(0);

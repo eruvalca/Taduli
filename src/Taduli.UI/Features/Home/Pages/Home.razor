@@ -10,20 +10,11 @@
 
     @if (UsesPlanningLayout)
     {
-        <div class="my-day-planning-grid">
-            <FluentCard Class="today-plan-card" Appearance="CardAppearance.Outline" Padding="0">
-                <div class="planning-card-content">
-                    <div class="planning-heading">
-                        <h2 tabindex="-1"
-                            data-task-details-focus-fallback
-                            @ref="_taskHeadingElement">Today's plan</h2>
-                        <span>@PlanDescription</span>
-                    </div>
-                    <TaskList Items="@OpenTasks"
-                              OnToggleCompleted="ToggleTaskCompletionAsync"
-                              OnToggleImportant="ToggleTaskImportanceAsync"
-                              OnOpen="OpenTask"
-                              EmptyText="@string.Empty" />
+        <div class="@PlanningGridClass">
+            @if (ShowsFirstRunPrompt)
+            {
+                <section class="first-run-tasks" aria-labelledby="first-run-task-title">
+                    <FirstRunTaskPrompt />
                     <InlineTaskEntry IsEditing="@_isAddingTask"
                                      IsSaving="@_isSavingTask"
                                      SaveError="@_taskSaveError"
@@ -33,29 +24,59 @@
                                      OnStart="StartAddTask"
                                      OnSave="AddTaskAsync"
                                      OnCancel="CancelAddTask" />
+                </section>
+            }
+            else
+            {
+                <FluentCard Class="today-plan-card" Appearance="CardAppearance.Outline" Padding="0">
+                    <div class="planning-card-content">
+                        <div class="planning-heading">
+                            <h2 tabindex="-1"
+                                data-task-details-focus-fallback
+                                @ref="_taskHeadingElement">Today's plan</h2>
+                            <span>@PlanDescription</span>
+                        </div>
+                        <TaskList Items="@OpenTasks"
+                                  OnToggleCompleted="ToggleTaskCompletionAsync"
+                                  OnToggleImportant="ToggleTaskImportanceAsync"
+                                  OnOpen="OpenTask"
+                                  EmptyText="@string.Empty" />
+                        <InlineTaskEntry IsEditing="@_isAddingTask"
+                                         IsSaving="@_isSavingTask"
+                                         SaveError="@_taskSaveError"
+                                         ShowSuccess="@_showTaskAddedFeedback"
+                                         DestinationListName="@DefaultListName"
+                                         AddsToMyDay="true"
+                                         OnStart="StartAddTask"
+                                         OnSave="AddTaskAsync"
+                                         OnCancel="CancelAddTask" />
 
-                    @if (CompletedCount > 0)
-                    {
-                        <CompletedTaskList Items="@CompletedTasks"
-                                           IsExpanded="@_showCompleted"
-                                           OnToggle="ToggleCompleted"
-                                           OnToggleCompleted="ToggleTaskCompletionAsync"
-                                           OnToggleImportant="ToggleTaskImportanceAsync"
-                                           OnOpen="OpenTask" />
-                    }
-                </div>
-                @if (_lastAddedSuggestionId is not null && !_taskUndoState.CanUndo)
-                {
-                    <div class="suggestion-feedback" role="status">
-                        <span>Added to My Day</span>
-                        <FluentButton Appearance="ButtonAppearance.Transparent" OnClick="UndoSuggestionAsync">
-                            Undo
-                        </FluentButton>
+                        @if (CompletedCount > 0)
+                        {
+                            <CompletedTaskList Items="@CompletedTasks"
+                                               IsExpanded="@_showCompleted"
+                                               OnToggle="ToggleCompleted"
+                                               OnToggleCompleted="ToggleTaskCompletionAsync"
+                                               OnToggleImportant="ToggleTaskImportanceAsync"
+                                               OnOpen="OpenTask" />
+                        }
                     </div>
-                }
-            </FluentCard>
+                    @if (_lastAddedSuggestionId is not null && !_taskUndoState.CanUndo)
+                    {
+                        <div class="suggestion-feedback" role="status">
+                            <span>Added to My Day</span>
+                            <FluentButton Appearance="ButtonAppearance.Transparent" OnClick="UndoSuggestionAsync">
+                                Undo
+                            </FluentButton>
+                        </div>
+                    }
+                </FluentCard>
+            }
 
-            <SuggestionList Items="@_suggestions" OnAdd="AddSuggestionAsync" />
+            @if (!IsFirstRun)
+            {
+                <SuggestionList Items="@_suggestions" OnAdd="AddSuggestionAsync" />
+            }
         </div>
     }
     else
