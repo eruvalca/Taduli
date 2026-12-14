@@ -31,6 +31,10 @@ public sealed class ListManagementTests(AspireTestHostFixture fixture)
 
         await page.SetViewportSizeAsync(1440, 900);
         await AssertListPickerMetadataAsync(page, ".desktop-list-picker");
+
+        await NavigateToListAsync(page, "/lists/work");
+        var selectedListEyebrow = page.Locator(".workspace-view-copy > span");
+        (await selectedListEyebrow.TextContentAsync()).ShouldBe("Your workspace");
     }
 
     [Fact]
@@ -454,6 +458,8 @@ public sealed class ListManagementTests(AspireTestHostFixture fixture)
     {
         var picker = page.Locator($"{pickerSelector} .list-picker");
         await picker.WaitForAsync();
+        var pickerVisible = await picker.IsVisibleAsync();
+        pickerVisible.ShouldBeTrue();
 
         (await picker.GetAttributeAsync("aria-label")).ShouldBe("My lists");
 
