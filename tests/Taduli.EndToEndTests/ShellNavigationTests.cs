@@ -98,6 +98,60 @@ public sealed class ShellNavigationTests(AspireTestHostFixture fixture)
     }
 
     [Fact]
+    public async Task AccountNavigationPreservesVisibleNameInAccessibleLabel()
+    {
+        var email = $"nav-{Guid.NewGuid():N}@example.test";
+        using var discoveryClient = fixture.CreateHttpClient();
+        var baseUri = discoveryClient.BaseAddress.ShouldNotBeNull();
+
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(
+            new BrowserTypeLaunchOptions { Headless = true });
+        await using var context = await browser.NewContextAsync(
+            new BrowserNewContextOptions
+            {
+                BaseURL = baseUri.AbsoluteUri,
+                IgnoreHTTPSErrors = true,
+                ViewportSize = new ViewportSize { Width = 1440, Height = 900 },
+            });
+        var page = await context.NewPageAsync();
+
+        var signInResponse = await context.APIRequest.PostAsync(
+            $"{AspireTestHostFixture.SignInPath}?email={Uri.EscapeDataString(email)}",
+            new APIRequestContextOptions
+            {
+                Headers = new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    [AspireTestHostFixture.SignInTokenHeaderName] = fixture.SignInToken,
+                },
+            });
+        signInResponse.Status.ShouldBe(204);
+
+        await page.GotoAsync("/");
+
+        var accessibleName = $"{email}: Account management";
+        var accountLink = page.Locator("#main-menu").GetByRole(
+            AriaRole.Link,
+            new LocatorGetByRoleOptions { Name = accessibleName, Exact = true });
+        var accountLinkVisible = await accountLink.IsVisibleAsync();
+        accountLinkVisible.ShouldBeTrue();
+        var accountText = await accountLink.InnerTextAsync();
+        accountText.ShouldBe(email);
+
+        await page.SetViewportSizeAsync(820, 960);
+
+        var tabletAccountLink = page.Locator("#main-menu").GetByRole(
+            AriaRole.Link,
+            new LocatorGetByRoleOptions { Name = accessibleName, Exact = true });
+        var tabletAccountTitle = await tabletAccountLink.GetAttributeAsync("title");
+        tabletAccountTitle.ShouldBe("Account management");
+        var tabletAccountLabelVisible = await tabletAccountLink
+            .Locator(".nav-label-text")
+            .IsVisibleAsync();
+        tabletAccountLabelVisible.ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task TabletNavigationUsesIconRail()
     {
         using var discoveryClient = fixture.CreateHttpClient();

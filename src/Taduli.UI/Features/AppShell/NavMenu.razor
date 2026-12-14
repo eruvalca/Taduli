@@ -73,7 +73,7 @@
                                Href="/Account/Manage"
                                IconRest="@(new Icons.Regular.Size20.Person())"
                                IconActive="@(new Icons.Filled.Size20.Person())"
-                               aria-label="Account management"
+                               aria-label="@($"{context.User.Identity?.Name ?? "Account"}: Account management")"
                                title="Account management">
                     <span class="nav-label-text">@context.User.Identity?.Name</span>
                 </FluentNavItem>
