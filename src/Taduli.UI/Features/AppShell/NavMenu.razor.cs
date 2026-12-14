@@ -10,12 +10,10 @@ public sealed partial class NavMenu(
     ListCatalog listCatalog) : IDisposable
 {
     private bool _showCreateDialog;
-    private string? _currentUrl;
 
     protected override void OnInitialized()
     {
         listCatalog.Changed += HandleListsChanged;
-        _currentUrl = navigationManager.ToBaseRelativePath(navigationManager.Uri);
     }
 
     private static Icon GetListIcon(string listName, bool active)

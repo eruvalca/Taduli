@@ -12,10 +12,12 @@ public interface IAccountProvisioningService
 {
     Task<AccountProvisioningResult> ProvisionAsync(
         string email,
+        string? displayName,
         ExternalLoginInfo? externalLogin,
         CancellationToken cancellationToken);
 
     Task<AccountProvisioningResult> EnsureProvisionedAsync(
         ApplicationUser user,
+        string? displayName,
         CancellationToken cancellationToken);
 }

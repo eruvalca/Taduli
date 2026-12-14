@@ -45,13 +45,104 @@
   --taduli-color-info-surface: #f9f4ff;
   --taduli-color-info-neutral-surface: #f5f2fa;
   --taduli-color-control-border: #8d8499;
+  --taduli-color-account-panel-surface: #fff;
+  --taduli-color-account-identity-surface: #f5f1fa;
+  --taduli-color-account-identity-stroke: #ece5f3;
+  --taduli-color-account-theme-surface: #f3eff8;
+  --taduli-color-account-theme-selected: #efe9fb;
+  --taduli-color-account-sign-out-surface: #fff;
+  --taduli-color-account-sign-out-stroke: #d1d1d1;
+  --taduli-color-account-avatar-surface: #e8ddf9;
+  --taduli-color-account-avatar-foreground: #51318e;
+  --taduli-color-account-backdrop: rgb(37 26 53 / 34%);
   --taduli-shadow-sheet: rgb(37 26 53 / 20%);
   --taduli-shadow-drawer: rgb(37 26 53 / 8%);
   --taduli-shadow-mobile-nav: rgb(37 26 53 / 6%);
 }
 
+:root[data-taduli-theme="dark"] {
+  color-scheme: dark;
+  --taduli-color-canvas: #17131f;
+  --taduli-color-surface: #221c2c;
+  --taduli-color-surface-action: #292133;
+  --taduli-color-surface-control: #30283b;
+  --taduli-color-surface-muted: #332a3d;
+  --taduli-color-surface-raised: #2c2438;
+  --taduli-color-surface-drawer-actions: #2c2438;
+  --taduli-color-surface-brand: #402e59;
+  --taduli-color-surface-brand-soft: #402e59;
+  --taduli-color-foreground: #f2edf9;
+  --taduli-color-foreground-secondary: #c6bbd2;
+  --taduli-color-foreground-tertiary: #c6bbd2;
+  --taduli-color-stroke: #41354e;
+  --taduli-color-stroke-header: #3c3249;
+  --taduli-color-stroke-brand: #5c4776;
+  --taduli-color-add-task-border: #5c4776;
+  --taduli-color-brand: #dac4ff;
+  --taduli-color-brand-mark-background: #7952bd;
+  --taduli-color-brand-strong: #dac4ff;
+  --taduli-color-brand-muted: #dac4ff;
+  --taduli-color-brand-deep: #dac4ff;
+  --taduli-color-brand-background: #7952bd;
+  --taduli-color-brand-background-hover: #8664c1;
+  --taduli-color-brand-background-pressed: #6746a5;
+  --taduli-color-progress: #bd9af6;
+  --taduli-color-progress-background: #463853;
+  --taduli-color-hero-icon-surface: rgb(41 33 51 / 72%);
+  --taduli-list-overview-background: linear-gradient(128deg, #221c2c 0%, #332a3d 100%);
+  --taduli-workspace-view-background: #292133;
+  --taduli-color-danger-foreground: var(--colorPaletteRedForeground1);
+  --taduli-color-danger-foreground-strong: var(--colorPaletteRedForeground1);
+  --taduli-color-danger-foreground-muted: var(--colorPaletteRedForeground2);
+  --taduli-color-danger-stroke: var(--colorPaletteRedBorder2);
+  --taduli-color-danger-border: var(--colorPaletteRedBorder1);
+  --taduli-color-danger-surface: var(--colorPaletteRedBackground1);
+  --taduli-color-danger-surface-strong: var(--colorPaletteRedBackground2);
+  --taduli-color-danger-background: var(--colorPaletteRedBackground3);
+  --taduli-color-info-foreground: var(--colorPaletteMagentaForeground2);
+  --taduli-color-info-foreground-strong: var(--colorPaletteMagentaForeground2);
+  --taduli-color-info-border: var(--colorPaletteMagentaForeground2);
+  --taduli-color-info-surface: var(--colorPaletteMagentaBackground2);
+  --taduli-color-info-neutral-surface: #292133;
+  --taduli-color-control-border: #adadad;
+  --taduli-color-account-panel-surface: #2c2438;
+  --taduli-color-account-identity-surface: #352b43;
+  --taduli-color-account-identity-stroke: #493a59;
+  --taduli-color-account-theme-surface: #30283b;
+  --taduli-color-account-theme-selected: #402e59;
+  --taduli-color-account-sign-out-surface: #292929;
+  --taduli-color-account-sign-out-stroke: #666;
+  --taduli-color-account-avatar-surface: #4e366a;
+  --taduli-color-account-avatar-foreground: #dac4ff;
+  --taduli-color-account-backdrop: rgb(8 6 13 / 34%);
+  --taduli-shadow-sheet: var(--colorNeutralShadowAmbient);
+  --taduli-shadow-drawer: var(--colorNeutralShadowKey);
+  --taduli-shadow-mobile-nav: var(--colorNeutralShadowAmbient);
+}
+
+html[data-taduli-theme="dark"] body {
+  color: var(--taduli-color-foreground);
+  --colorNeutralBackground1Selected: #402e59;
+  --colorSubtleBackgroundSelected: #402e59;
+  --colorBrandBackground: var(--taduli-color-brand-background);
+  --colorBrandBackgroundHover: var(--taduli-color-brand-background-hover);
+  --colorBrandBackgroundPressed: var(--taduli-color-brand-background-pressed);
+  --colorBrandBackground2: #402e59;
+  --colorBrandForeground1: #dac4ff;
+  --colorBrandForeground2: #bd9af6;
+  --colorBrandStroke1: #bd9af6;
+  --colorCompoundBrandBackground: var(--taduli-color-brand-background);
+  --colorCompoundBrandBackgroundHover: var(--taduli-color-brand-background-hover);
+  --colorCompoundBrandBackgroundPressed: var(--taduli-color-brand-background-pressed);
+  --colorCompoundBrandForeground1Hover: #dac4ff;
+  --colorCompoundBrandForeground1Pressed: #bd9af6;
+  --colorCompoundBrandStroke: #7952bd;
+  --colorCompoundBrandStrokeHover: #8664c1;
+  --colorCompoundBrandStrokePressed: #6746a5;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-taduli-theme]) {
     color-scheme: dark;
     --taduli-color-canvas: #17131f;
     --taduli-color-surface: #221c2c;
@@ -96,12 +187,22 @@
     --taduli-color-info-surface: var(--colorPaletteMagentaBackground2);
     --taduli-color-info-neutral-surface: #292133;
     --taduli-color-control-border: #adadad;
+    --taduli-color-account-panel-surface: #2c2438;
+    --taduli-color-account-identity-surface: #352b43;
+    --taduli-color-account-identity-stroke: #493a59;
+    --taduli-color-account-theme-surface: #30283b;
+    --taduli-color-account-theme-selected: #402e59;
+    --taduli-color-account-sign-out-surface: #292929;
+    --taduli-color-account-sign-out-stroke: #666;
+    --taduli-color-account-avatar-surface: #4e366a;
+    --taduli-color-account-avatar-foreground: #dac4ff;
+    --taduli-color-account-backdrop: rgb(8 6 13 / 34%);
     --taduli-shadow-sheet: var(--colorNeutralShadowAmbient);
     --taduli-shadow-drawer: var(--colorNeutralShadowKey);
     --taduli-shadow-mobile-nav: var(--colorNeutralShadowAmbient);
   }
 
-  html body {
+  html:not([data-taduli-theme]) body {
     color: var(--taduli-color-foreground);
     --colorNeutralBackground1Selected: #402e59;
     --colorSubtleBackgroundSelected: #402e59;
@@ -126,6 +227,16 @@
 html body {
   margin: 0;
   background-color: var(--taduli-color-canvas);
+}
+
+html.account-menu-open,
+html.account-menu-open body {
+  overflow: hidden;
+}
+
+.fluent-layout-item.account-menu-layout-active {
+  z-index: 400 !important;
+  overflow: visible !important;
 }
 
 .app-navigation {
@@ -252,15 +363,6 @@ html body {
   height: 1px;
   margin: 1.125rem 0 0;
   background: var(--taduli-color-stroke-header);
-}
-
-.logout-form {
-  width: 100%;
-}
-
-.logout-button {
-  width: 100%;
-  justify-content: flex-start;
 }
 
 .new-list-nav-button {
@@ -1226,23 +1328,20 @@ html body {
     padding-inline: 0.5rem;
   }
 
-  #main-menu .new-list-nav-button,
-  #main-menu .logout-button {
+  #main-menu .new-list-nav-button {
     width: 2.5rem;
     min-width: 2.5rem;
     max-width: 2.5rem;
   }
 
-  #main-menu .new-list-nav-button::part(control),
-  #main-menu .logout-button::part(control) {
+  #main-menu .new-list-nav-button::part(control) {
     width: 100%;
     min-width: 0;
     justify-content: center;
     padding-inline: 0.5rem;
   }
 
-  #main-menu .nav-label-text,
-  #main-menu .logout-label {
+  #main-menu .nav-label-text {
     display: none;
   }
 

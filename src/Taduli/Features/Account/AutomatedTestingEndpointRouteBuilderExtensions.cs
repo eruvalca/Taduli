@@ -45,6 +45,7 @@ internal static class AutomatedTestingEndpointRouteBuilderExtensions
             async Task<IResult> (
                 HttpContext httpContext,
                 [FromQuery] string? email,
+                [FromQuery] string? displayName,
                 CancellationToken cancellationToken) =>
             {
                 var statusCodePagesFeature =
@@ -69,6 +70,7 @@ internal static class AutomatedTestingEndpointRouteBuilderExtensions
                     .GetRequiredService<IAccountProvisioningService>();
                 var provisioningResult = await provisioningService.ProvisionAsync(
                     email,
+                    displayName,
                     externalLogin: null,
                     cancellationToken);
 

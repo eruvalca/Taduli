@@ -1,7 +1,10 @@
 using System.Net;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Taduli.Data;
 using Taduli.Data.Entities;
+using Taduli.Features.Account;
 using Taduli.Testing;
 
 namespace Taduli.IntegrationTests;
@@ -36,6 +39,7 @@ public sealed class AutomatedAuthenticationTests(AspireTestHostFixture fixture)
 
         user.Email.ShouldBe(email);
         user.UserName.ShouldBe(email);
+        user.DisplayName.ShouldBe(email);
         user.EmailConfirmed.ShouldBeTrue();
         workspace.TimeZoneId.ShouldBe("UTC");
         workspace.OwnerUserId.ShouldBe(user.Id);
@@ -152,6 +156,66 @@ public sealed class AutomatedAuthenticationTests(AspireTestHostFixture fixture)
     }
 
     [Fact]
+    public async Task ConcurrentReturningUserProvisioningReloadsLockedUserState()
+    {
+        var email = CreateEmail();
+        var connectionString = await fixture.GetConnectionStringAsync(
+            TestContext.Current.CancellationToken);
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddDbContext<ApplicationDbContext>(
+            options => options.UseSqlServer(connectionString));
+        services.AddIdentityCore<ApplicationUser>()
+            .AddEntityFrameworkStores<ApplicationDbContext>();
+        services.AddScoped<IAccountProvisioningService, AccountProvisioningService>();
+        services.AddSingleton(TimeProvider.System);
+        await using var serviceProvider = services.BuildServiceProvider();
+
+        await using var provisioningScope = serviceProvider.CreateAsyncScope();
+        var provisioner = provisioningScope.ServiceProvider
+            .GetRequiredService<IAccountProvisioningService>();
+        var initialResult = await provisioner.ProvisionAsync(
+            email,
+            "Original Name",
+            externalLogin: null,
+            TestContext.Current.CancellationToken);
+        ThrowIfProvisioningFailed(initialResult);
+
+        await using var firstScope = serviceProvider.CreateAsyncScope();
+        await using var secondScope = serviceProvider.CreateAsyncScope();
+        var firstUser = await firstScope.ServiceProvider
+            .GetRequiredService<UserManager<ApplicationUser>>()
+            .FindByEmailAsync(email);
+        var secondUser = await secondScope.ServiceProvider
+            .GetRequiredService<UserManager<ApplicationUser>>()
+            .FindByEmailAsync(email);
+        firstUser.ShouldNotBeNull();
+        secondUser.ShouldNotBeNull();
+
+        var results = await Task.WhenAll(
+            firstScope.ServiceProvider
+                .GetRequiredService<IAccountProvisioningService>()
+                .EnsureProvisionedAsync(
+                    firstUser,
+                    "Updated Name",
+                    TestContext.Current.CancellationToken),
+            secondScope.ServiceProvider
+                .GetRequiredService<IAccountProvisioningService>()
+                .EnsureProvisionedAsync(
+                    secondUser,
+                    "Updated Name",
+                    TestContext.Current.CancellationToken));
+
+        ThrowIfProvisioningFailed(results[0]);
+        ThrowIfProvisioningFailed(results[1]);
+        await using var dbContext = await CreateDbContextAsync();
+        var updatedUser = await dbContext.Users.SingleAsync(
+            candidate => candidate.Email == email,
+            TestContext.Current.CancellationToken);
+        updatedUser.DisplayName.ShouldBe("Updated Name");
+    }
+
+    [Fact]
     public async Task SignInEndpointRejectsMissingToken()
     {
         var email = CreateEmail();
@@ -263,6 +327,21 @@ public sealed class AutomatedAuthenticationTests(AspireTestHostFixture fixture)
 
     private static string CreateEmail() =>
         $"automated-{Guid.NewGuid():N}@example.test";
+
+    private static void ThrowIfProvisioningFailed(
+        AccountProvisioningResult result)
+    {
+        switch (result)
+        {
+            case AccountProvisioningSucceeded:
+                return;
+            case AccountProvisioningFailed failed:
+                throw new InvalidOperationException(failed.ErrorMessage);
+            case null:
+                throw new InvalidOperationException(
+                    "Account provisioning returned an empty union.");
+        }
+    }
 
     private static string CreateSignInUri(string email) =>
         $"{AspireTestHostFixture.SignInPath}?email={Uri.EscapeDataString(email)}";

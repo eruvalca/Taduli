@@ -15,13 +15,17 @@ internal sealed class AccountProvisioningService(
     TimeProvider timeProvider)
     : IAccountProvisioningService
 {
+    private const int MaxDisplayNameLength = 200;
+
     public Task<AccountProvisioningResult> ProvisionAsync(
         string email,
+        string? displayName,
         ExternalLoginInfo? externalLogin,
         CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(email);
         email = email.Trim();
+        var normalizedDisplayName = NormalizeDisplayName(displayName);
 
         var executionStrategy = dbContext.Database.CreateExecutionStrategy();
         return executionStrategy.ExecuteAsync<AccountProvisioningResult>(
@@ -61,6 +65,9 @@ internal sealed class AccountProvisioningService(
                         UserName = email,
                         Email = email,
                         EmailConfirmed = true,
+                        DisplayName = normalizedDisplayName
+                            ?? NormalizeDisplayName(email)
+                            ?? "Account",
                     };
 
                     var createResult = await userManager.CreateAsync(user);
@@ -68,6 +75,20 @@ internal sealed class AccountProvisioningService(
                     {
                         return new AccountProvisioningFailed(
                             $"Error creating the account: {JoinErrors(createResult)}");
+                    }
+                }
+                else if (normalizedDisplayName is not null
+                    && !string.Equals(
+                        user.DisplayName,
+                        normalizedDisplayName,
+                        StringComparison.Ordinal))
+                {
+                    var updateFailure = await UpdateDisplayNameAsync(
+                        user,
+                        normalizedDisplayName);
+                    if (updateFailure is not null)
+                    {
+                        return updateFailure;
                     }
                 }
 
@@ -120,9 +141,11 @@ internal sealed class AccountProvisioningService(
 
     public Task<AccountProvisioningResult> EnsureProvisionedAsync(
         ApplicationUser user,
+        string? displayName,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
+        var normalizedDisplayName = NormalizeDisplayName(displayName);
 
         var executionStrategy = dbContext.Database.CreateExecutionStrategy();
         return executionStrategy.ExecuteAsync<AccountProvisioningResult>(
@@ -135,6 +158,22 @@ internal sealed class AccountProvisioningService(
                         ?? throw new InvalidOperationException(
                             "The account being provisioned has no email address."),
                     executionCancellationToken);
+                await dbContext.Entry(user).ReloadAsync(executionCancellationToken);
+                if (normalizedDisplayName is not null
+                    && !string.Equals(
+                        user.DisplayName,
+                        normalizedDisplayName,
+                        StringComparison.Ordinal))
+                {
+                    var updateFailure = await UpdateDisplayNameAsync(
+                        user,
+                        normalizedDisplayName);
+                    if (updateFailure is not null)
+                    {
+                        return updateFailure;
+                    }
+                }
+
                 await EnsurePersonalAccountGraphAsync(user, executionCancellationToken);
                 await transaction.CommitAsync(executionCancellationToken);
 
@@ -147,6 +186,31 @@ internal sealed class AccountProvisioningService(
         string.Join(
             ", ",
             result.Errors.Select(static error => error.Description));
+
+    private async Task<AccountProvisioningFailed?> UpdateDisplayNameAsync(
+        ApplicationUser user,
+        string displayName)
+    {
+        user.DisplayName = displayName;
+        var updateResult = await userManager.UpdateAsync(user);
+        return updateResult.Succeeded
+            ? null
+            : new AccountProvisioningFailed(
+                $"Error updating the account: {JoinErrors(updateResult)}");
+    }
+
+    private static string? NormalizeDisplayName(string? displayName)
+    {
+        if (string.IsNullOrWhiteSpace(displayName))
+        {
+            return null;
+        }
+
+        var trimmedDisplayName = displayName.Trim();
+        return trimmedDisplayName.Length <= MaxDisplayNameLength
+            ? trimmedDisplayName
+            : trimmedDisplayName[..MaxDisplayNameLength];
+    }
 
     private async Task EnsurePersonalAccountGraphAsync(
         ApplicationUser user,

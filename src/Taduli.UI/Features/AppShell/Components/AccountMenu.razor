@@ -1,0 +1,99 @@
+@rendermode InteractiveAuto
+
+<div @ref="_rootElement" class="account-menu-control">
+    <FluentButton Id="account-menu-trigger"
+                  Class="account-menu-trigger"
+                  Appearance="ButtonAppearance.Transparent"
+                  OnClick="ToggleMenu"
+                  Tooltip="Account menu"
+                  aria-label="Account menu"
+                  aria-haspopup="dialog"
+                  aria-controls="account-menu-panel"
+                  aria-expanded="@(_isOpen ? "true" : "false")">
+        <FluentAvatar Name="@UserName"
+                      Size="AvatarSize.Size32"
+                      Shape="AvatarShape.Circle" />
+    </FluentButton>
+
+    @if (_isOpen)
+    {
+        <div class="account-menu-layer">
+            <button type="button"
+                    class="account-menu-backdrop"
+                    aria-label="Close account menu"
+                    tabindex="-1"
+                    @onclick="CloseMenu"></button>
+            <section id="account-menu-panel"
+                     class="account-menu-panel"
+                     role="dialog"
+                     aria-modal="false"
+                     aria-labelledby="account-menu-heading"
+                     tabindex="-1"
+                     @onkeydown="HandleKeyDownAsync"
+                     @onkeydown:stopPropagation="true">
+                <header class="account-menu-header">
+                    <h2 id="account-menu-heading">Account</h2>
+                    <FluentButton Class="account-menu-close"
+                                  Appearance="ButtonAppearance.Transparent"
+                                  Type="ButtonType.Button"
+                                  OnClick="CloseMenu">
+                        Close
+                    </FluentButton>
+                </header>
+
+                <a href="/Account/Manage"
+                   class="account-identity-card"
+                   aria-label="@($"Manage account for {UserName}")"
+                   @onclick="CloseMenuForNavigation">
+                    <FluentAvatar Name="@UserName"
+                                  Size="AvatarSize.Size32"
+                                  Shape="AvatarShape.Circle" />
+                    <div class="account-identity-copy">
+                        <strong>@UserName</strong>
+                        <span class="account-email">@UserEmail</span>
+                        <span class="account-type">Personal Microsoft account</span>
+                    </div>
+                </a>
+
+                <section class="account-theme-section" aria-labelledby="account-theme-heading">
+                    <h3 id="account-theme-heading">Theme</h3>
+                    <div class="account-theme-options"
+                         role="group"
+                         aria-label="Theme">
+                        <FluentButton Class="@GetThemeButtonClass(AccountThemePreference.System)"
+                                      Appearance="ButtonAppearance.Transparent"
+                                      Type="ButtonType.Button"
+                                      aria-pressed="@(IsThemeSelected(AccountThemePreference.System) ? "true" : "false")"
+                                      OnClick="@(() => SelectThemeAsync(AccountThemePreference.System))">
+                            System
+                        </FluentButton>
+                        <FluentButton Class="@GetThemeButtonClass(AccountThemePreference.Dark)"
+                                      Appearance="ButtonAppearance.Transparent"
+                                      Type="ButtonType.Button"
+                                      aria-pressed="@(IsThemeSelected(AccountThemePreference.Dark) ? "true" : "false")"
+                                      OnClick="@(() => SelectThemeAsync(AccountThemePreference.Dark))">
+                            Dark
+                        </FluentButton>
+                        <FluentButton Class="@GetThemeButtonClass(AccountThemePreference.Light)"
+                                      Appearance="ButtonAppearance.Transparent"
+                                      Type="ButtonType.Button"
+                                      aria-pressed="@(IsThemeSelected(AccountThemePreference.Light) ? "true" : "false")"
+                                      OnClick="@(() => SelectThemeAsync(AccountThemePreference.Light))">
+                            Light
+                        </FluentButton>
+                    </div>
+                </section>
+
+                <form action="Account/Logout" method="post" class="account-sign-out-form">
+                    <AntiforgeryToken />
+                    <input type="hidden" name="ReturnUrl" value="@CurrentReturnUrl" />
+                    <FluentButton Class="account-sign-out"
+                                  Appearance="ButtonAppearance.Outline"
+                                  Type="ButtonType.Submit">
+                        Sign out
+                    </FluentButton>
+                </form>
+            </section>
+        </div>
+    }
+</div>
