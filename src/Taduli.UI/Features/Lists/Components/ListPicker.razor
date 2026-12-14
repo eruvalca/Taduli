@@ -5,13 +5,14 @@
             <FluentAnchorButton @key="item.Id"
                                 Href="@item.Href"
                                 Appearance="ButtonAppearance.Outline"
-                                Class="list-picker-item">
+                                Class="list-picker-item"
+                                aria-label="@ListAccessibleName(item)">
                 <span class="list-picker-item-icon" aria-hidden="true">
                     <FluentIcon Value="@(new Icons.Regular.Size20.TaskListLtr())" />
                 </span>
                 <span class="list-picker-item-copy">
                     <strong>@item.Name</strong>
-                    <span>@TaskCountLabel(item.OpenTaskCount)</span>
+                    <span>@ListMetadataLabel(item)</span>
                 </span>
                 <FluentIcon Value="@(new Icons.Regular.Size16.ChevronRight())" />
             </FluentAnchorButton>
