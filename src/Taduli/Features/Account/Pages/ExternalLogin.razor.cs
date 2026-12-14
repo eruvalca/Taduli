@@ -83,7 +83,10 @@ public sealed partial class ExternalLogin(
                     RedirectWithError(failed.ErrorMessage);
                     return;
                 case AccountProvisioningSucceeded succeeded:
-                    await signInManager.RefreshSignInAsync(succeeded.User);
+                    await signInManager.SignInAsync(
+                        succeeded.User,
+                        isPersistent: false,
+                        info.LoginProvider);
                     LogExternalLogin(logger, info.Principal.Identity?.Name, info.LoginProvider);
                     redirectManager.RedirectTo(ReturnUrl);
                     return;

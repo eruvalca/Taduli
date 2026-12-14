@@ -177,7 +177,10 @@ public sealed class ShellNavigationTests(AspireTestHostFixture fixture)
             await sidebar.WaitForAsync();
             await page.WaitForFunctionAsync(
                 "() => { const sidebar = document.querySelector('#main-menu'); " +
-                "return sidebar && sidebar.getBoundingClientRect().width > 0; }");
+                "return !document.querySelector('blazor-ssr') && sidebar && " +
+                "sidebar.getBoundingClientRect().width > 0 && " +
+                "[...sidebar.querySelectorAll('*')].some(element => " +
+                "element.getAttributeNames().some(name => name.startsWith('_bl_'))); }");
             var sidebarBox = await sidebar.BoundingBoxAsync();
             sidebarBox.ShouldNotBeNull();
             sidebarBox.Width.ShouldBeInRange(59.5f, 60.5f);

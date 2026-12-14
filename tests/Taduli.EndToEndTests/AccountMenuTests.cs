@@ -104,6 +104,30 @@ public sealed class AccountMenuTests(AspireTestHostFixture fixture)
                 .Filter(new LocatorFilterOptions { HasText = "Dark" })
                 .GetAttributeAsync("aria-pressed"))
             .ShouldBe("true");
+
+        await page.Keyboard.PressAsync("Escape");
+        var importantNavigation = page.WaitForURLAsync("**/important");
+        await page.GetByRole(
+                AriaRole.Link,
+                new PageGetByRoleOptions { Name = "Important", Exact = true })
+            .First
+            .ClickAsync();
+        await importantNavigation;
+        await page.WaitForFunctionAsync(
+            "() => document.documentElement.dataset.taduliTheme === 'dark'");
+        (await ReadBodyBackgroundAsync(page)).ShouldBe("rgb(23, 19, 31)");
+
+        await page.SetViewportSizeAsync(720, 300);
+        await trigger.ClickAsync();
+        await menu.WaitForAsync();
+        var panelScrolls = await menu.EvaluateAsync<bool>(
+            "element => element.scrollHeight > element.clientHeight");
+        panelScrolls.ShouldBeTrue();
+        var shortViewportSignOut = menu.Locator(".account-sign-out");
+        await shortViewportSignOut.ScrollIntoViewIfNeededAsync();
+        var signOutBox = await shortViewportSignOut.BoundingBoxAsync();
+        signOutBox.ShouldNotBeNull();
+        (signOutBox.Y + signOutBox.Height).ShouldBeLessThanOrEqualTo(300);
     }
 
     [Fact]

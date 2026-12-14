@@ -49,6 +49,7 @@
 
     window.TaduliTheme = {
         getPreference: () => preference,
+        reapply: () => applyPreference(preference),
         setPreference
     };
 })();
