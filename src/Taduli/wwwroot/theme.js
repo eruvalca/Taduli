@@ -24,6 +24,8 @@
 
         document.documentElement.dataset.taduliTheme = resolvedTheme;
         document.documentElement.dataset.taduliThemePreference = nextPreference;
+        document.body.dataset.theme = nextPreference;
+        globalThis.Blazor?.theme?.setThemeMode?.(nextPreference);
     }
 
     function setPreference(nextPreference) {

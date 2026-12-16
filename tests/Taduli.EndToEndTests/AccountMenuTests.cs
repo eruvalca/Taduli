@@ -7,6 +7,64 @@ namespace Taduli.EndToEndTests;
 public sealed class AccountMenuTests(AspireTestHostFixture fixture)
 {
     [Fact]
+    public async Task ExplicitDarkThemeMatchesSystemDarkShellSurfaces()
+    {
+        await using var systemDarkBrowser = await OpenBrowserAsync(
+            new ViewportSize { Width = 1440, Height = 900 },
+            ColorScheme.Dark);
+        await using var explicitDarkBrowser = await OpenBrowserAsync(
+            new ViewportSize { Width = 1440, Height = 900 },
+            ColorScheme.Light);
+        var systemDarkPage = await systemDarkBrowser.Context.NewPageAsync();
+        var explicitDarkPage = await explicitDarkBrowser.Context.NewPageAsync();
+
+        await SignInAsync(
+            systemDarkBrowser.Context,
+            $"system-theme-{Guid.NewGuid():N}@example.test",
+            "System Dark");
+        await SignInAsync(
+            explicitDarkBrowser.Context,
+            $"explicit-theme-{Guid.NewGuid():N}@example.test",
+            "Explicit Dark");
+        await NavigateToMyDayAsync(systemDarkPage);
+        await NavigateToMyDayAsync(explicitDarkPage);
+
+        await explicitDarkPage.Locator("#account-menu-trigger").ClickAsync();
+        var menu = explicitDarkPage.Locator("#account-menu-panel");
+        await menu.WaitForAsync();
+        await menu.Locator(".account-theme-choice")
+            .Filter(new LocatorFilterOptions { HasText = "Dark" })
+            .ClickAsync();
+        await explicitDarkPage.WaitForFunctionAsync(
+            "() => document.documentElement.dataset.taduliTheme === 'dark'");
+        await explicitDarkPage.Keyboard.PressAsync("Escape");
+        await menu.WaitForAsync(new LocatorWaitForOptions
+        {
+            State = WaitForSelectorState.Detached,
+        });
+        await explicitDarkPage.EvaluateAsync(
+            "() => Promise.all(document.getAnimations().map(animation => " +
+            "animation.finished.catch(() => undefined)))");
+
+        foreach (var viewport in new[]
+                 {
+                     new ViewportSize { Width = 1440, Height = 900 },
+                     new ViewportSize { Width = 820, Height = 960 },
+                 })
+        {
+            await systemDarkPage.SetViewportSizeAsync(viewport.Width, viewport.Height);
+            await explicitDarkPage.SetViewportSizeAsync(viewport.Width, viewport.Height);
+
+            var expected = await ReadShellSurfaceStylesAsync(systemDarkPage);
+            var actual = await ReadShellSurfaceStylesAsync(explicitDarkPage);
+            foreach (var style in expected)
+            {
+                actual[style.Key].ShouldBe(style.Value, $"Shell style '{style.Key}'");
+            }
+        }
+    }
+
+    [Fact]
     public async Task DesktopAccountMenuShowsIdentityAndPersistsThemeSelection()
     {
         var email = $"account-menu-{Guid.NewGuid():N}@example.test";
@@ -435,6 +493,33 @@ public sealed class AccountMenuTests(AspireTestHostFixture fixture)
     private static Task<string> ReadBodyBackgroundAsync(IPage page) =>
         page.EvaluateAsync<string>(
             "() => getComputedStyle(document.body).backgroundColor");
+
+    private static Task<Dictionary<string, string>> ReadShellSurfaceStylesAsync(
+        IPage page) =>
+        page.EvaluateAsync<Dictionary<string, string>>(
+            "() => { const controlStyle = selector => { " +
+            "const host = document.querySelector(selector); " +
+            "const control = host.shadowRoot?.querySelector('a, button, input') ?? host; " +
+            "return getComputedStyle(control); }; " +
+            "const style = (selector, property) => " +
+            "controlStyle(selector)[property]; " +
+            "return { " +
+            "fluentBackground: getComputedStyle(document.documentElement)" +
+            ".getPropertyValue('--colorNeutralBackground1').trim(), " +
+            "activeNavigationBackground: style(" +
+            "'#main-menu .shell-nav-item[href=\"/\"]', 'backgroundColor'), " +
+            "inactiveNavigationBackground: style(" +
+            "'#main-menu .shell-nav-item[href=\"/important\"]', 'backgroundColor'), " +
+            "newListBackground: style('.new-list-nav-button', 'backgroundColor'), " +
+            "newListForeground: style('.new-list-nav-button', 'color'), " +
+            "searchBackground: style('.desktop-workspace-search', 'backgroundColor'), " +
+            "searchForeground: style('.desktop-workspace-search', 'color'), " +
+            "sortBackground: style('[aria-label=\"Sort tasks\"]', 'backgroundColor'), " +
+            "sortForeground: style('[aria-label=\"Sort tasks\"]', 'color'), " +
+            "accountNavigationBackground: style(" +
+            "'#main-menu .account-section .shell-nav-item', 'backgroundColor'), " +
+            "accountTriggerBackground: style('#account-menu-trigger', 'backgroundColor'), " +
+            "accountTriggerForeground: style('#account-menu-trigger', 'color') }; }");
 
     private sealed class OwnedBrowser(
         IPlaywright playwright,
