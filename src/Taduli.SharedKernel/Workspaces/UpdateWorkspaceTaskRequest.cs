@@ -6,4 +6,7 @@ public sealed record class UpdateWorkspaceTaskRequest(
     string Notes,
     bool IsCompleted,
     bool IsImportant,
-    IReadOnlyList<UpdateWorkspaceTaskStep> Steps);
+    IReadOnlyList<UpdateWorkspaceTaskStep> Steps,
+    DateOnly? DueOn,
+    TimeOnly? DueTime,
+    string? DueTimeZoneId);

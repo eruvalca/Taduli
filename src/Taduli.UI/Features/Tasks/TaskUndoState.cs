@@ -6,6 +6,11 @@ public sealed class TaskUndoState
 
     public bool CanUndo => _pendingOperation is not null;
 
+    public TaskListItem? PendingDeletedTask =>
+        _pendingOperation?.Kind is UndoOperationKind.Delete
+            ? _pendingOperation.Task
+            : null;
+
     public string FeedbackTitle =>
         _pendingOperation?.Kind switch
         {

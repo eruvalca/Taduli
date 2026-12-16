@@ -98,9 +98,6 @@ public sealed partial class Home(
     protected override async Task OnInitializedAsync()
     {
         listCatalog.Changed += HandleListsChanged;
-        await listCatalog.InitializeAsync(
-            workspaceDataService,
-            CancellationToken.None);
 
         if (!componentState.TryTakeFromJson<string>(
                 DateLabelPersistenceKey,
@@ -147,9 +144,16 @@ public sealed partial class Home(
                     await AddSuggestionAtAsync(0);
                 }
             }
+            else
+            {
+                _tasks.AddRange(listCatalog.GetMyDayTasks());
+            }
         }
         else
         {
+            await listCatalog.InitializeAsync(
+                workspaceDataService,
+                CancellationToken.None);
             _tasks.AddRange(listCatalog.GetMyDayTasks());
             UsesPlanningLayout = listCatalog.IsWorkspaceBacked;
             IsFirstRun = UsesPlanningLayout && listCatalog.GetTasks().Count is 0;
@@ -301,48 +305,54 @@ public sealed partial class Home(
 
         _isSavingTask = true;
         _taskSaveError = null;
-
-        await Task.Delay(
-            TimeSpan.FromMilliseconds(450),
-            TimeProvider.System,
-            CancellationToken.None);
-
-        if (_failNextSave)
+        try
         {
-            _failNextSave = false;
-            _taskSaveError = "The task could not be saved.";
-            _isSavingTask = false;
-            return;
-        }
+            await Task.Delay(
+                TimeSpan.FromMilliseconds(450),
+                TimeProvider.System,
+                CancellationToken.None);
 
-        var defaultList = listCatalog.GetDefaultList();
-        if (defaultList is null)
-        {
-            _taskSaveError = "No list is available for this task.";
-            _isSavingTask = false;
-            return;
-        }
+            if (_failNextSave)
+            {
+                _failNextSave = false;
+                _taskSaveError = "The task could not be saved.";
+                return;
+            }
 
-        var task = await listCatalog.CreateTaskAsync(
-            defaultList.Id,
-            title.Trim(),
-            addToMyDay: true,
-            CancellationToken.None);
-        if (task is null)
+            var defaultList = listCatalog.GetDefaultList();
+            if (defaultList is null)
+            {
+                _taskSaveError = "No list is available for this task.";
+                return;
+            }
+
+            var task = await listCatalog.CreateTaskAsync(
+                defaultList.Id,
+                title.Trim(),
+                addToMyDay: true,
+                CancellationToken.None);
+            if (task is null)
+            {
+                _taskSaveError = "The task could not be added.";
+                return;
+            }
+
+            _taskUndoState.Clear();
+            _tasks.Add(task);
+            _isAddingTask = false;
+            _showTaskAddedFeedback = true;
+            if (!_usesDiagnosticFixture)
+            {
+                IsFirstRun = false;
+            }
+        }
+        catch (WorkspacePersistenceException)
         {
             _taskSaveError = "The task could not be added.";
-            _isSavingTask = false;
-            return;
         }
-
-        _taskUndoState.Clear();
-        _tasks.Add(task);
-        _isSavingTask = false;
-        _isAddingTask = false;
-        _showTaskAddedFeedback = true;
-        if (!_usesDiagnosticFixture)
+        finally
         {
-            IsFirstRun = false;
+            _isSavingTask = false;
         }
     }
 
@@ -391,6 +401,15 @@ public sealed partial class Home(
 
     private async Task UndoTaskActionAsync()
     {
+        var deletedTask = _taskUndoState.PendingDeletedTask;
+        if (deletedTask is not null
+            && !await listCatalog.RestoreTaskAsync(
+                deletedTask,
+                CancellationToken.None))
+        {
+            return;
+        }
+
         var tasksBeforeUndo = _tasks.ToDictionary(static task => task.Id);
         if (_taskUndoState.Undo(_tasks))
         {
@@ -399,13 +418,12 @@ public sealed partial class Home(
                 || previous != task).ToArray();
             foreach (var task in changedTasks)
             {
-                if (listCatalog.FindTask(task.Id) is null)
+                if (deletedTask?.Id == task.Id)
                 {
-                    await listCatalog.AddMyDayTaskAsync(
-                        task,
-                        CancellationToken.None);
+                    continue;
                 }
-                else
+
+                if (listCatalog.FindTask(task.Id) is not null)
                 {
                     await listCatalog.UpdateTaskAsync(
                         task,
@@ -483,8 +501,18 @@ public sealed partial class Home(
             return false;
         }
 
-        _suggestions.RemoveAt(index);
-        _tasks.Add(suggestion);
+        var suggestionPosition = _suggestions.FindIndex(
+            task => task.Id == suggestion.Id);
+        if (suggestionPosition >= 0)
+        {
+            _suggestions.RemoveAt(suggestionPosition);
+        }
+
+        if (_tasks.TrueForAll(task => task.Id != suggestion.Id))
+        {
+            _tasks.Add(suggestion);
+        }
+
         _lastAddedSuggestionId = suggestion.Id;
         return true;
     }

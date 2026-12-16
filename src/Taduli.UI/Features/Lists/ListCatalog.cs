@@ -88,6 +88,9 @@ public sealed class ListCatalog
     };
 
     private readonly HashSet<int> _myDayTaskIds = [1, 2, 3, 4, 5, 6];
+    private readonly Dictionary<int, TaskListItem> _persistedTasks = [];
+    private readonly Dictionary<int, Dictionary<int, TaskListItem>> _taskVersions = [];
+    private readonly Dictionary<int, Task<bool>> _taskSaveChains = [];
     private Task? _initializationTask;
     private IWorkspaceDataService? _workspaceDataService;
     private int _nextTaskId = 11;
@@ -117,21 +120,44 @@ public sealed class ListCatalog
             return ListMutationResult.Failure(validationError);
         }
 
-        var list = new ListSummary(
-            Id: Guid.NewGuid(),
-            Name: trimmedName,
-            RouteName: CreateUniqueRouteName(trimmedName, excludedListId: null),
-            IsDefault: false,
-            TaskCount: 0,
-            OpenTaskCount: 0);
+        return AddList(Guid.NewGuid(), trimmedName, isDefault: false);
+    }
 
-        _lists.Add(list);
-        _listIdsByAlias[trimmedName] = list.Id;
-        NotifyChanged();
-        return ListMutationResult.Success(GetSummary(list));
+    public async Task<ListMutationResult> CreateAsync(
+        string? name,
+        CancellationToken cancellationToken = default)
+    {
+        var validationError = ValidateName(name, excludedListId: null, out var trimmedName);
+        if (validationError is not null)
+        {
+            return ListMutationResult.Failure(validationError);
+        }
+
+        if (!IsWorkspaceBacked || _workspaceDataService is null)
+        {
+            return AddList(Guid.NewGuid(), trimmedName, isDefault: false);
+        }
+
+        try
+        {
+            var persistedList = await _workspaceDataService.CreateListAsync(
+                new CreateWorkspaceListRequest(trimmedName),
+                cancellationToken);
+            return AddList(
+                persistedList.Id,
+                persistedList.Name,
+                persistedList.IsDefault);
+        }
+        catch (WorkspacePersistenceException exception)
+        {
+            return ListMutationResult.Failure(exception.Message);
+        }
     }
 
     public ListMutationResult Rename(Guid listId, string? name)
+        => RenameLocal(listId, name);
+
+    private ListMutationResult RenameLocal(Guid listId, string? name)
     {
         var index = _lists.FindIndex(list => list.Id == listId);
         if (index < 0)
@@ -166,7 +192,42 @@ public sealed class ListCatalog
         return ListMutationResult.Success(GetSummary(renamed));
     }
 
+    public async Task<ListMutationResult> RenameAsync(
+        Guid listId,
+        string? name,
+        CancellationToken cancellationToken = default)
+    {
+        var validationError = ValidateName(name, listId, out var trimmedName);
+        if (validationError is not null)
+        {
+            return ListMutationResult.Failure(validationError);
+        }
+
+        if (!IsWorkspaceBacked || _workspaceDataService is null)
+        {
+            return RenameLocal(listId, trimmedName);
+        }
+
+        try
+        {
+            var persistedList = await _workspaceDataService.UpdateListAsync(
+                listId,
+                new UpdateWorkspaceListRequest(trimmedName),
+                cancellationToken);
+            return RenameLocal(
+                persistedList.Id,
+                persistedList.Name);
+        }
+        catch (WorkspacePersistenceException exception)
+        {
+            return ListMutationResult.Failure(exception.Message);
+        }
+    }
+
     public bool Delete(Guid listId)
+        => DeleteLocal(listId);
+
+    private bool DeleteLocal(Guid listId)
     {
         var list = _lists.SingleOrDefault(candidate => candidate.Id == listId);
         if (list is null || _lists.Count is 1)
@@ -193,6 +254,29 @@ public sealed class ListCatalog
         _lists.Remove(list);
         NotifyChanged();
         return true;
+    }
+
+    public async Task<bool> DeleteAsync(
+        Guid listId,
+        CancellationToken cancellationToken = default)
+    {
+        if (!IsWorkspaceBacked || _workspaceDataService is null)
+        {
+            return DeleteLocal(listId);
+        }
+
+        try
+        {
+            await _workspaceDataService.DeleteListAsync(
+                listId,
+                cancellationToken);
+        }
+        catch (WorkspacePersistenceException)
+        {
+            return false;
+        }
+
+        return DeleteLocal(listId);
     }
 
     public ListSummary? FindById(Guid listId)
@@ -418,6 +502,8 @@ public sealed class ListCatalog
         }
 
         _nextTaskId = Math.Max(_nextTaskId, task.Id + 1);
+        RememberPersistedTask(task);
+        RememberTaskVersion(task);
         NotifyChanged();
         return true;
     }
@@ -449,32 +535,28 @@ public sealed class ListCatalog
             return false;
         }
 
-        if (!IsWorkspaceBacked
-            || _workspaceDataService is null
-            || updatedTask.SourceId is not Guid sourceId)
+        RememberTaskVersion(currentTask);
+        var baseTask = GetTaskVersion(updatedTask.Id, updatedTask.Revision)
+            ?? currentTask;
+        var mergedTask = MergeTaskUpdate(
+            currentTask,
+            baseTask,
+            updatedTask);
+        if (!IsWorkspaceBacked || _workspaceDataService is null)
         {
-            return UpdateTaskLocal(updatedTask);
+            return ReplaceTask(
+                updatedTask.Id,
+                _ => mergedTask);
         }
 
-        var persistedTask = await _workspaceDataService.UpdateTaskAsync(
-            sourceId,
-            new UpdateWorkspaceTaskRequest(
-                destinationList.Id,
-                updatedTask.Title,
-                updatedTask.Notes,
-                updatedTask.IsCompleted,
-                updatedTask.IsImportant,
-                updatedTask.TaskSteps
-                    .Select(static step => new UpdateWorkspaceTaskStep(
-                        step.SourceId,
-                        step.Title,
-                        step.IsCompleted))
-                    .ToArray()),
-            cancellationToken);
-        ReplaceTask(
+        if (!ReplaceTask(updatedTask.Id, _ => mergedTask))
+        {
+            return false;
+        }
+
+        return await QueueTaskPersistenceAsync(
             updatedTask.Id,
-            _ => ToTaskListItem(persistedTask, updatedTask.Id));
-        return true;
+            cancellationToken);
     }
 
     public bool DeleteTask(int taskId)
@@ -490,6 +572,8 @@ public sealed class ListCatalog
 
         _tasks.RemoveAt(index);
         _myDayTaskIds.Remove(taskId);
+        _persistedTasks.Remove(taskId);
+        _taskVersions.Remove(taskId);
         NotifyChanged();
         return true;
     }
@@ -571,6 +655,35 @@ public sealed class ListCatalog
         return removed;
     }
 
+    public async Task<bool> RestoreTaskAsync(
+        TaskListItem task,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(task);
+        if (!IsWorkspaceBacked
+            || _workspaceDataService is null
+            || task.SourceId is not Guid sourceId)
+        {
+            return AddMyDayTaskLocal(task);
+        }
+
+        try
+        {
+            var restoredTask = await _workspaceDataService.RestoreTaskAsync(
+                sourceId,
+                cancellationToken);
+            var localTask = ToTaskListItem(
+                restoredTask,
+                task.Id,
+                task.Revision + 1);
+            return AddTask(localTask, restoredTask.IsInMyDay);
+        }
+        catch (WorkspacePersistenceException)
+        {
+            return false;
+        }
+    }
+
     private async Task InitializeCoreAsync(CancellationToken cancellationToken)
     {
         if (_workspaceDataService is null)
@@ -594,6 +707,8 @@ public sealed class ListCatalog
         _tasks.Clear();
         _myDayTaskIds.Clear();
         _listIdsByAlias.Clear();
+        _persistedTasks.Clear();
+        _taskVersions.Clear();
 
         foreach (var sourceList in snapshot.Lists)
         {
@@ -612,6 +727,8 @@ public sealed class ListCatalog
         {
             var task = ToTaskListItem(sourceTask, AllocateTaskId());
             _tasks.Add(task);
+            RememberPersistedTask(task);
+            RememberTaskVersion(task);
             if (sourceTask.IsInMyDay)
             {
                 _myDayTaskIds.Add(task.Id);
@@ -622,7 +739,10 @@ public sealed class ListCatalog
         NotifyChanged();
     }
 
-    private TaskListItem ToTaskListItem(WorkspaceTask sourceTask, int taskId)
+    private TaskListItem ToTaskListItem(
+        WorkspaceTask sourceTask,
+        int taskId,
+        int revision = 0)
     {
         var listName = _lists
             .Single(list => list.Id == sourceTask.ListId)
@@ -642,8 +762,244 @@ public sealed class ListCatalog
                     step.Id))
                 .ToArray(),
             sourceTask.Notes,
-            sourceTask.Id);
+            sourceTask.Id,
+            sourceTask.WorkspaceTodayOn,
+            sourceTask.WorkspaceTimeZoneId,
+            sourceTask.DueOn,
+            sourceTask.DueTime,
+            sourceTask.DueTimeZoneId,
+            revision);
     }
+
+    private async Task<bool> QueueTaskPersistenceAsync(
+        int taskId,
+        CancellationToken cancellationToken)
+    {
+        _taskSaveChains.TryGetValue(taskId, out var previousSave);
+        var saveTask = PersistTaskAfterAsync(
+            previousSave,
+            taskId,
+            cancellationToken);
+        _taskSaveChains[taskId] = saveTask;
+        try
+        {
+            return await saveTask;
+        }
+        finally
+        {
+            if (_taskSaveChains.TryGetValue(taskId, out var currentSave)
+                && ReferenceEquals(currentSave, saveTask))
+            {
+                _taskSaveChains.Remove(taskId);
+            }
+        }
+    }
+
+    private async Task<bool> PersistTaskAfterAsync(
+        Task<bool>? previousSave,
+        int taskId,
+        CancellationToken cancellationToken)
+    {
+        if (previousSave is not null)
+        {
+            await previousSave;
+        }
+
+        var snapshot = _tasks.SingleOrDefault(task => task.Id == taskId);
+        if (snapshot is null
+            || _workspaceDataService is null
+            || snapshot.SourceId is not Guid sourceId)
+        {
+            return false;
+        }
+
+        var destinationList = _lists.SingleOrDefault(
+            list => list.Name.Equals(
+                snapshot.ListName,
+                StringComparison.OrdinalIgnoreCase));
+        if (destinationList is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            var persistedTask = await _workspaceDataService.UpdateTaskAsync(
+                sourceId,
+                new UpdateWorkspaceTaskRequest(
+                    destinationList.Id,
+                    snapshot.Title,
+                    snapshot.Notes,
+                    snapshot.IsCompleted,
+                    snapshot.IsImportant,
+                    snapshot.TaskSteps
+                        .Select(static step => new UpdateWorkspaceTaskStep(
+                            step.SourceId,
+                            step.Title,
+                            step.IsCompleted))
+                        .ToArray(),
+                    snapshot.DueOn,
+                    snapshot.DueTime,
+                    snapshot.DueTimeZoneId),
+                cancellationToken);
+            ReconcilePersistedTask(
+                persistedTask,
+                taskId,
+                snapshot.Revision);
+            return true;
+        }
+        catch (WorkspacePersistenceException)
+        {
+            RollBackFailedTaskSave(taskId, snapshot.Revision);
+            return false;
+        }
+    }
+
+    private void ReconcilePersistedTask(
+        WorkspaceTask persistedTask,
+        int taskId,
+        int persistedRevision)
+    {
+        var latestTask = _tasks.SingleOrDefault(task => task.Id == taskId);
+        if (latestTask is null)
+        {
+            return;
+        }
+
+        var confirmedTask = ToTaskListItem(
+            persistedTask,
+            taskId,
+            persistedRevision);
+        RememberPersistedTask(confirmedTask);
+        var reconciledTask = latestTask.Revision == persistedRevision
+            ? confirmedTask
+            : MergePersistedStepIds(latestTask, persistedTask);
+        ReplaceTask(taskId, _ => reconciledTask);
+    }
+
+    private static TaskListItem MergePersistedStepIds(
+        TaskListItem latestTask,
+        WorkspaceTask persistedTask) =>
+        latestTask with
+        {
+            SourceId = persistedTask.Id,
+            Steps = latestTask.TaskSteps
+                .Select((step, index) => step with
+                {
+                    SourceId = persistedTask.Steps
+                        .ElementAtOrDefault(index)
+                        ?.Id ?? step.SourceId,
+                })
+                .ToArray(),
+        };
+
+    private void RollBackFailedTaskSave(int taskId, int failedRevision)
+    {
+        var currentTask = _tasks.SingleOrDefault(task => task.Id == taskId);
+        if (currentTask is null || currentTask.Revision != failedRevision)
+        {
+            return;
+        }
+
+        var rollbackTask = GetPersistedTask(taskId);
+        if (rollbackTask is null)
+        {
+            return;
+        }
+
+        ReplaceTask(
+            taskId,
+            _ => rollbackTask with { Revision = failedRevision + 1 });
+    }
+
+    private static TaskListItem MergeTaskUpdate(
+        TaskListItem currentTask,
+        TaskListItem baseTask,
+        TaskListItem updatedTask) =>
+        currentTask with
+        {
+            Title = string.Equals(
+                updatedTask.Title,
+                baseTask.Title,
+                StringComparison.Ordinal)
+                    ? currentTask.Title
+                    : updatedTask.Title,
+            ListName = string.Equals(
+                updatedTask.ListName,
+                baseTask.ListName,
+                StringComparison.Ordinal)
+                    ? currentTask.ListName
+                    : updatedTask.ListName,
+            DueLabel = string.Equals(
+                updatedTask.DueLabel,
+                baseTask.DueLabel,
+                StringComparison.Ordinal)
+                    ? currentTask.DueLabel
+                    : updatedTask.DueLabel,
+            DueOn = HasScheduleChange(updatedTask, baseTask)
+                ? updatedTask.DueOn
+                : currentTask.DueOn,
+            DueTime = HasScheduleChange(updatedTask, baseTask)
+                ? updatedTask.DueTime
+                : currentTask.DueTime,
+            DueTimeZoneId = HasScheduleChange(updatedTask, baseTask)
+                ? updatedTask.DueTimeZoneId
+                : currentTask.DueTimeZoneId,
+            IsCompleted = updatedTask.IsCompleted == baseTask.IsCompleted
+                ? currentTask.IsCompleted
+                : updatedTask.IsCompleted,
+            IsImportant = updatedTask.IsImportant == baseTask.IsImportant
+                ? currentTask.IsImportant
+                : updatedTask.IsImportant,
+            Steps = updatedTask.TaskSteps.SequenceEqual(baseTask.TaskSteps)
+                ? currentTask.TaskSteps
+                : updatedTask.TaskSteps,
+            Notes = string.Equals(
+                updatedTask.Notes,
+                baseTask.Notes,
+                StringComparison.Ordinal)
+                    ? currentTask.Notes
+                    : updatedTask.Notes,
+            SourceId = currentTask.SourceId,
+            Revision = currentTask.Revision + 1,
+        };
+
+    private static bool HasScheduleChange(
+        TaskListItem updatedTask,
+        TaskListItem baseTask) =>
+        !string.Equals(
+            updatedTask.DueLabel,
+            baseTask.DueLabel,
+            StringComparison.Ordinal)
+        || updatedTask.DueOn != baseTask.DueOn
+        || updatedTask.DueTime != baseTask.DueTime
+        || !string.Equals(
+            updatedTask.DueTimeZoneId,
+            baseTask.DueTimeZoneId,
+            StringComparison.Ordinal);
+
+    private TaskListItem? GetTaskVersion(int taskId, int revision) =>
+        _taskVersions.TryGetValue(taskId, out var versions)
+        && versions.TryGetValue(revision, out var task)
+            ? task
+            : null;
+
+    private void RememberTaskVersion(TaskListItem task)
+    {
+        if (!_taskVersions.TryGetValue(task.Id, out var versions))
+        {
+            versions = [];
+            _taskVersions[task.Id] = versions;
+        }
+
+        versions[task.Revision] = task;
+    }
+
+    private TaskListItem? GetPersistedTask(int taskId) =>
+        _persistedTasks.GetValueOrDefault(taskId);
+
+    private void RememberPersistedTask(TaskListItem task) =>
+        _persistedTasks[task.Id] = task;
 
     private ListSummary GetSummary(ListSummary list)
     {
@@ -655,6 +1011,24 @@ public sealed class ListCatalog
             TaskCount = tasks.Length,
             OpenTaskCount = tasks.Count(static task => !task.IsCompleted),
         };
+    }
+
+    private ListMutationResult AddList(
+        Guid listId,
+        string name,
+        bool isDefault)
+    {
+        var list = new ListSummary(
+            listId,
+            name,
+            CreateUniqueRouteName(name, excludedListId: null),
+            isDefault,
+            TaskCount: 0,
+            OpenTaskCount: 0);
+        _lists.Add(list);
+        _listIdsByAlias[name] = listId;
+        NotifyChanged();
+        return ListMutationResult.Success(GetSummary(list));
     }
 
     private string? ValidateName(
@@ -735,7 +1109,9 @@ public sealed class ListCatalog
             return false;
         }
 
-        _tasks[index] = replacement(_tasks[index]);
+        var replacedTask = replacement(_tasks[index]);
+        _tasks[index] = replacedTask;
+        RememberTaskVersion(replacedTask);
         NotifyChanged();
         return true;
     }

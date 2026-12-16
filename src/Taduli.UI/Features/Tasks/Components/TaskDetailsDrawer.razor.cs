@@ -128,7 +128,7 @@ public sealed partial class TaskDetailsDrawer(IJSRuntime jsRuntime) : IAsyncDisp
         OnTaskChanged.InvokeAsync(Item with { ListName = listName });
 
     private Task UpdateDueDateAsync(string dueLabel) =>
-        OnTaskChanged.InvokeAsync(Item with { DueLabel = dueLabel });
+        OnTaskChanged.InvokeAsync(Item.WithDueLabel(dueLabel));
 
     private Task UpdateNotesAsync(string notes) =>
         OnTaskChanged.InvokeAsync(Item with { Notes = notes });

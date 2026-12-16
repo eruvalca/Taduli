@@ -1,5 +1,7 @@
+using System.Data.Common;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.EntityFrameworkCore;
 using Taduli.SharedKernel.Workspaces;
 
 namespace Taduli.Features.Workspaces;
@@ -32,15 +34,54 @@ internal sealed class ServerWorkspaceDataService
                 cancellationToken);
     }
 
+    public async Task<WorkspaceList> CreateListAsync(
+        CreateWorkspaceListRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var userId = await GetRequiredUserIdAsync();
+        return await ExecuteAsync(
+            () => _workspaceRepository.CreateListAsync(
+                userId,
+                request,
+                cancellationToken));
+    }
+
+    public async Task<WorkspaceList> UpdateListAsync(
+        Guid listId,
+        UpdateWorkspaceListRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var userId = await GetRequiredUserIdAsync();
+        return await ExecuteAsync(
+            () => _workspaceRepository.UpdateListAsync(
+                userId,
+                listId,
+                request,
+                cancellationToken));
+    }
+
+    public async Task DeleteListAsync(
+        Guid listId,
+        CancellationToken cancellationToken = default)
+    {
+        var userId = await GetRequiredUserIdAsync();
+        await ExecuteAsync(
+            () => _workspaceRepository.DeleteListAsync(
+                userId,
+                listId,
+                cancellationToken));
+    }
+
     public async Task<WorkspaceTask> CreateTaskAsync(
         CreateWorkspaceTaskRequest request,
         CancellationToken cancellationToken = default)
     {
         var userId = await GetRequiredUserIdAsync();
-        return await _workspaceRepository.CreateTaskAsync(
-            userId,
-            request,
-            cancellationToken);
+        return await ExecuteAsync(
+            () => _workspaceRepository.CreateTaskAsync(
+                userId,
+                request,
+                cancellationToken));
     }
 
     public async Task<WorkspaceTask> UpdateTaskAsync(
@@ -49,11 +90,12 @@ internal sealed class ServerWorkspaceDataService
         CancellationToken cancellationToken = default)
     {
         var userId = await GetRequiredUserIdAsync();
-        return await _workspaceRepository.UpdateTaskAsync(
-            userId,
-            taskId,
-            request,
-            cancellationToken);
+        return await ExecuteAsync(
+            () => _workspaceRepository.UpdateTaskAsync(
+                userId,
+                taskId,
+                request,
+                cancellationToken));
     }
 
     public async Task DeleteTaskAsync(
@@ -61,10 +103,23 @@ internal sealed class ServerWorkspaceDataService
         CancellationToken cancellationToken = default)
     {
         var userId = await GetRequiredUserIdAsync();
-        await _workspaceRepository.DeleteTaskAsync(
-            userId,
-            taskId,
-            cancellationToken);
+        await ExecuteAsync(
+            () => _workspaceRepository.DeleteTaskAsync(
+                userId,
+                taskId,
+                cancellationToken));
+    }
+
+    public async Task<WorkspaceTask> RestoreTaskAsync(
+        Guid taskId,
+        CancellationToken cancellationToken = default)
+    {
+        var userId = await GetRequiredUserIdAsync();
+        return await ExecuteAsync(
+            () => _workspaceRepository.RestoreTaskAsync(
+                userId,
+                taskId,
+                cancellationToken));
     }
 
     public async Task SetTaskInMyDayAsync(
@@ -73,11 +128,12 @@ internal sealed class ServerWorkspaceDataService
         CancellationToken cancellationToken = default)
     {
         var userId = await GetRequiredUserIdAsync();
-        await _workspaceRepository.SetTaskInMyDayAsync(
-            userId,
-            taskId,
-            isInMyDay,
-            cancellationToken);
+        await ExecuteAsync(
+            () => _workspaceRepository.SetTaskInMyDayAsync(
+                userId,
+                taskId,
+                isInMyDay,
+                cancellationToken));
     }
 
     private async Task<string> GetRequiredUserIdAsync() =>
@@ -99,6 +155,52 @@ internal sealed class ServerWorkspaceDataService
     private void HandleAuthenticationStateChanged(
         Task<AuthenticationState> authenticationStateTask) =>
         _authenticationStateTask = authenticationStateTask;
+
+    private static async Task<T> ExecuteAsync<T>(Func<Task<T>> operation)
+    {
+        try
+        {
+            return await operation();
+        }
+        catch (DbUpdateException exception)
+        {
+            throw CreatePersistenceException(exception);
+        }
+        catch (DbException exception)
+        {
+            throw CreatePersistenceException(exception);
+        }
+        catch (InvalidOperationException exception)
+        {
+            throw CreatePersistenceException(exception);
+        }
+    }
+
+    private static async Task ExecuteAsync(Func<Task> operation)
+    {
+        try
+        {
+            await operation();
+        }
+        catch (DbUpdateException exception)
+        {
+            throw CreatePersistenceException(exception);
+        }
+        catch (DbException exception)
+        {
+            throw CreatePersistenceException(exception);
+        }
+        catch (InvalidOperationException exception)
+        {
+            throw CreatePersistenceException(exception);
+        }
+    }
+
+    private static WorkspacePersistenceException CreatePersistenceException(
+        Exception exception) =>
+        new(
+            "The workspace could not be saved.",
+            exception);
 
     public void Dispose() =>
         _authenticationStateProvider.AuthenticationStateChanged -=

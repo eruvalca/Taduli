@@ -8,6 +8,237 @@ namespace Taduli.UnitTests;
 public sealed class ListCatalogTests
 {
     [Fact]
+    public async Task ConcurrentTaskUpdatesMergeStaleSnapshotsInOrder()
+    {
+        var listId = Guid.NewGuid();
+        var sourceTaskId = Guid.NewGuid();
+        var snapshot = CreateSnapshot(
+            listId,
+            sourceTaskId,
+            isInMyDay: true);
+        var firstSaveStarted =
+            new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseFirstSave =
+            new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var requests = new List<UpdateWorkspaceTaskRequest>();
+        var dataService = new WorkspaceDataServiceStub(snapshot)
+        {
+            UpdateTaskHandler = async (_, request, cancellationToken) =>
+            {
+                requests.Add(request);
+                if (requests.Count is 1)
+                {
+                    firstSaveStarted.SetResult();
+                    await releaseFirstSave.Task.WaitAsync(cancellationToken);
+                }
+
+                return CreateWorkspaceTask(
+                    sourceTaskId,
+                    listId,
+                    request,
+                    isInMyDay: true);
+            },
+        };
+        var catalog = new ListCatalog();
+        await catalog.InitializeAsync(
+            dataService,
+            TestContext.Current.CancellationToken);
+        var originalTask = catalog.GetMyDayTasks().Single();
+
+        var starSave = catalog.UpdateTaskAsync(
+            originalTask with { IsImportant = true },
+            TestContext.Current.CancellationToken);
+        await firstSaveStarted.Task.WaitAsync(
+            TestContext.Current.CancellationToken);
+        var completionSave = catalog.UpdateTaskAsync(
+            originalTask with { IsCompleted = true },
+            TestContext.Current.CancellationToken);
+        releaseFirstSave.SetResult();
+
+        await Task.WhenAll(starSave, completionSave);
+
+        requests.Count.ShouldBe(2);
+        requests[0].IsImportant.ShouldBeTrue();
+        requests[0].IsCompleted.ShouldBeFalse();
+        requests[1].IsImportant.ShouldBeTrue();
+        requests[1].IsCompleted.ShouldBeTrue();
+        var finalTask = catalog.GetMyDayTasks().Single();
+        finalTask.IsImportant.ShouldBeTrue();
+        finalTask.IsCompleted.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task FailedTaskUpdateRollsBackOptimisticState()
+    {
+        var listId = Guid.NewGuid();
+        var sourceTaskId = Guid.NewGuid();
+        var dataService = new WorkspaceDataServiceStub(
+            CreateSnapshot(listId, sourceTaskId, isInMyDay: true))
+        {
+            UpdateTaskHandler = static (_, _, _) =>
+                Task.FromException<WorkspaceTask>(
+                    new WorkspacePersistenceException("Save failed.")),
+        };
+        var catalog = new ListCatalog();
+        await catalog.InitializeAsync(
+            dataService,
+            TestContext.Current.CancellationToken);
+        var originalTask = catalog.GetMyDayTasks().Single();
+
+        var saved = await catalog.UpdateTaskAsync(
+            originalTask with { IsImportant = true },
+            TestContext.Current.CancellationToken);
+
+        saved.ShouldBeFalse();
+        catalog.GetMyDayTasks().Single().IsImportant.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task ConsecutiveFailedTaskUpdatesRollBackToPersistedState()
+    {
+        var listId = Guid.NewGuid();
+        var sourceTaskId = Guid.NewGuid();
+        var firstSaveStarted =
+            new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseFirstSave =
+            new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var saveCount = 0;
+        var dataService = new WorkspaceDataServiceStub(
+            CreateSnapshot(listId, sourceTaskId, isInMyDay: true))
+        {
+            UpdateTaskHandler = async (_, _, cancellationToken) =>
+            {
+                saveCount++;
+                if (saveCount is 1)
+                {
+                    firstSaveStarted.SetResult();
+                    await releaseFirstSave.Task.WaitAsync(cancellationToken);
+                }
+
+                throw new WorkspacePersistenceException("Save failed.");
+            },
+        };
+        var catalog = new ListCatalog();
+        await catalog.InitializeAsync(
+            dataService,
+            TestContext.Current.CancellationToken);
+        var originalTask = catalog.GetMyDayTasks().Single();
+
+        var starSave = catalog.UpdateTaskAsync(
+            originalTask with { IsImportant = true },
+            TestContext.Current.CancellationToken);
+        await firstSaveStarted.Task.WaitAsync(
+            TestContext.Current.CancellationToken);
+        var completionSave = catalog.UpdateTaskAsync(
+            originalTask with { IsCompleted = true },
+            TestContext.Current.CancellationToken);
+        releaseFirstSave.SetResult();
+
+        var results = await Task.WhenAll(starSave, completionSave);
+
+        results.ShouldAllBe(static result => !result);
+        var finalTask = catalog.GetMyDayTasks().Single();
+        finalTask.IsImportant.ShouldBeFalse();
+        finalTask.IsCompleted.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task WorkspaceListCreatesWithPersistentIdentifier()
+    {
+        var listId = Guid.NewGuid();
+        var persistedListId = Guid.NewGuid();
+        var sourceTaskId = Guid.NewGuid();
+        CreateWorkspaceTaskRequest? createdTaskRequest = null;
+        var dataService = new WorkspaceDataServiceStub(
+            CreateSnapshot(listId, sourceTaskId, isInMyDay: true))
+        {
+            CreateListHandler = (_, _) => Task.FromResult(
+                new WorkspaceList(
+                    persistedListId,
+                    "Reading",
+                    IsDefault: false)),
+            CreateTaskHandler = (request, _) =>
+            {
+                createdTaskRequest = request;
+                return Task.FromResult(
+                    new WorkspaceTask(
+                        Guid.NewGuid(),
+                        request.ListId,
+                        request.Title,
+                        string.Empty,
+                        new DateOnly(2026, 12, 15),
+                        "UTC",
+                        DueOn: null,
+                        DueTime: null,
+                        DueTimeZoneId: null,
+                        IsCompleted: false,
+                        IsImportant: false,
+                        IsInMyDay: request.AddToMyDay,
+                        Steps: [],
+                        Notes: string.Empty));
+            },
+        };
+        var catalog = new ListCatalog();
+        await catalog.InitializeAsync(
+            dataService,
+            TestContext.Current.CancellationToken);
+
+        var result = await catalog.CreateAsync(
+            "Reading",
+            TestContext.Current.CancellationToken);
+        var task = await catalog.CreateTaskAsync(
+            result.List.ShouldNotBeNull().Id,
+            "Read a chapter",
+            addToMyDay: false,
+            TestContext.Current.CancellationToken);
+
+        result.List.Id.ShouldBe(persistedListId);
+        task.ShouldNotBeNull();
+        createdTaskRequest.ShouldNotBeNull();
+        createdTaskRequest.ListId.ShouldBe(persistedListId);
+    }
+
+    [Fact]
+    public async Task DeletionUndoRestoresWorkspaceTask()
+    {
+        var listId = Guid.NewGuid();
+        var sourceTaskId = Guid.NewGuid();
+        var restored = false;
+        var dataService = new WorkspaceDataServiceStub(
+            CreateSnapshot(listId, sourceTaskId, isInMyDay: true))
+        {
+            DeleteTaskHandler = static (_, _) => Task.CompletedTask,
+            RestoreTaskHandler = (_, _) =>
+            {
+                restored = true;
+                return Task.FromResult(
+                    CreateSnapshot(
+                            listId,
+                            sourceTaskId,
+                            isInMyDay: true)
+                        .Tasks.Single());
+            },
+        };
+        var catalog = new ListCatalog();
+        await catalog.InitializeAsync(
+            dataService,
+            TestContext.Current.CancellationToken);
+        var task = catalog.GetMyDayTasks().Single();
+
+        (await catalog.DeleteTaskAsync(
+            task.Id,
+            TestContext.Current.CancellationToken)).ShouldBeTrue();
+        (await catalog.RestoreTaskAsync(
+            task,
+            TestContext.Current.CancellationToken)).ShouldBeTrue();
+
+        restored.ShouldBeTrue();
+        catalog.GetMyDayTasks()
+            .Single()
+            .SourceId.ShouldBe(sourceTaskId);
+    }
+
+    [Fact]
     public async Task InitializeReplacesDemoStateWithAuthenticatedWorkspace()
     {
         var listId = Guid.NewGuid();
@@ -22,6 +253,11 @@ public sealed class ListCatalogTests
                         listId,
                         "Planned task",
                         "Today",
+                        WorkspaceTodayOn: new DateOnly(2026, 12, 15),
+                        WorkspaceTimeZoneId: "UTC",
+                        DueOn: new DateOnly(2026, 12, 15),
+                        DueTime: null,
+                        DueTimeZoneId: null,
                         IsCompleted: false,
                         IsImportant: false,
                         IsInMyDay: true,
@@ -32,6 +268,11 @@ public sealed class ListCatalogTests
                         listId,
                         "Available task",
                         string.Empty,
+                        WorkspaceTodayOn: new DateOnly(2026, 12, 15),
+                        WorkspaceTimeZoneId: "UTC",
+                        DueOn: null,
+                        DueTime: null,
+                        DueTimeZoneId: null,
                         IsCompleted: false,
                         IsImportant: true,
                         IsInMyDay: false,
@@ -338,6 +579,37 @@ public sealed class ListCatalogTests
     private sealed class WorkspaceDataServiceStub(WorkspaceSnapshot snapshot)
         : IWorkspaceDataService
     {
+        public Func<
+            CreateWorkspaceListRequest,
+            CancellationToken,
+            Task<WorkspaceList>>? CreateListHandler
+        { get; init; }
+
+        public Func<
+            CreateWorkspaceTaskRequest,
+            CancellationToken,
+            Task<WorkspaceTask>>? CreateTaskHandler
+        { get; init; }
+
+        public Func<
+            Guid,
+            CancellationToken,
+            Task>? DeleteTaskHandler
+        { get; init; }
+
+        public Func<
+            Guid,
+            CancellationToken,
+            Task<WorkspaceTask>>? RestoreTaskHandler
+        { get; init; }
+
+        public Func<
+            Guid,
+            UpdateWorkspaceTaskRequest,
+            CancellationToken,
+            Task<WorkspaceTask>>? UpdateTaskHandler
+        { get; init; }
+
         public Task<WorkspaceSnapshot?> GetWorkspaceAsync(
             CancellationToken cancellationToken = default)
         {
@@ -345,21 +617,50 @@ public sealed class ListCatalogTests
             return Task.FromResult<WorkspaceSnapshot?>(snapshot);
         }
 
+        public Task<WorkspaceList> CreateListAsync(
+            CreateWorkspaceListRequest request,
+            CancellationToken cancellationToken = default) =>
+            CreateListHandler?.Invoke(request, cancellationToken)
+            ?? throw new NotSupportedException();
+
+        public Task<WorkspaceList> UpdateListAsync(
+            Guid listId,
+            UpdateWorkspaceListRequest request,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task DeleteListAsync(
+            Guid listId,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
         public Task<WorkspaceTask> CreateTaskAsync(
             CreateWorkspaceTaskRequest request,
             CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
+            CreateTaskHandler?.Invoke(request, cancellationToken)
+            ?? throw new NotSupportedException();
 
         public Task<WorkspaceTask> UpdateTaskAsync(
             Guid taskId,
             UpdateWorkspaceTaskRequest request,
             CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
+            UpdateTaskHandler?.Invoke(
+                taskId,
+                request,
+                cancellationToken)
+            ?? throw new NotSupportedException();
 
         public Task DeleteTaskAsync(
             Guid taskId,
             CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
+            DeleteTaskHandler?.Invoke(taskId, cancellationToken)
+            ?? throw new NotSupportedException();
+
+        public Task<WorkspaceTask> RestoreTaskAsync(
+            Guid taskId,
+            CancellationToken cancellationToken = default) =>
+            RestoreTaskHandler?.Invoke(taskId, cancellationToken)
+            ?? throw new NotSupportedException();
 
         public Task SetTaskInMyDayAsync(
             Guid taskId,
@@ -367,4 +668,56 @@ public sealed class ListCatalogTests
             CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
     }
+
+    private static WorkspaceSnapshot CreateSnapshot(
+        Guid listId,
+        Guid taskId,
+        bool isInMyDay) =>
+        new(
+            [new WorkspaceList(listId, "Tasks", IsDefault: true)],
+            [
+                new WorkspaceTask(
+                    taskId,
+                    listId,
+                    "Persisted task",
+                    "Today",
+                    new DateOnly(2026, 12, 15),
+                    "UTC",
+                    new DateOnly(2026, 12, 15),
+                    DueTime: null,
+                    DueTimeZoneId: null,
+                    IsCompleted: false,
+                    IsImportant: false,
+                    IsInMyDay: isInMyDay,
+                    Steps: [],
+                    Notes: string.Empty),
+            ]);
+
+    private static WorkspaceTask CreateWorkspaceTask(
+        Guid taskId,
+        Guid listId,
+        UpdateWorkspaceTaskRequest request,
+        bool isInMyDay) =>
+        new(
+            taskId,
+            listId,
+            request.Title,
+            request.DueOn == new DateOnly(2026, 12, 15)
+                ? "Today"
+                : string.Empty,
+            new DateOnly(2026, 12, 15),
+            "UTC",
+            request.DueOn,
+            request.DueTime,
+            request.DueTimeZoneId,
+            request.IsCompleted,
+            request.IsImportant,
+            isInMyDay,
+            request.Steps
+                .Select(static (step, index) => new WorkspaceTaskStep(
+                    step.Id ?? Guid.NewGuid(),
+                    step.Title,
+                    step.IsCompleted))
+                .ToArray(),
+            request.Notes);
 }

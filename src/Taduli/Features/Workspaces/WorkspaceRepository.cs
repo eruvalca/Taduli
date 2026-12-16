@@ -37,6 +37,8 @@ internal sealed class WorkspaceRepository(
             .Where(task => listIds.Contains(task.TaskListId))
             .OrderBy(static task => task.TaskListId)
             .ThenBy(static task => task.Position)
+            .Include(static task => task.TaskList)
+                .ThenInclude(static list => list.Workspace)
             .Include(static task => task.Steps)
             .Include(task => task.UserStates.Where(state => state.UserId == userId))
             .Include(task => task.MyDayEntries.Where(entry =>
@@ -46,6 +48,138 @@ internal sealed class WorkspaceRepository(
         return new WorkspaceSnapshot(
             lists,
             tasks.Select(task => ToWorkspaceTask(task, today, userId)).ToArray());
+    }
+
+    public async Task<WorkspaceList> CreateListAsync(
+        string userId,
+        CreateWorkspaceListRequest request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var name = ValidateListName(request.Name);
+
+        await using var dbContext = await dbContextFactory
+            .CreateDbContextAsync(cancellationToken);
+        var workspace = await GetTrackedWorkspaceAsync(
+            dbContext,
+            userId,
+            cancellationToken);
+        if (await dbContext.TaskLists.AnyAsync(
+                list => list.WorkspaceId == workspace.Id && list.Name == name,
+                cancellationToken))
+        {
+            throw new InvalidOperationException(
+                $"A list named \"{name}\" already exists.");
+        }
+
+        var now = timeProvider.GetUtcNow();
+        var list = new TaskList
+        {
+            Name = name,
+            IsDefault = false,
+            CreatedByUserId = userId,
+            CreatedAtUtc = now,
+            UpdatedAtUtc = now,
+            Workspace = workspace,
+        };
+        list.Members.Add(new TaskListMember
+        {
+            UserId = userId,
+            Role = TaskListRole.Owner,
+            Position = await GetNextListPositionAsync(
+                dbContext,
+                userId,
+                cancellationToken),
+            AddedAtUtc = now,
+            TaskList = list,
+        });
+        dbContext.TaskLists.Add(list);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return new WorkspaceList(list.Id, list.Name, list.IsDefault);
+    }
+
+    public async Task<WorkspaceList> UpdateListAsync(
+        string userId,
+        Guid listId,
+        UpdateWorkspaceListRequest request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var name = ValidateListName(request.Name);
+
+        await using var dbContext = await dbContextFactory
+            .CreateDbContextAsync(cancellationToken);
+        var list = await GetListAsync(
+            dbContext,
+            userId,
+            listId,
+            cancellationToken);
+        if (await dbContext.TaskLists.AnyAsync(
+                candidate =>
+                    candidate.WorkspaceId == list.WorkspaceId
+                    && candidate.Id != listId
+                    && candidate.Name == name,
+                cancellationToken))
+        {
+            throw new InvalidOperationException(
+                $"A list named \"{name}\" already exists.");
+        }
+
+        list.Name = name;
+        list.UpdatedAtUtc = timeProvider.GetUtcNow();
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return new WorkspaceList(list.Id, list.Name, list.IsDefault);
+    }
+
+    public async Task DeleteListAsync(
+        string userId,
+        Guid listId,
+        CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory
+            .CreateDbContextAsync(cancellationToken);
+        var lists = await dbContext.TaskLists
+            .Include(static list => list.Workspace)
+            .Where(list => list.Workspace.OwnerUserId == userId)
+            .OrderByDescending(static list => list.IsDefault)
+            .ThenBy(static list => list.Name)
+            .ToListAsync(cancellationToken);
+        var list = lists.SingleOrDefault(
+            candidate => candidate.Id == listId)
+            ?? throw new InvalidOperationException(
+                "This list no longer exists.");
+
+        if (lists.Count is 1)
+        {
+            throw new InvalidOperationException(
+                "The final workspace list cannot be deleted.");
+        }
+
+        var destination = lists.First(candidate => candidate.Id != listId);
+        if (list.IsDefault)
+        {
+            destination.IsDefault = true;
+            destination.UpdatedAtUtc = timeProvider.GetUtcNow();
+        }
+
+        var tasks = await dbContext.TaskItems
+            .Where(task => task.TaskListId == listId)
+            .OrderBy(static task => task.Position)
+            .ToListAsync(cancellationToken);
+        var nextPosition = await GetNextTaskPositionAsync(
+            dbContext,
+            destination.Id,
+            cancellationToken);
+        foreach (var task in tasks)
+        {
+            task.TaskListId = destination.Id;
+            task.TaskList = destination;
+            task.Position = nextPosition++;
+            task.UpdatedAtUtc = timeProvider.GetUtcNow();
+        }
+
+        dbContext.TaskLists.Remove(list);
+        await dbContext.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<WorkspaceTask> CreateTaskAsync(
@@ -147,6 +281,12 @@ internal sealed class WorkspaceRepository(
 
         task.Title = title;
         task.Notes = request.Notes;
+        task.DueOn = request.DueOn;
+        task.DueTime = request.DueTime;
+        task.DueTimeZoneId = request.DueTime is null
+            ? request.DueTimeZoneId
+            : request.DueTimeZoneId
+              ?? destinationList.Workspace.TimeZoneId;
         task.CompletedAtUtc = request.IsCompleted ? task.CompletedAtUtc ?? now : null;
         task.UpdatedAtUtc = now;
 
@@ -245,6 +385,33 @@ internal sealed class WorkspaceRepository(
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task<WorkspaceTask> RestoreTaskAsync(
+        string userId,
+        Guid taskId,
+        CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory
+            .CreateDbContextAsync(cancellationToken);
+        var task = await dbContext.TaskItems
+            .IgnoreQueryFilters()
+            .Include(static item => item.TaskList)
+                .ThenInclude(static list => list.Workspace)
+            .Include(static item => item.Steps)
+            .Include(item => item.UserStates.Where(state => state.UserId == userId))
+            .Include(item => item.MyDayEntries.Where(entry => entry.UserId == userId))
+            .SingleAsync(
+                item => item.Id == taskId
+                    && item.TaskList.Workspace.OwnerUserId == userId,
+                cancellationToken);
+        task.DeletedAtUtc = null;
+        task.UpdatedAtUtc = timeProvider.GetUtcNow();
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return ToWorkspaceTask(
+            task,
+            GetLocalDate(task.TaskList.Workspace.TimeZoneId),
+            userId);
+    }
+
     private static Task<Workspace> GetWorkspaceAsync(
         ApplicationDbContext dbContext,
         string userId,
@@ -254,6 +421,14 @@ internal sealed class WorkspaceRepository(
             .SingleAsync(
                 workspace => workspace.OwnerUserId == userId,
                 cancellationToken);
+
+    private static Task<Workspace> GetTrackedWorkspaceAsync(
+        ApplicationDbContext dbContext,
+        string userId,
+        CancellationToken cancellationToken) =>
+        dbContext.Workspaces.SingleAsync(
+            workspace => workspace.OwnerUserId == userId,
+            cancellationToken);
 
     private static Task<TaskList> GetListAsync(
         ApplicationDbContext dbContext,
@@ -294,6 +469,19 @@ internal sealed class WorkspaceRepository(
             .OrderByDescending(static task => task.Position)
             .FirstOrDefaultAsync(cancellationToken);
         return (lastTask?.Position ?? -1) + 1;
+    }
+
+    private static async Task<int> GetNextListPositionAsync(
+        ApplicationDbContext dbContext,
+        string userId,
+        CancellationToken cancellationToken)
+    {
+        var lastMembership = await dbContext.TaskListMembers
+            .AsNoTracking()
+            .Where(member => member.UserId == userId)
+            .OrderByDescending(static member => member.Position)
+            .FirstOrDefaultAsync(cancellationToken);
+        return (lastMembership?.Position ?? -1) + 1;
     }
 
     private static async Task AddToMyDayAsync(
@@ -385,6 +573,11 @@ internal sealed class WorkspaceRepository(
             task.TaskListId,
             task.Title,
             GetDueLabel(task, today),
+            today,
+            task.TaskList.Workspace.TimeZoneId,
+            task.DueOn,
+            task.DueTime,
+            task.DueTimeZoneId,
             task.CompletedAtUtc is not null,
             task.UserStates.Any(state =>
                 string.Equals(
@@ -406,6 +599,17 @@ internal sealed class WorkspaceRepository(
                     step.CompletedAtUtc is not null))
                 .ToArray(),
             task.Notes ?? string.Empty);
+
+    private static string ValidateListName(string? name)
+    {
+        var trimmedName = name?.Trim() ?? string.Empty;
+        if (trimmedName.Length is 0)
+        {
+            throw new ArgumentException("List name is required.", nameof(name));
+        }
+
+        return trimmedName;
+    }
 
     private static string GetDueLabel(TaskItem task, DateOnly today)
     {

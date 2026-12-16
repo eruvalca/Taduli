@@ -257,19 +257,30 @@ public sealed partial class Lists(
 
         _isSavingTask = true;
         _taskSaveError = null;
-        await Task.Yield();
-
-        var task = await listCatalog.CreateTaskAsync(
-            SelectedList.Id,
-            title,
-            addToMyDay: false,
-            CancellationToken.None);
-        _isSavingTask = false;
-        _showTaskAddedFeedback = task is not null;
-        _isAddingTask = task is null;
-        if (task is null)
+        try
         {
+            await Task.Yield();
+            var task = await listCatalog.CreateTaskAsync(
+                SelectedList.Id,
+                title,
+                addToMyDay: false,
+                CancellationToken.None);
+            _showTaskAddedFeedback = task is not null;
+            _isAddingTask = task is null;
+            if (task is null)
+            {
+                _taskSaveError = "The task could not be added.";
+            }
+        }
+        catch (WorkspacePersistenceException)
+        {
+            _showTaskAddedFeedback = false;
+            _isAddingTask = true;
             _taskSaveError = "The task could not be added.";
+        }
+        finally
+        {
+            _isSavingTask = false;
         }
     }
 
