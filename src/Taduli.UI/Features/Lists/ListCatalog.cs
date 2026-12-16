@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Taduli.SharedKernel.Workspaces;
 using Taduli.UI.Features.Tasks;
 
 namespace Taduli.UI.Features.Lists;
@@ -87,12 +88,26 @@ public sealed class ListCatalog
     };
 
     private readonly HashSet<int> _myDayTaskIds = [1, 2, 3, 4, 5, 6];
+    private Task? _initializationTask;
+    private IWorkspaceDataService? _workspaceDataService;
     private int _nextTaskId = 11;
 
     public event EventHandler? Changed;
 
     public IReadOnlyList<ListSummary> Lists =>
         _lists.Select(GetSummary).ToArray();
+
+    public bool IsWorkspaceBacked { get; private set; }
+
+    public Task InitializeAsync(
+        IWorkspaceDataService workspaceDataService,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(workspaceDataService);
+        _workspaceDataService = workspaceDataService;
+        return _initializationTask ??=
+            InitializeCoreAsync(cancellationToken);
+    }
 
     public ListMutationResult Create(string? name)
     {
@@ -219,6 +234,13 @@ public sealed class ListCatalog
     public IReadOnlyList<TaskListItem> GetMyDayTasks() =>
         _tasks.Where(task => _myDayTaskIds.Contains(task.Id)).ToArray();
 
+    public IReadOnlyList<TaskListItem> GetMyDaySuggestions() =>
+        _tasks
+            .Where(task =>
+                !task.IsCompleted
+                && !_myDayTaskIds.Contains(task.Id))
+            .ToArray();
+
     public bool IsInMyDay(int taskId) => _myDayTaskIds.Contains(taskId);
 
     public IReadOnlyList<TaskListItem> GetImportantTasks() =>
@@ -305,6 +327,39 @@ public sealed class ListCatalog
         return AddTask(task) ? task : null;
     }
 
+    public async Task<TaskListItem?> CreateTaskAsync(
+        Guid listId,
+        string? title,
+        bool addToMyDay,
+        CancellationToken cancellationToken = default)
+    {
+        var trimmedTitle = title?.Trim() ?? string.Empty;
+        var list = _lists.SingleOrDefault(candidate => candidate.Id == listId);
+        if (list is null || trimmedTitle.Length is 0)
+        {
+            return null;
+        }
+
+        if (!IsWorkspaceBacked || _workspaceDataService is null)
+        {
+            var localTask = new TaskListItem(
+                AllocateTaskId(),
+                trimmedTitle,
+                list.Name,
+                string.Empty);
+            return AddTask(localTask, addToMyDay) ? localTask : null;
+        }
+
+        var persistedTask = await _workspaceDataService.CreateTaskAsync(
+            new CreateWorkspaceTaskRequest(
+                listId,
+                trimmedTitle,
+                addToMyDay),
+            cancellationToken);
+        var task = ToTaskListItem(persistedTask, AllocateTaskId());
+        return AddTask(task, addToMyDay) ? task : null;
+    }
+
     public bool ToggleTaskCompletion(int taskId)
     {
         return ReplaceTask(
@@ -326,6 +381,23 @@ public sealed class ListCatalog
 
     public bool AddMyDayTask(TaskListItem task)
     {
+        ArgumentNullException.ThrowIfNull(task);
+        return AddMyDayTaskLocal(task);
+    }
+
+    private bool AddMyDayTaskLocal(TaskListItem task)
+    {
+        if (_tasks.Exists(existing => existing.Id == task.Id))
+        {
+            var added = _myDayTaskIds.Add(task.Id);
+            if (added)
+            {
+                NotifyChanged();
+            }
+
+            return true;
+        }
+
         return AddTask(task, addToMyDay: true);
     }
 
@@ -351,6 +423,9 @@ public sealed class ListCatalog
     }
 
     public bool UpdateTask(TaskListItem updatedTask)
+        => UpdateTaskLocal(updatedTask);
+
+    private bool UpdateTaskLocal(TaskListItem updatedTask)
     {
         ArgumentNullException.ThrowIfNull(updatedTask);
 
@@ -358,7 +433,54 @@ public sealed class ListCatalog
                && ReplaceTask(updatedTask.Id, _ => updatedTask);
     }
 
+    public async Task<bool> UpdateTaskAsync(
+        TaskListItem updatedTask,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(updatedTask);
+
+        var currentTask = _tasks.SingleOrDefault(task => task.Id == updatedTask.Id);
+        var destinationList = _lists.SingleOrDefault(
+            list => list.Name.Equals(
+                updatedTask.ListName,
+                StringComparison.OrdinalIgnoreCase));
+        if (currentTask is null || destinationList is null)
+        {
+            return false;
+        }
+
+        if (!IsWorkspaceBacked
+            || _workspaceDataService is null
+            || updatedTask.SourceId is not Guid sourceId)
+        {
+            return UpdateTaskLocal(updatedTask);
+        }
+
+        var persistedTask = await _workspaceDataService.UpdateTaskAsync(
+            sourceId,
+            new UpdateWorkspaceTaskRequest(
+                destinationList.Id,
+                updatedTask.Title,
+                updatedTask.Notes,
+                updatedTask.IsCompleted,
+                updatedTask.IsImportant,
+                updatedTask.TaskSteps
+                    .Select(static step => new UpdateWorkspaceTaskStep(
+                        step.SourceId,
+                        step.Title,
+                        step.IsCompleted))
+                    .ToArray()),
+            cancellationToken);
+        ReplaceTask(
+            updatedTask.Id,
+            _ => ToTaskListItem(persistedTask, updatedTask.Id));
+        return true;
+    }
+
     public bool DeleteTask(int taskId)
+        => DeleteTaskLocal(taskId);
+
+    private bool DeleteTaskLocal(int taskId)
     {
         var index = _tasks.FindIndex(task => task.Id == taskId);
         if (index < 0)
@@ -370,6 +492,157 @@ public sealed class ListCatalog
         _myDayTaskIds.Remove(taskId);
         NotifyChanged();
         return true;
+    }
+
+    public async Task<bool> DeleteTaskAsync(
+        int taskId,
+        CancellationToken cancellationToken = default)
+    {
+        var task = _tasks.SingleOrDefault(candidate => candidate.Id == taskId);
+        if (task is null)
+        {
+            return false;
+        }
+
+        if (IsWorkspaceBacked
+            && _workspaceDataService is not null
+            && task.SourceId is Guid sourceId)
+        {
+            await _workspaceDataService.DeleteTaskAsync(
+                sourceId,
+                cancellationToken);
+        }
+
+        return DeleteTaskLocal(taskId);
+    }
+
+    public async Task<bool> AddMyDayTaskAsync(
+        TaskListItem task,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(task);
+
+        if (!IsWorkspaceBacked
+            || _workspaceDataService is null
+            || task.SourceId is not Guid sourceId)
+        {
+            return AddMyDayTaskLocal(task);
+        }
+
+        await _workspaceDataService.SetTaskInMyDayAsync(
+            sourceId,
+            isInMyDay: true,
+            cancellationToken);
+        var added = _myDayTaskIds.Add(task.Id);
+        if (added)
+        {
+            NotifyChanged();
+        }
+
+        return true;
+    }
+
+    public async Task<bool> RemoveMyDayTaskAsync(
+        int taskId,
+        CancellationToken cancellationToken = default)
+    {
+        var task = _tasks.SingleOrDefault(candidate => candidate.Id == taskId);
+        if (task is null)
+        {
+            return false;
+        }
+
+        if (IsWorkspaceBacked
+            && _workspaceDataService is not null
+            && task.SourceId is Guid sourceId)
+        {
+            await _workspaceDataService.SetTaskInMyDayAsync(
+                sourceId,
+                isInMyDay: false,
+                cancellationToken);
+        }
+
+        var removed = _myDayTaskIds.Remove(taskId);
+        if (removed)
+        {
+            NotifyChanged();
+        }
+
+        return removed;
+    }
+
+    private async Task InitializeCoreAsync(CancellationToken cancellationToken)
+    {
+        if (_workspaceDataService is null)
+        {
+            return;
+        }
+
+        var snapshot = await _workspaceDataService.GetWorkspaceAsync(
+            cancellationToken);
+        if (snapshot is null)
+        {
+            return;
+        }
+
+        LoadWorkspace(snapshot);
+    }
+
+    private void LoadWorkspace(WorkspaceSnapshot snapshot)
+    {
+        _lists.Clear();
+        _tasks.Clear();
+        _myDayTaskIds.Clear();
+        _listIdsByAlias.Clear();
+
+        foreach (var sourceList in snapshot.Lists)
+        {
+            var list = new ListSummary(
+                sourceList.Id,
+                sourceList.Name,
+                CreateUniqueRouteName(sourceList.Name, excludedListId: null),
+                sourceList.IsDefault,
+                TaskCount: 0,
+                OpenTaskCount: 0);
+            _lists.Add(list);
+            _listIdsByAlias[sourceList.Name] = sourceList.Id;
+        }
+
+        foreach (var sourceTask in snapshot.Tasks)
+        {
+            var task = ToTaskListItem(sourceTask, AllocateTaskId());
+            _tasks.Add(task);
+            if (sourceTask.IsInMyDay)
+            {
+                _myDayTaskIds.Add(task.Id);
+            }
+        }
+
+        IsWorkspaceBacked = true;
+        NotifyChanged();
+    }
+
+    private TaskListItem ToTaskListItem(WorkspaceTask sourceTask, int taskId)
+    {
+        var listName = _lists
+            .Single(list => list.Id == sourceTask.ListId)
+            .Name;
+        return new TaskListItem(
+            taskId,
+            sourceTask.Title,
+            listName,
+            sourceTask.DueLabel,
+            sourceTask.IsCompleted,
+            sourceTask.IsImportant,
+            sourceTask.Steps
+                .Select(static (step, index) => new TaskStepItem(
+                    index + 1,
+                    step.Title,
+                    step.IsCompleted,
+                    step.Id))
+                .ToArray(),
+            sourceTask.Notes,
+            sourceTask.Id);
     }
 
     private ListSummary GetSummary(ListSummary list)

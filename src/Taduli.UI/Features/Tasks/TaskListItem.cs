@@ -8,7 +8,8 @@ public sealed record class TaskListItem(
     bool IsCompleted = false,
     bool IsImportant = false,
     IReadOnlyList<TaskStepItem>? Steps = null,
-    string Notes = "")
+    string Notes = "",
+    Guid? SourceId = null)
 {
     public IReadOnlyList<TaskStepItem> TaskSteps => Steps ?? [];
 

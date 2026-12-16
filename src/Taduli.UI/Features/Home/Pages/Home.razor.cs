@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
+using Taduli.SharedKernel.Workspaces;
 using Taduli.UI.Features.Home.Components;
 using Taduli.UI.Features.Lists;
 using Taduli.UI.Features.Tasks;
@@ -9,7 +10,8 @@ namespace Taduli.UI.Features.Home.Pages;
 public sealed partial class Home(
     PersistentComponentState componentState,
     IJSRuntime jsRuntime,
-    ListCatalog listCatalog) : IAsyncDisposable
+    ListCatalog listCatalog,
+    IWorkspaceDataService workspaceDataService) : IAsyncDisposable
 {
     private const string DateLabelPersistenceKey = "Taduli.MyDay.DateLabel";
 
@@ -29,6 +31,7 @@ public sealed partial class Home(
     private bool _showCompleted;
     private bool _restoreFocusToTaskHeading;
     private bool _failNextSave;
+    private bool _usesDiagnosticFixture;
     private string? _taskSaveError;
     [Parameter]
     [SupplyParameterFromQuery]
@@ -92,9 +95,12 @@ public sealed partial class Home(
         }
     }
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         listCatalog.Changed += HandleListsChanged;
+        await listCatalog.InitializeAsync(
+            workspaceDataService,
+            CancellationToken.None);
 
         if (!componentState.TryTakeFromJson<string>(
                 DateLabelPersistenceKey,
@@ -113,23 +119,44 @@ public sealed partial class Home(
         _persistingSubscription = componentState.RegisterOnPersisting(PersistDateLabelAsync);
 
         var scenario = State?.Trim().ToUpperInvariant();
-        _failNextSave = string.Equals(scenario, "SAVE-ERROR", StringComparison.Ordinal);
-        IsFirstRun = string.Equals(scenario, "EMPTY", StringComparison.Ordinal);
-        UsesPlanningLayout = scenario is not null and not "POPULATED";
-
-        if (UsesPlanningLayout)
+        _usesDiagnosticFixture = !string.IsNullOrWhiteSpace(scenario);
+        if (_usesDiagnosticFixture)
         {
-            SeedSuggestions(
-                !string.Equals(scenario, "NO-SUGGESTIONS", StringComparison.Ordinal)
-                && !IsFirstRun);
-            if (string.Equals(scenario, "SUGGESTION-ADDED", StringComparison.Ordinal))
+            _failNextSave = string.Equals(
+                scenario,
+                "SAVE-ERROR",
+                StringComparison.Ordinal);
+            IsFirstRun = string.Equals(
+                scenario,
+                "EMPTY",
+                StringComparison.Ordinal);
+            UsesPlanningLayout = scenario is not "POPULATED";
+            if (UsesPlanningLayout)
             {
-                AddSuggestionFromSeed(0);
+                SeedSuggestions(
+                    !string.Equals(
+                        scenario,
+                        "NO-SUGGESTIONS",
+                        StringComparison.Ordinal)
+                    && !IsFirstRun);
+                if (string.Equals(
+                    scenario,
+                    "SUGGESTION-ADDED",
+                    StringComparison.Ordinal))
+                {
+                    await AddSuggestionAtAsync(0);
+                }
             }
         }
         else
         {
             _tasks.AddRange(listCatalog.GetMyDayTasks());
+            UsesPlanningLayout = listCatalog.IsWorkspaceBacked;
+            IsFirstRun = UsesPlanningLayout && listCatalog.GetTasks().Count is 0;
+            if (UsesPlanningLayout)
+            {
+                _suggestions.AddRange(listCatalog.GetMyDaySuggestions());
+            }
         }
     }
 
@@ -166,12 +193,7 @@ public sealed partial class Home(
         ]);
     }
 
-    private void AddSuggestionFromSeed(int index)
-    {
-        AddSuggestionAt(index);
-    }
-
-    private Task ToggleTaskCompletionAsync(int taskId)
+    private async Task ToggleTaskCompletionAsync(int taskId)
     {
         var task = _tasks.FirstOrDefault(item => item.Id == taskId);
         if (task is not null)
@@ -183,21 +205,21 @@ public sealed partial class Home(
                 _restoreFocusToTaskHeading = true;
             }
 
-            listCatalog.UpdateTask(task with { IsCompleted = isCompleted });
+            await listCatalog.UpdateTaskAsync(
+                task with { IsCompleted = isCompleted },
+                CancellationToken.None);
         }
-
-        return Task.CompletedTask;
     }
 
-    private Task ToggleTaskImportanceAsync(int taskId)
+    private async Task ToggleTaskImportanceAsync(int taskId)
     {
         var task = _tasks.FirstOrDefault(item => item.Id == taskId);
         if (task is not null)
         {
-            listCatalog.UpdateTask(task with { IsImportant = !task.IsImportant });
+            await listCatalog.UpdateTaskAsync(
+                task with { IsImportant = !task.IsImportant },
+                CancellationToken.None);
         }
-
-        return Task.CompletedTask;
     }
 
     private void OpenTask(int taskId)
@@ -210,7 +232,7 @@ public sealed partial class Home(
         _selectedTaskId = null;
     }
 
-    private void UpdateTask(TaskListItem updatedTask)
+    private async Task UpdateTaskAsync(TaskListItem updatedTask)
     {
         var currentTask = _tasks.FirstOrDefault(task => task.Id == updatedTask.Id);
         if (currentTask is not null
@@ -219,10 +241,10 @@ public sealed partial class Home(
             _taskUndoState.RecordCompletion(currentTask, updatedTask.IsCompleted);
         }
 
-        listCatalog.UpdateTask(updatedTask);
+        await listCatalog.UpdateTaskAsync(updatedTask, CancellationToken.None);
     }
 
-    private void DeleteTask(int taskId)
+    private async Task DeleteTaskAsync(int taskId)
     {
         ClearSuggestionUndo(taskId);
         var position = _tasks.FindIndex(task => task.Id == taskId);
@@ -233,7 +255,7 @@ public sealed partial class Home(
 
         _taskUndoState.RecordDeletion(_tasks[position], position);
         _restoreFocusToTaskHeading = true;
-        listCatalog.DeleteTask(taskId);
+        await listCatalog.DeleteTaskAsync(taskId, CancellationToken.None);
         _selectedTaskId = null;
     }
 
@@ -301,12 +323,12 @@ public sealed partial class Home(
             return;
         }
 
-        var task = new TaskListItem(
-            listCatalog.AllocateTaskId(),
+        var task = await listCatalog.CreateTaskAsync(
+            defaultList.Id,
             title.Trim(),
-            defaultList.Name,
-            "Today");
-        if (!listCatalog.AddMyDayTask(task))
+            addToMyDay: true,
+            CancellationToken.None);
+        if (task is null)
         {
             _taskSaveError = "The task could not be added.";
             _isSavingTask = false;
@@ -318,22 +340,24 @@ public sealed partial class Home(
         _isSavingTask = false;
         _isAddingTask = false;
         _showTaskAddedFeedback = true;
+        if (!_usesDiagnosticFixture)
+        {
+            IsFirstRun = false;
+        }
     }
 
-    private Task AddSuggestionAsync(int suggestionId)
+    private async Task AddSuggestionAsync(int suggestionId)
     {
         var suggestionIndex = _suggestions.FindIndex(task => task.Id == suggestionId);
         if (suggestionIndex < 0)
         {
-            return Task.CompletedTask;
+            return;
         }
 
-        if (AddSuggestionAt(suggestionIndex))
+        if (await AddSuggestionAtAsync(suggestionIndex))
         {
             _taskUndoState.Clear();
         }
-
-        return Task.CompletedTask;
     }
 
     private async Task UndoSuggestionAsync()
@@ -349,8 +373,10 @@ public sealed partial class Home(
             }
 
             var task = _tasks[taskIndex];
+            await listCatalog.RemoveMyDayTaskAsync(
+                task.Id,
+                CancellationToken.None);
             _tasks.RemoveAt(taskIndex);
-            listCatalog.DeleteTask(task.Id);
             if (_selectedTaskId == task.Id)
             {
                 _selectedTaskId = null;
@@ -363,7 +389,7 @@ public sealed partial class Home(
         }
     }
 
-    private Task UndoTaskActionAsync()
+    private async Task UndoTaskActionAsync()
     {
         var tasksBeforeUndo = _tasks.ToDictionary(static task => task.Id);
         if (_taskUndoState.Undo(_tasks))
@@ -375,11 +401,15 @@ public sealed partial class Home(
             {
                 if (listCatalog.FindTask(task.Id) is null)
                 {
-                    listCatalog.AddMyDayTask(task);
+                    await listCatalog.AddMyDayTaskAsync(
+                        task,
+                        CancellationToken.None);
                 }
                 else
                 {
-                    listCatalog.UpdateTask(task);
+                    await listCatalog.UpdateTaskAsync(
+                        task,
+                        CancellationToken.None);
                 }
             }
 
@@ -389,7 +419,6 @@ public sealed partial class Home(
             }
         }
 
-        return Task.CompletedTask;
     }
 
     private void ClearSuggestionUndo(int taskId)
@@ -436,7 +465,7 @@ public sealed partial class Home(
             dueLabel,
             IsImportant: isImportant);
 
-    private bool AddSuggestionAt(int index)
+    private async Task<bool> AddSuggestionAtAsync(int index)
     {
         if (index < 0 || index >= _suggestions.Count)
         {
@@ -447,7 +476,9 @@ public sealed partial class Home(
         {
             ListName = listCatalog.ResolveListName(_suggestions[index].ListName),
         };
-        if (!listCatalog.AddMyDayTask(suggestion))
+        if (!await listCatalog.AddMyDayTaskAsync(
+                suggestion,
+                CancellationToken.None))
         {
             return false;
         }

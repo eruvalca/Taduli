@@ -8,6 +8,66 @@ namespace Taduli.EndToEndTests;
 public sealed class MyDayTests(AspireTestHostFixture fixture)
 {
     [Fact]
+    public async Task NewAccountUsesWorkspaceStateThroughNormalMyDayNavigation()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+        var email = $"my-day-{Guid.NewGuid():N}@example.test";
+        var signInResponse = await browser.Context.APIRequest.PostAsync(
+            $"{AspireTestHostFixture.SignInPath}?email={Uri.EscapeDataString(email)}",
+            new APIRequestContextOptions
+            {
+                Headers = new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    [AspireTestHostFixture.SignInTokenHeaderName] =
+                        fixture.SignInToken,
+                },
+            });
+        signInResponse.Status.ShouldBe(204);
+
+        await NavigateToAsync(page, "/");
+        var firstRunPrompt = page.GetByRole(
+            AriaRole.Heading,
+            new PageGetByRoleOptions { Name = "Start with one task" });
+        await firstRunPrompt.WaitForAsync();
+        page.Url.ShouldNotContain("?state=");
+
+        await page.Locator(".first-run-tasks .add-task").ClickAsync();
+        await page.Locator("#quick-add-title input").FillAsync("Plan the first task");
+        await page.Locator("#quick-add-title input").PressAsync("Enter");
+        await page.Locator(".today-plan-card .task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Plan the first task" })
+            .WaitForAsync();
+
+        await NavigateToAsync(page, "/lists/tasks");
+        await page.Locator(".list-task-section .add-task").ClickAsync();
+        await page.Locator("#quick-add-title input").FillAsync("Suggest this task");
+        await page.Locator("#quick-add-title input").PressAsync("Enter");
+        await page.Locator(".list-task-section .task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Suggest this task" })
+            .WaitForAsync();
+
+        await NavigateToAsync(page, "/");
+        var suggestion = page.Locator(".suggestion-row")
+            .Filter(new LocatorFilterOptions { HasText = "Suggest this task" });
+        await suggestion.WaitForAsync();
+        (await firstRunPrompt.CountAsync()).ShouldBe(0);
+        await suggestion.Locator("fluent-button").ClickAsync();
+        await page.Locator(".today-plan-card .task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Suggest this task" })
+            .WaitForAsync();
+        await page.GetByText(
+            "2 tasks planned",
+            new PageGetByTextOptions { Exact = true }).WaitForAsync();
+
+        await NavigateToAsync(page, "/");
+        var persistedTask = page.Locator(".today-plan-card .task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Suggest this task" });
+        await persistedTask.WaitForAsync();
+        (await persistedTask.IsVisibleAsync()).ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task PopulatedPlanCompletesTaskAndExposesCompletedList()
     {
         await using var browser = await OpenBrowserAsync();

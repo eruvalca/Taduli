@@ -1,4 +1,5 @@
 using System.Globalization;
+using Taduli.SharedKernel.Workspaces;
 using Taduli.UI.Features.Lists;
 using Taduli.UI.Features.Tasks;
 
@@ -6,6 +7,55 @@ namespace Taduli.UnitTests;
 
 public sealed class ListCatalogTests
 {
+    [Fact]
+    public async Task InitializeReplacesDemoStateWithAuthenticatedWorkspace()
+    {
+        var listId = Guid.NewGuid();
+        var myDayTaskId = Guid.NewGuid();
+        var suggestionTaskId = Guid.NewGuid();
+        var dataService = new WorkspaceDataServiceStub(
+            new WorkspaceSnapshot(
+                [new WorkspaceList(listId, "Tasks", IsDefault: true)],
+                [
+                    new WorkspaceTask(
+                        myDayTaskId,
+                        listId,
+                        "Planned task",
+                        "Today",
+                        IsCompleted: false,
+                        IsImportant: false,
+                        IsInMyDay: true,
+                        Steps: [],
+                        Notes: string.Empty),
+                    new WorkspaceTask(
+                        suggestionTaskId,
+                        listId,
+                        "Available task",
+                        string.Empty,
+                        IsCompleted: false,
+                        IsImportant: true,
+                        IsInMyDay: false,
+                        Steps: [],
+                        Notes: string.Empty),
+                ]));
+        var catalog = new ListCatalog();
+
+        await catalog.InitializeAsync(
+            dataService,
+            TestContext.Current.CancellationToken);
+
+        catalog.IsWorkspaceBacked.ShouldBeTrue();
+        catalog.Lists.Select(static list => list.Name).ShouldBe(["Tasks"]);
+        catalog.GetMyDayTasks()
+            .Select(static task => task.Title)
+            .ShouldBe(["Planned task"]);
+        catalog.GetMyDaySuggestions()
+            .Select(static task => task.Title)
+            .ShouldBe(["Available task"]);
+        catalog.GetTasks()
+            .ShouldAllBe(static task => task.SourceId.HasValue);
+    }
+
     [Fact]
     public void CreateAddsTrimmedListWithUniqueRouteAndNotifiesSubscribers()
     {
@@ -283,5 +333,38 @@ public sealed class ListCatalogTests
         catalog.GetTasks(tasks.Id)
             .Where(static task => task.Id is 7 or 8 or 9)
             .ShouldAllBe(static task => task.ListName == "Tasks");
+    }
+
+    private sealed class WorkspaceDataServiceStub(WorkspaceSnapshot snapshot)
+        : IWorkspaceDataService
+    {
+        public Task<WorkspaceSnapshot?> GetWorkspaceAsync(
+            CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.FromResult<WorkspaceSnapshot?>(snapshot);
+        }
+
+        public Task<WorkspaceTask> CreateTaskAsync(
+            CreateWorkspaceTaskRequest request,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<WorkspaceTask> UpdateTaskAsync(
+            Guid taskId,
+            UpdateWorkspaceTaskRequest request,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task DeleteTaskAsync(
+            Guid taskId,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task SetTaskInMyDayAsync(
+            Guid taskId,
+            bool isInMyDay,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
     }
 }
