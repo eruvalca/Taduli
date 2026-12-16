@@ -234,9 +234,27 @@ public sealed class AccountMenuTests(AspireTestHostFixture fixture)
             .ClickAsync();
         var drawer = page.Locator(".task-details-drawer");
         await drawer.WaitForAsync();
-        await page.Locator("#account-menu-trigger").ClickAsync();
+        await WaitForElementInsideFocusAsync(page, ".task-details-drawer");
+        await page.EvaluateAsync(
+            "() => { const originalAddEventListener = " +
+            "document.addEventListener; globalThis.accountMenuKeydownState = []; " +
+            "document.addEventListener = function(type, listener, options) { " +
+            "if (type === 'keydown') { " +
+            "globalThis.accountMenuKeydownState.push(" +
+            "document.querySelector('#account-menu-panel') !== null); } " +
+            "return originalAddEventListener.call(this, type, listener, options); }; }");
+
         var menu = page.Locator("#account-menu-panel");
+        await page.Locator("#account-menu-trigger").ClickAsync();
         await menu.WaitForAsync();
+        await page.WaitForFunctionAsync(
+            "() => globalThis.accountMenuKeydownState.length > 0");
+        var keydownRegistrationState =
+            await page.EvaluateAsync<bool[]>(
+                "() => globalThis.accountMenuKeydownState");
+        keydownRegistrationState.ShouldNotBeEmpty();
+        keydownRegistrationState[0].ShouldBeFalse();
+
         await page.Locator("#account-menu-trigger").FocusAsync();
 
         await page.Keyboard.PressAsync("Escape");

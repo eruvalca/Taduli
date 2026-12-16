@@ -10,8 +10,36 @@ internal sealed class AccountMenuInterop(IJSRuntime jsRuntime) : IAsyncDisposabl
 
     private readonly SemaphoreSlim _lifecycleLock = new(1, 1);
     private bool _isDisposed;
+    private bool _isInitialized;
     private IJSObjectReference? _module;
     private ElementReference? _rootElement;
+
+    public async Task InitializeAsync(ElementReference rootElement)
+    {
+        await _lifecycleLock.WaitAsync(CancellationToken.None);
+        try
+        {
+            if (_isDisposed || _isInitialized)
+            {
+                return;
+            }
+
+            _rootElement = rootElement;
+            var module = await GetModuleAsync();
+            await module.InvokeVoidAsync(
+                "initialize",
+                CancellationToken.None,
+                rootElement);
+            _isInitialized = true;
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        finally
+        {
+            _lifecycleLock.Release();
+        }
+    }
 
     public async Task<string?> GetPreferenceAsync()
     {

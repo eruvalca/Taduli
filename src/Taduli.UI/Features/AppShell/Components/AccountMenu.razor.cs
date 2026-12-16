@@ -66,8 +66,13 @@ public sealed partial class AccountMenu(
             _restoreFocusAfterClose);
     }
 
-    private void ToggleMenu()
+    private async Task ToggleMenuAsync()
     {
+        if (!_isOpen)
+        {
+            await _interop.InitializeAsync(_rootElement);
+        }
+
         _restoreFocusAfterClose = true;
         _isOpen = !_isOpen;
     }
