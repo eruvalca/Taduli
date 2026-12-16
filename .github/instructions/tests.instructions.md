@@ -13,3 +13,4 @@ applyTo: "tests/**"
 - To interact with Auto-rendered UI in E2E tests, wait for target `_bl_` attributes after navigation; for Fluent navigation actions, also wait for streaming completion and custom-element registration, then start the URL wait before click or Enter.
 - To test My Day actions, scope `fluent-checkbox` and `fluent-button` locators to the matching task row, suggestion row, plan card, or feedback region.
 - To fill My Day quick-add in Playwright, use `page.Locator("#quick-add-title input")` to select the native textbox.
+- To wait for rename/delete list dialogs in E2E tests, use visible `.list-dialog-primary-action` for rename and `.list-delete-button` for delete.
