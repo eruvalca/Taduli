@@ -11,7 +11,8 @@ applyTo: "src/Taduli/Components/**,src/Taduli/Features/**,src/Taduli.Client/**,s
 - Interactive components in `Taduli.UI` must remain browser-safe: do not access EF Core, `HttpContext`, or other server-only services.
 - Register services injected by Auto components in both the server and client dependency-injection containers. Put shared contracts in `Taduli.SharedKernel`.
 - Prefer Fluent UI Blazor layout, styling utilities, design tokens, and components over custom markup or CSS. Use custom CSS only when Fluent UI cannot express the required layout or styling.
-- Fluent UI Blazor v5 removed `FluentDesignTheme` and `FluentDesignSystemProvider`. Its runtime applies system light/dark colors through CSS variables; keep Taduli-specific palette values in semantic variables in `src/Taduli/wwwroot/app.css` and provide dark values with `prefers-color-scheme`.
+- Fluent UI Blazor v5 removed `FluentDesignTheme` and `FluentDesignSystemProvider`.
+- To support explicit and system themes, keep semantic palette variables with `prefers-color-scheme` defaults in `src/Taduli/wwwroot/app.css`, load `theme.js` at the start of `<body>` before Blazor, and use `TaduliTheme.setPreference` to update saved preferences and Fluent tokens.
 - Use the built-in Fluent UI Blazor icons instead of custom or external icons when possible; use the closest equivalent when no exact icon exists.
 - Use `rem` for typography, spacing, dimensions, breakpoints, and accessibility-sensitive sizing. Keep `px` for hairline borders, precise stroke widths, and geometry that should not scale.
 - Use the Fluent UI components and the namespaces already supplied by the relevant `_Imports.razor`. Use the Fluent UI Blazor project MCP server for component API details instead of introducing a second component library.
