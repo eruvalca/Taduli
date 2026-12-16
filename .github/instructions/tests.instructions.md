@@ -14,3 +14,4 @@ applyTo: "tests/**"
 - To test My Day actions, scope `fluent-checkbox` and `fluent-button` locators to the matching task row, suggestion row, plan card, or feedback region.
 - To fill My Day quick-add in Playwright, use `page.Locator("#quick-add-title input")` to select the native textbox.
 - To wait for rename/delete list dialogs in E2E tests, use visible `.list-dialog-primary-action` for rename and `.list-delete-button` for delete.
+- To assert Taduli Fluent button hover or pressed colors in browser tests, wait for the expected computed background after the interaction before reading it.
