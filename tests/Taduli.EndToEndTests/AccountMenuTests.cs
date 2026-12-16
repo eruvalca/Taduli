@@ -234,6 +234,7 @@ public sealed class AccountMenuTests(AspireTestHostFixture fixture)
             .ClickAsync();
         var drawer = page.Locator(".task-details-drawer");
         await drawer.WaitForAsync();
+        await WaitForElementInsideFocusAsync(page, ".task-details-drawer");
         await page.EvaluateAsync(
             "() => { const originalAddEventListener = " +
             "document.addEventListener; globalThis.accountMenuKeydownState = []; " +
