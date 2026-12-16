@@ -5,6 +5,25 @@ namespace Taduli.UnitTests;
 public sealed class TaskListItemTests
 {
     [Fact]
+    public void WithDueLabelCreatesStructuredSchedule()
+    {
+        var task = new TaskListItem(
+            1,
+            "Review concepts",
+            "Work",
+            string.Empty,
+            WorkspaceTodayOn: new DateOnly(2026, 12, 15),
+            WorkspaceTimeZoneId: "UTC");
+
+        var updatedTask = task.WithDueLabel("Tomorrow at 9:30 AM");
+
+        updatedTask.DueLabel.ShouldBe("Tomorrow at 9:30 AM");
+        updatedTask.DueOn.ShouldBe(new DateOnly(2026, 12, 16));
+        updatedTask.DueTime.ShouldBe(new TimeOnly(9, 30));
+        updatedTask.DueTimeZoneId.ShouldBe("UTC");
+    }
+
+    [Fact]
     public void AddStepAppendsTrimmedStepWithNextIdentifier()
     {
         var task = new TaskListItem(

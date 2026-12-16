@@ -8,6 +8,104 @@ namespace Taduli.EndToEndTests;
 public sealed class MyDayTests(AspireTestHostFixture fixture)
 {
     [Fact]
+    public async Task NewAccountUsesWorkspaceStateThroughNormalMyDayNavigation()
+    {
+        await using var browser = await OpenBrowserAsync();
+        var page = await browser.Context.NewPageAsync();
+        var email = $"my-day-{Guid.NewGuid():N}@example.test";
+        var signInResponse = await browser.Context.APIRequest.PostAsync(
+            $"{AspireTestHostFixture.SignInPath}?email={Uri.EscapeDataString(email)}",
+            new APIRequestContextOptions
+            {
+                Headers = new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    [AspireTestHostFixture.SignInTokenHeaderName] =
+                        fixture.SignInToken,
+                },
+            });
+        signInResponse.Status.ShouldBe(204);
+
+        await NavigateToAsync(page, "/");
+        var firstRunPrompt = page.GetByRole(
+            AriaRole.Heading,
+            new PageGetByRoleOptions { Name = "Start with one task" });
+        await firstRunPrompt.WaitForAsync();
+        page.Url.ShouldNotContain("?state=");
+
+        await page.WaitForFunctionAsync(
+            "() => document.querySelector('.first-run-tasks .add-task')" +
+            "?.getAttributeNames().some(name => name.startsWith('_bl_')) ?? false");
+        await page.Locator(".first-run-tasks .add-task").ClickAsync();
+        await page.Locator("#quick-add-title input").FillAsync("Plan the first task");
+        await page.Locator("#quick-add-title input").PressAsync("Enter");
+        await page.Locator(".today-plan-card .task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Plan the first task" })
+            .WaitForAsync();
+
+        await NavigateToAsync(page, "/lists");
+        await page.WaitForFunctionAsync(
+            "() => document.querySelector('.desktop-list-picker .new-list-button')" +
+            "?.getAttributeNames().some(name => name.startsWith('_bl_')) ?? false");
+        await page.Locator(".desktop-list-picker .new-list-button").ClickAsync();
+        await page.Locator("#list-name input:visible").FillAsync("Ideas");
+        await page.Locator(".list-dialog-primary-action:visible").ClickAsync();
+        await page.WaitForFunctionAsync(
+            "() => location.pathname === '/lists/ideas'");
+        await NavigateToAsync(page, "/lists/ideas");
+        await page.WaitForFunctionAsync(
+            "() => document.querySelector('.list-task-section .add-task')" +
+            "?.getAttributeNames().some(name => name.startsWith('_bl_')) ?? false");
+        await page.Locator(".list-task-section .add-task").ClickAsync();
+        await page.Locator("#quick-add-title input").FillAsync("Suggest this task");
+        await page.Locator("#quick-add-title input").PressAsync("Enter");
+        await page.Locator(".list-task-section .task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Suggest this task" })
+            .WaitForAsync();
+
+        await NavigateToAsync(page, "/");
+        var suggestion = page.Locator(".suggestion-row")
+            .Filter(new LocatorFilterOptions { HasText = "Suggest this task" });
+        await suggestion.WaitForAsync();
+        (await firstRunPrompt.CountAsync()).ShouldBe(0);
+        await suggestion.Locator("fluent-button").ClickAsync();
+        await page.Locator(".today-plan-card .task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Suggest this task" })
+            .WaitForAsync();
+        await page.GetByText(
+            "2 tasks planned",
+            new PageGetByTextOptions { Exact = true }).WaitForAsync();
+
+        await NavigateToAsync(page, "/");
+        var persistedTask = page.Locator(".today-plan-card .task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Suggest this task" });
+        await persistedTask.WaitForAsync();
+        await persistedTask.Locator(".task-open-button").ClickAsync();
+        await page.Locator("#task-details-due input").FillAsync("Tomorrow");
+        await page.Locator("#task-details-due input").PressAsync("Tab");
+        await page.WaitForFunctionAsync(
+            "() => [...document.querySelectorAll('.today-plan-card .task-row')]" +
+            ".some(row => row.textContent.includes('Suggest this task') " +
+            "&& row.textContent.includes('Tomorrow'))");
+        await page.Locator(".task-details-close").ClickAsync();
+
+        await persistedTask.Locator(".task-open-button").ClickAsync();
+        await page.Locator(".task-details-drawer .task-delete-button").ClickAsync();
+        await persistedTask.WaitForAsync(
+            new LocatorWaitForOptions
+            {
+                State = WaitForSelectorState.Detached,
+            });
+        await page.Locator(".my-day > .undo-feedback fluent-button").ClickAsync();
+        await persistedTask.WaitForAsync();
+
+        await NavigateToAsync(page, "/");
+        persistedTask = page.Locator(".today-plan-card .task-row")
+            .Filter(new LocatorFilterOptions { HasText = "Suggest this task" });
+        await persistedTask.WaitForAsync();
+        (await persistedTask.InnerTextAsync()).ShouldContain("Tomorrow");
+    }
+
+    [Fact]
     public async Task PopulatedPlanCompletesTaskAndExposesCompletedList()
     {
         await using var browser = await OpenBrowserAsync();

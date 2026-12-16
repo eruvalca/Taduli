@@ -7,7 +7,9 @@ using Taduli.Components;
 using Taduli.Data;
 using Taduli.Features.Account;
 using Taduli.Features.DemoData;
+using Taduli.Features.Workspaces;
 using Taduli.SharedKernel.DemoData;
+using Taduli.SharedKernel.Workspaces;
 using Taduli.UI.Features.Lists;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -39,6 +41,8 @@ builder.Services.AddFluentUIComponents();
 
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddScoped<IDemoDataService, ServerDemoDataService>();
+builder.Services.AddScoped<IWorkspaceDataService, ServerWorkspaceDataService>();
+builder.Services.AddScoped<WorkspaceRepository>();
 builder.Services.AddScoped<ListCatalog>();
 builder.Services.AddScoped<IdentityRedirectManager>();
 builder.Services.AddScoped<AuthenticationStateProvider, IdentityRevalidatingAuthenticationStateProvider>();
@@ -159,6 +163,7 @@ if (isAutomatedTesting)
     app.MapAutomatedTestingEndpoints();
 }
 app.MapDemoDataEndpoints();
+app.MapWorkspaceEndpoints();
 
 app.MapDefaultEndpoints();
 

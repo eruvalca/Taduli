@@ -95,9 +95,9 @@
                            Item="@SelectedTask"
                            IsInMyDay="@listCatalog.IsInMyDay(SelectedTask.Id)"
                            ListNames="@AvailableListNames"
-                           OnTaskChanged="UpdateTask"
+                           OnTaskChanged="UpdateTaskAsync"
                            OnClose="CloseTask"
-                           OnDelete="DeleteTask" />
+                           OnDelete="DeleteTaskAsync" />
     }
 
     @if (_showCreateDialog)

@@ -78,10 +78,15 @@ public sealed partial class ListNameDialog(
     private async Task SaveAsync()
     {
         var result = Mode is ListNameDialogMode.Create
-            ? listCatalog.Create(_name)
+            ? await listCatalog.CreateAsync(
+                _name,
+                CancellationToken.None)
             : List is null
                 ? ListMutationResult.Failure("This list no longer exists.")
-                : listCatalog.Rename(List.Id, _name);
+                : await listCatalog.RenameAsync(
+                    List.Id,
+                    _name,
+                    CancellationToken.None);
 
         if (!result.Succeeded)
         {

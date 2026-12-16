@@ -298,7 +298,7 @@ public sealed class AccountMenuTests(AspireTestHostFixture fixture)
         var page = await browser.Context.NewPageAsync();
 
         await SignInAsync(browser.Context, email, "Alex Morgan");
-        await NavigateToMyDayAsync(page);
+        await NavigateToMyDayAsync(page, "suggestion-added");
         await page.GetByLabel("Open details for Review homepage concepts")
             .ClickAsync();
         var drawer = page.Locator(".task-details-drawer");
@@ -458,10 +458,12 @@ public sealed class AccountMenuTests(AspireTestHostFixture fixture)
         response.Status.ShouldBe(204);
     }
 
-    private static async Task NavigateToMyDayAsync(IPage page)
+    private static async Task NavigateToMyDayAsync(
+        IPage page,
+        string state = "populated")
     {
         await page.GotoAsync(
-            "/",
+            $"/?state={state}",
             new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
         await WaitForAccountMenuToBecomeInteractiveAsync(page);
     }

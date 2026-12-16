@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.FluentUI.AspNetCore.Components;
+using Taduli.SharedKernel.Workspaces;
 using Taduli.UI.Features.Lists.Components;
 using Taduli.UI.Features.Tasks;
 using Icons = Microsoft.FluentUI.AspNetCore.Components.Icons;
@@ -8,7 +9,8 @@ namespace Taduli.UI.Features.Lists.Pages;
 
 public sealed partial class Lists(
     ListCatalog listCatalog,
-    NavigationManager navigationManager) : IDisposable
+    NavigationManager navigationManager,
+    IWorkspaceDataService workspaceDataService) : IDisposable
 {
     private bool _createOpenedFromRoute;
     private bool _isAddingTask;
@@ -78,9 +80,12 @@ public sealed partial class Lists(
             _ => new Icons.Regular.Size20.TaskListLtr(),
         };
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         listCatalog.Changed += HandleListsChanged;
+        await listCatalog.InitializeAsync(
+            workspaceDataService,
+            CancellationToken.None);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -178,34 +183,47 @@ public sealed partial class Lists(
         await InvokeAsync(StateHasChanged);
     }
 
-    private Task ToggleTaskCompletionAsync(int taskId)
+    private async Task ToggleTaskCompletionAsync(int taskId)
     {
         if (SelectedTask is null)
         {
             _restoreTaskHeadingFocus = true;
         }
 
-        listCatalog.ToggleTaskCompletion(taskId);
-        return Task.CompletedTask;
+        var task = listCatalog.FindTask(taskId);
+        if (task is not null)
+        {
+            await listCatalog.UpdateTaskAsync(
+                task with { IsCompleted = !task.IsCompleted },
+                CancellationToken.None);
+        }
     }
 
-    private Task ToggleTaskImportanceAsync(int taskId)
+    private async Task ToggleTaskImportanceAsync(int taskId)
     {
-        listCatalog.ToggleTaskImportance(taskId);
-        return Task.CompletedTask;
+        var task = listCatalog.FindTask(taskId);
+        if (task is not null)
+        {
+            await listCatalog.UpdateTaskAsync(
+                task with { IsImportant = !task.IsImportant },
+                CancellationToken.None);
+        }
     }
 
     private void OpenTask(int taskId) => _selectedTaskId = taskId;
 
     private void CloseTask() => _selectedTaskId = null;
 
-    private void UpdateTask(TaskListItem task) => listCatalog.UpdateTask(task);
+    private Task<bool> UpdateTaskAsync(TaskListItem task) =>
+        listCatalog.UpdateTaskAsync(task, CancellationToken.None);
 
-    private void DeleteTask()
+    private async Task DeleteTaskAsync()
     {
         if (_selectedTaskId is not null)
         {
-            listCatalog.DeleteTask(_selectedTaskId.Value);
+            await listCatalog.DeleteTaskAsync(
+                _selectedTaskId.Value,
+                CancellationToken.None);
             _selectedTaskId = null;
         }
     }
@@ -239,15 +257,30 @@ public sealed partial class Lists(
 
         _isSavingTask = true;
         _taskSaveError = null;
-        await Task.Yield();
-
-        var task = listCatalog.AddTask(SelectedList.Id, title);
-        _isSavingTask = false;
-        _showTaskAddedFeedback = task is not null;
-        _isAddingTask = task is null;
-        if (task is null)
+        try
         {
+            await Task.Yield();
+            var task = await listCatalog.CreateTaskAsync(
+                SelectedList.Id,
+                title,
+                addToMyDay: false,
+                CancellationToken.None);
+            _showTaskAddedFeedback = task is not null;
+            _isAddingTask = task is null;
+            if (task is null)
+            {
+                _taskSaveError = "The task could not be added.";
+            }
+        }
+        catch (WorkspacePersistenceException)
+        {
+            _showTaskAddedFeedback = false;
+            _isAddingTask = true;
             _taskSaveError = "The task could not be added.";
+        }
+        finally
+        {
+            _isSavingTask = false;
         }
     }
 

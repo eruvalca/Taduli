@@ -69,9 +69,11 @@ public sealed partial class ListDeleteDialog(
 
     private async Task DeleteAsync()
     {
-        if (!listCatalog.Delete(List.Id))
+        if (!await listCatalog.DeleteAsync(
+                List.Id,
+                CancellationToken.None))
         {
-            _error = "This is your last list, so it cannot be deleted.";
+            _error = "The list could not be deleted.";
             return;
         }
 

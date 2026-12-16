@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.FluentUI.AspNetCore.Components;
 using Microsoft.JSInterop;
+using Taduli.SharedKernel.Workspaces;
 using Taduli.UI.Features.Lists;
 using Icons = Microsoft.FluentUI.AspNetCore.Components.Icons;
 
@@ -10,7 +11,8 @@ namespace Taduli.UI.Features.Tasks.Components;
 public sealed partial class TaskWorkspaceView(
     ListCatalog listCatalog,
     NavigationManager navigationManager,
-    IJSRuntime jsRuntime) : IAsyncDisposable
+    IJSRuntime jsRuntime,
+    IWorkspaceDataService workspaceDataService) : IAsyncDisposable
 {
     private const string TitleId = "workspace-view-title";
 
@@ -102,9 +104,12 @@ public sealed partial class TaskWorkspaceView(
     private string TaskSectionLabel =>
         IsSearch ? "Search results" : $"{Title} tasks";
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         listCatalog.Changed += HandleListsChanged;
+        await listCatalog.InitializeAsync(
+            workspaceDataService,
+            CancellationToken.None);
     }
 
     protected override void OnParametersSet()
@@ -150,28 +155,43 @@ public sealed partial class TaskWorkspaceView(
             : [new TaskListGroup(string.Empty, tasks)];
     }
 
-    private Task ToggleTaskCompletionAsync(int taskId)
+    private async Task ToggleTaskCompletionAsync(int taskId)
     {
         RestoreFocusAfterTaskAction(ViewKind is not TaskViewKind.Search);
 
-        listCatalog.ToggleTaskCompletion(taskId);
-        return Task.CompletedTask;
+        var task = listCatalog.FindTask(taskId);
+        if (task is not null)
+        {
+            await listCatalog.UpdateTaskAsync(
+                task with { IsCompleted = !task.IsCompleted },
+                CancellationToken.None);
+        }
     }
 
-    private Task ReopenTaskAsync(int taskId)
+    private async Task ReopenTaskAsync(int taskId)
     {
         RestoreFocusAfterTaskAction(removesFocusedControl: true);
-        listCatalog.ToggleTaskCompletion(taskId);
-        return Task.CompletedTask;
+        var task = listCatalog.FindTask(taskId);
+        if (task is not null)
+        {
+            await listCatalog.UpdateTaskAsync(
+                task with { IsCompleted = !task.IsCompleted },
+                CancellationToken.None);
+        }
     }
 
-    private Task ToggleTaskImportanceAsync(int taskId)
+    private async Task ToggleTaskImportanceAsync(int taskId)
     {
         RestoreFocusAfterTaskAction(
             ViewKind is TaskViewKind.Important);
 
-        listCatalog.ToggleTaskImportance(taskId);
-        return Task.CompletedTask;
+        var task = listCatalog.FindTask(taskId);
+        if (task is not null)
+        {
+            await listCatalog.UpdateTaskAsync(
+                task with { IsImportant = !task.IsImportant },
+                CancellationToken.None);
+        }
     }
 
     private void OpenTask(int taskId)
@@ -184,14 +204,14 @@ public sealed partial class TaskWorkspaceView(
         _selectedTaskId = null;
     }
 
-    private void UpdateTask(TaskListItem task)
-    {
-        listCatalog.UpdateTask(task);
-    }
+    private Task<bool> UpdateTaskAsync(TaskListItem task) =>
+        listCatalog.UpdateTaskAsync(task, CancellationToken.None);
 
-    private void DeleteTask(int taskId)
+    private async Task DeleteTaskAsync(int taskId)
     {
-        if (listCatalog.DeleteTask(taskId))
+        if (await listCatalog.DeleteTaskAsync(
+                taskId,
+                CancellationToken.None))
         {
             _selectedTaskId = null;
         }
