@@ -46,20 +46,31 @@ public sealed class AccountMenuTests(AspireTestHostFixture fixture)
             "() => Promise.all(document.getAnimations().map(animation => " +
             "animation.finished.catch(() => undefined)))");
 
-        foreach (var viewport in new[]
-                 {
-                     new ViewportSize { Width = 1440, Height = 900 },
-                     new ViewportSize { Width = 820, Height = 960 },
-                 })
+        foreach (var restoreOnStartup in new[] { false, true })
         {
-            await systemDarkPage.SetViewportSizeAsync(viewport.Width, viewport.Height);
-            await explicitDarkPage.SetViewportSizeAsync(viewport.Width, viewport.Height);
-
-            var expected = await ReadShellSurfaceStylesAsync(systemDarkPage);
-            var actual = await ReadShellSurfaceStylesAsync(explicitDarkPage);
-            foreach (var style in expected)
+            if (restoreOnStartup)
             {
-                actual[style.Key].ShouldBe(style.Value, $"Shell style '{style.Key}'");
+                await explicitDarkPage.ReloadAsync();
+                await WaitForAccountMenuToBecomeInteractiveAsync(explicitDarkPage);
+                await explicitDarkPage.WaitForFunctionAsync(
+                    "() => document.documentElement.dataset.taduliTheme === 'dark'");
+            }
+
+            foreach (var viewport in new[]
+                     {
+                         new ViewportSize { Width = 1440, Height = 900 },
+                         new ViewportSize { Width = 820, Height = 960 },
+                     })
+            {
+                await systemDarkPage.SetViewportSizeAsync(viewport.Width, viewport.Height);
+                await explicitDarkPage.SetViewportSizeAsync(viewport.Width, viewport.Height);
+
+                var expected = await ReadShellSurfaceStylesAsync(systemDarkPage);
+                var actual = await ReadShellSurfaceStylesAsync(explicitDarkPage);
+                foreach (var style in expected)
+                {
+                    actual[style.Key].ShouldBe(style.Value, $"Shell style '{style.Key}'");
+                }
             }
         }
     }
