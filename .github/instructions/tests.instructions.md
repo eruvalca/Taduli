@@ -10,3 +10,4 @@ applyTo: "tests/**"
 - Pass `TestContext.Current.CancellationToken` to test operations that accept cancellation.
 - Run the affected test project with `dotnet test --project <test-project-path>`.
 - Select one test by passing an xUnit simple filter after `--`, for example `--filter-method Taduli.UnitTests.ServiceDefaultsTests.AddServiceDefaultsRegistersHealthyLivenessCheck`.
+- To interact with Auto-rendered UI in E2E tests, wait for target `_bl_` attributes after navigation; for Fluent navigation actions, also wait for streaming completion and custom-element registration, then start the URL wait before click or Enter.
