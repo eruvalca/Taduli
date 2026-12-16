@@ -503,6 +503,10 @@ public sealed class AccountMenuTests(AspireTestHostFixture fixture)
             "return getComputedStyle(control); }; " +
             "const style = (selector, property) => " +
             "controlStyle(selector)[property]; " +
+            "const search = document.querySelector(" +
+            "'.desktop-workspace-search fluent-text-input'); " +
+            "const searchRoot = search.shadowRoot.querySelector('.root'); " +
+            "const searchInput = search.shadowRoot.querySelector('input'); " +
             "return { " +
             "fluentBackground: getComputedStyle(document.documentElement)" +
             ".getPropertyValue('--colorNeutralBackground1').trim(), " +
@@ -512,8 +516,8 @@ public sealed class AccountMenuTests(AspireTestHostFixture fixture)
             "'#main-menu .shell-nav-item[href=\"/important\"]', 'backgroundColor'), " +
             "newListBackground: style('.new-list-nav-button', 'backgroundColor'), " +
             "newListForeground: style('.new-list-nav-button', 'color'), " +
-            "searchBackground: style('.desktop-workspace-search', 'backgroundColor'), " +
-            "searchForeground: style('.desktop-workspace-search', 'color'), " +
+            "searchBackground: getComputedStyle(searchRoot).backgroundColor, " +
+            "searchForeground: getComputedStyle(searchInput).color, " +
             "sortBackground: style('[aria-label=\"Sort tasks\"]', 'backgroundColor'), " +
             "sortForeground: style('[aria-label=\"Sort tasks\"]', 'color'), " +
             "accountNavigationBackground: style(" +
