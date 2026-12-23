@@ -8,4 +8,3 @@ applyTo: "tests/**"
 - Use Shouldly assertions.
 - Pass `TestContext.Current.CancellationToken` to test operations that accept cancellation.
 - Run the affected test project with `dotnet test --project <test-project-path>`.
-- Select one test by passing an xUnit simple filter after `--`, for example `--filter-method Taduli.UnitTests.ServiceDefaultsTests.AddServiceDefaultsRegistersHealthyLivenessCheck`.
