@@ -10,6 +10,6 @@ applyTo: "src/Taduli.AppHost/**"
 - Preserve the startup chain: database readiness, EF migration completion, then web application readiness. If the topology changes, update references and readiness dependencies together.
 - Use `aspire add` for new Aspire integrations rather than adding hosting packages ad hoc. Consult Aspire docs/API reference before using unfamiliar hosting APIs.
 - Do not use `dotnet run` on the AppHost as the normal lifecycle.
-- Agent-owned runs must use a dedicated worktree, `aspire start --isolated --non-interactive --apphost src/Taduli.AppHost/Taduli.AppHost.csproj`, and an exact-target stop before the session finishes. Keep worktree isolation in the lifecycle command rather than duplicating branch/path logic in the AppHost.
+- Keep worktree isolation in the lifecycle command rather than duplicating branch/path logic in the AppHost.
 - Wait for a resource with `aspire wait <resource> --non-interactive --apphost src/Taduli.AppHost/Taduli.AppHost.csproj` and inspect it with `aspire describe --non-interactive --apphost src/Taduli.AppHost/Taduli.AppHost.csproj` before interacting with it. Stop the exact AppHost with `aspire stop --non-interactive --apphost src/Taduli.AppHost/Taduli.AppHost.csproj`; never use `--force` or `--volumes` for routine development.
 - If an AppHost change is made, restart the AppHost. For a change confined to the `taduli` project, prefer its rebuild/resource or framework hot-reload workflow instead of restarting unrelated resources.
